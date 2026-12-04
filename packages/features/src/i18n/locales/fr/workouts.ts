@@ -1,4 +1,6 @@
 export const workouts = {
+  "workouts.workoutLibrary": "Bibliothèque de séances",
+  "workouts.exerciseLibrary": "Bibliothèque d'exercices",
   "workouts.saveAsWorkout": "Enregistrer comme séance",
   "workouts.logIt": "Noter",
   "workouts.about": "À propos de cette séance",

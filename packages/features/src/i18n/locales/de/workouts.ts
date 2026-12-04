@@ -1,4 +1,6 @@
 export const workouts = {
+  "workouts.workoutLibrary": "Workout-Bibliothek",
+  "workouts.exerciseLibrary": "Übungsbibliothek",
   "workouts.saveAsWorkout": "Als Workout speichern",
   "workouts.logIt": "Eintragen",
   "workouts.about": "Über dieses Workout",

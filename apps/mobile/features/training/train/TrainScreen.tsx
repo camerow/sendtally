@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import React from "react";
 import { ScrollView, View } from "react-native";
-import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
 import { Fab } from "../../../components/Fab";
 import type { IconName } from "../../../components/Icon";
@@ -9,16 +8,13 @@ import { Sheet } from "../../../components/Sheet";
 import { MenuRow } from "../../live-session/MenuRow";
 import { TabPages } from "../../../components/TabPages";
 import { StatsScreen } from "../../stats/StatsScreen";
-import { Label } from "../components/Label";
 import { TodayScreen } from "../today/TodayScreen";
 import { HangDataProvider } from "../data/HangDataProvider";
 import { openExerciseEditor } from "../exercises/openExerciseEditor";
 import { ExerciseCategorySheet } from "../exercises/ExerciseCategorySheet";
-import { WorkoutLibrary } from "../library/WorkoutLibrary";
 import { openMembershipPage, useLocks } from "../locks";
+import { LibraryCards } from "./LibraryCards";
 import { useNewBlock } from "../planning/useNewBlock";
-import { BlocksList } from "./BlocksList";
-import { ExerciseShelves } from "./ExerciseShelves";
 
 type TrainPage = "week" | "library" | "stats";
 
@@ -32,47 +28,13 @@ const pageFor = (requested: string | null): TrainPage | undefined =>
   PAGES.find((p) => p === requested) ??
   (VIEWS.some((v) => v === requested) ? "library" : undefined);
 
-function Shelf({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}): React.ReactElement {
-  return (
-    <View style={{ gap: 8 }}>
-      <View
-        style={{
-          minHeight: 36,
-          justifyContent: "center",
-          borderBottomWidth: 1,
-          borderBottomColor: colors.lineOnLight,
-        }}
-      >
-        <Label color={colors.textSecondary}>{title}</Label>
-      </View>
-      {children}
-    </View>
-  );
-}
-
 function Library(): React.ReactElement {
   return (
     <ScrollView
-      contentContainerStyle={{ gap: 36, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 96 }}
+      contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 96 }}
     >
       <HangDataProvider>
-        <Shelf title={t("plan.tabBlocks")}>
-          <BlocksList />
-        </Shelf>
-      </HangDataProvider>
-      <Shelf title={t("plan.tabWorkouts")}>
-        <WorkoutLibrary />
-      </Shelf>
-      <HangDataProvider>
-        <Shelf title={t("plan.tabExercises")}>
-          <ExerciseShelves />
-        </Shelf>
+        <LibraryCards />
       </HangDataProvider>
     </ScrollView>
   );

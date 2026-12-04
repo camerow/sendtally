@@ -1,4 +1,5 @@
 export const plan = {
+  "plan.trainingBlocks": "Training blocks",
   "plan.tabWeek": "Week",
   "plan.tabLibrary": "Library",
   "plan.tab": "Plan",

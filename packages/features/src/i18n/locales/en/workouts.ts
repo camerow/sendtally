@@ -1,4 +1,6 @@
 export const workouts = {
+  "workouts.workoutLibrary": "Workout library",
+  "workouts.exerciseLibrary": "Exercise library",
   "workouts.saveAsWorkout": "Save as workout",
   "workouts.logIt": "Log it",
   "workouts.about": "About this workout",
