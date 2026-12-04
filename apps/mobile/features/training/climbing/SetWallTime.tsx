@@ -18,7 +18,7 @@ export type SetWallTimeProps = {
   onChange: (seconds: number) => void;
 };
 
-/** An ended timed climbing set's time on the wall, typed in its line to correct it, in the run and the review alike. */
+/** A timed climbing set's time on the wall, typed in its line in every state, in the run and the review alike. */
 export function SetWallTime({
   set,
   value,

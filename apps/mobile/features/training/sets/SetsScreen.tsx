@@ -375,7 +375,7 @@ function SetsScreenBody({
                       <ClimbCard
                         item={item}
                         plan={player.climbPlan(i)}
-                        rows={climbRows(draft, i, player.climbPlan(i))}
+                        rows={climbRows(draft, i, player.climbPlan(i), climbs.now)}
                         unit={unit}
                         tally={climbs}
                         picking={player.climbAt === i}

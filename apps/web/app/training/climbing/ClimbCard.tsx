@@ -2,7 +2,6 @@ import React from "react";
 import type { SessionItem, WeightUnit } from "@sendtally/core/hang";
 import { t } from "@sendtally/features/i18n";
 import { setClimbOf, wallLeft, type ClimbDraft, type Tally } from "@sendtally/features/log-session";
-import { elapsedClock } from "@sendtally/features/sessions";
 import { useDisplayScales } from "@sendtally/features/settings";
 import {
   exerciseName,
@@ -21,7 +20,8 @@ import { climbGradeText } from "./ClimbGrade";
 import { ClimbHeadings } from "./ClimbHeadings";
 import { ClimbRow } from "./ClimbRow";
 import { GradePicker } from "./GradePicker";
-import { WallClock } from "./WallClock";
+import { ClockToggle } from "./ClockToggle";
+import { SetWallTime } from "./SetWallTime";
 
 export type ClimbCardProps = {
   item: SessionItem;
@@ -46,6 +46,8 @@ export type ClimbCardProps = {
   onFold: () => void;
   menu: readonly MoreMenuItem[];
   onEdit: (key: string) => void;
+  /** A timed set's time on the wall, typed in its line. */
+  onWallTime: (set: number, onS: number) => void;
 };
 
 /** A climbing exercise: a row per climb in every set, the grades under the set they go to. */
@@ -66,6 +68,7 @@ export function ClimbCard({
   onFold,
   menu,
   onEdit,
+  onWallTime,
 }: ClimbCardProps): React.ReactElement {
   const sessionRpe = useSessionTarget();
   const restS = item.dose.setRestS ?? 0;
@@ -112,20 +115,35 @@ export function ClimbCard({
           (i < rows.length - 1 && restS > 0 && <RestPreview seconds={restS} />);
         return (
           <React.Fragment key={row.set}>
-            <button
-              type="button"
-              className="climb-set-head"
-              aria-label={t("workouts.climbInSet", { set: row.set })}
-              onClick={() => onPressSet(row.set)}
-            >
-              <span className="train-label">{t("tally.setLabel", { set: row.set })}</span>
-              {row.state === "done" &&
-                (row.onS === null ? (
+            <div className="climb-set-line">
+              <button
+                type="button"
+                className="climb-set-head"
+                aria-label={t("workouts.climbInSet", { set: row.set })}
+                onClick={() => onPressSet(row.set)}
+              >
+                <span className="train-label">{t("tally.setLabel", { set: row.set })}</span>
+                {row.state === "done" && row.onS === null && (
                   <span className="climb-set-done">{t("common.done")}</span>
-                ) : (
-                  <span className="climb-set-time">{`${elapsedClock(row.onS)} · ${t("common.done")}`}</span>
-                ))}
-            </button>
+                )}
+              </button>
+              {row.onS !== null && (
+                <SetWallTime
+                  set={row.set}
+                  value={row.onS}
+                  targetS={plan.onS}
+                  onChange={(onS) => onWallTime(row.set, onS)}
+                />
+              )}
+              {ex !== undefined && row.state === "current" && left !== null && (
+                <ClockToggle
+                  label={t("tally.setLabel", { set: row.set })}
+                  left={left}
+                  running={ex.setStartedAt !== undefined}
+                  onToggle={tally.toggleWall}
+                />
+              )}
+            </div>
             <div>
               {row.set === headed && <ClimbHeadings />}
               {row.climbs.map((c, n) => (
@@ -146,17 +164,6 @@ export function ClimbCard({
               ))}
               {picking && row.picked && <GradePicker tally={tally} />}
             </div>
-            {ex !== undefined &&
-              row.state === "current" &&
-              plan.onS !== undefined &&
-              left !== null && (
-                <WallClock
-                  targetS={plan.onS}
-                  left={left}
-                  running={ex.setStartedAt !== undefined}
-                  onToggle={tally.toggleWall}
-                />
-              )}
             {rest}
           </React.Fragment>
         );

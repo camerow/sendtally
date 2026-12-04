@@ -28,11 +28,12 @@ export type LapsTally = {
   rest: { running: Rest; left: number } | { seconds: number } | null;
   /**
    * Logs the lap on the wall and each after it up to the one ticked, laps being climbed in order:
-   * each this far in moves, or a time lap at its clock, its target before it starts or after the first.
+   * each at what was typed in its row, else its target in moves, or a time lap at its clock, its
+   * target before it starts or after the first.
    */
-  tick: (moves: readonly number[]) => void;
+  tick: (typed: readonly (number | undefined)[]) => void;
   /** Starts or pauses the lap on the wall's clock, or, from a later lap, logs the laps before it, as `tick`, and starts its. */
-  toggleLap: (before: readonly number[]) => void;
+  toggleLap: (before: readonly (number | undefined)[]) => void;
   change: (lap: number, value: number) => void;
   untick: (lap: number) => void;
   startRest: () => void;
@@ -83,17 +84,11 @@ export function useLapsTally(
     return withLapRest(d, last, running.seconds - rest.left);
   };
   const edit = (f: (d: LogSessionDraft) => LogSessionDraft): void => live.replace(f(on()));
-  const logged = (d: LogSessionDraft, moves: readonly number[]): LogSessionDraft => {
-    const lap = d.exercise?.lap;
+  const logged = (d: LogSessionDraft, typed: readonly (number | undefined)[]): LogSessionDraft => {
     const lapS = d.exercise === undefined ? null : lapElapsed(d.exercise, new Date());
-    return moves.reduce(
-      (x, m, i) =>
-        withLapLogged(
-          x,
-          lap?.unit !== "seconds" ? m : i === 0 && lapS !== null ? lapS : lap.target
-        ),
-      endRest(d)
-    );
+    const clocked = (i: number): number =>
+      timed && i === 0 && lapS !== null ? Math.min(lapS, plan.target) : plan.target;
+    return typed.reduce((x, m, i) => withLapLogged(x, m ?? clocked(i)), endRest(d));
   };
 
   return {
