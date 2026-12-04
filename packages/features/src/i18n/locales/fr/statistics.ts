@@ -1,4 +1,6 @@
 export const statistics = {
+  "statistics.workloadRatio": "Ratio de charge",
+  "statistics.tracked": "Suivis",
   "statistics.climbing": "Escalade",
   "statistics.training": "Entraînement",
   "statistics.tab": "Stats",

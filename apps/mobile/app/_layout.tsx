@@ -80,6 +80,7 @@ const SIGNED_IN_SCREENS = [
   "train/blocks",
   "train/workouts",
   "train/exercises",
+  "train/stats",
   "plan/day",
 ];
 

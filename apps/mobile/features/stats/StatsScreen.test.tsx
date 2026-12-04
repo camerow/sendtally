@@ -71,8 +71,8 @@ jest.mock("../../../../packages/features/src/climbs/useClimbs", () => ({
 jest.mock("../training/data/HangDataProvider", () => ({
   HangDataProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
-jest.mock("../training/insights/TrainingInsights", () => ({
-  TrainingInsights: ({ range }: { range: string }) => <MockText>Training over {range}</MockText>,
+jest.mock("../training/insights/StatsCards", () => ({
+  StatsCards: ({ range }: { range: string }) => <MockText>Training over {range}</MockText>,
 }));
 
 describe("Stats", () => {
