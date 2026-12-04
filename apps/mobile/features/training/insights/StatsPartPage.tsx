@@ -21,7 +21,7 @@ export function StatsPartPage({
   const [range, setRange] = React.useState<TrendRange>(from);
   const years = useStatsYears();
   return (
-    <ScreenFrame backLabel={t("training.train")}>
+    <ScreenFrame backLabel={t("statistics.training")}>
       <Title size={34}>{statsPartTitle(part)}</Title>
       <RangeChips shown={range} onPick={setRange} years={years} />
       <HangDataProvider>

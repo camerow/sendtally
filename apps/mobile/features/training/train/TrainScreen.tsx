@@ -73,7 +73,7 @@ export function TrainScreen({
   const [adding, setAdding] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const picked = React.useRef<TrainView | null>(null);
-  const newBlock = useNewBlock(t("training.train"));
+  const newBlock = useNewBlock(t("statistics.training"));
   const locked = useLocks().create;
   const create = (v: TrainView): void => {
     if (locked) openMembershipPage("create");

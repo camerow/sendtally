@@ -36,9 +36,8 @@ export function StatsCards({ range }: { range: TrendRange }): React.ReactElement
         {state.message}
       </Text>
     );
-  if (state.data.sessions === 0) return <DashedPanel body={t("statistics.empty")} />;
-
   const { workload, load, points, exercises } = state.data;
+  const empty = state.data.sessions === 0;
   const mix = mixRows(state.data, "category");
   const top = mix.reduce<(typeof mix)[number] | null>(
     (best, row) => (best === null || row.share > best.share ? row : best),
@@ -60,42 +59,50 @@ export function StatsCards({ range }: { range: TrendRange }): React.ReactElement
         picture={<MiniBars values={workload.points.map((p) => p ?? 0)} />}
         onPress={open("workload")}
       />
-      <StatsCard
-        title={statsPartTitle("load")}
-        value={load.headline}
-        metric={load.unit}
-        line={load.sentence ?? load.caption}
-        picture={<MiniBars values={load.bars.map((bar) => bar.value)} />}
-        onPress={open("load")}
-      />
-      <StatsCard
-        title={statsPartTitle("sessions")}
-        value={formatNumber(state.data.sessions)}
-        metric={trendRangeLabel(range)}
-        line={state.data.line}
-        picture={<MiniBars values={points.map((p) => p.sessions)} />}
-        onPress={open("sessions")}
-      />
-      {top !== null && (
-        <StatsCard
-          title={statsPartTitle("trained")}
-          value={`${formatNumber(Math.round(top.share * 100))}%`}
-          metric={top.name}
-          line={state.data.total}
-          picture={<MiniMix rows={mix} />}
-          onPress={open("trained")}
-        />
-      )}
-      {rows.length > 0 && (
-        <StatsCard
-          title={statsPartTitle("exercises")}
-          value={formatNumber(rows.length)}
-          metric={t("statistics.tracked")}
-          line={
-            moved === undefined ? null : `${moved.name} ${trendChange(moved, model.settings.units)}`
-          }
-          onPress={open("exercises")}
-        />
+      {empty ? (
+        <DashedPanel body={t("statistics.empty")} />
+      ) : (
+        <>
+          <StatsCard
+            title={statsPartTitle("load")}
+            value={load.headline}
+            metric={load.unit}
+            line={load.sentence ?? load.caption}
+            picture={<MiniBars values={load.bars.map((bar) => bar.value)} />}
+            onPress={open("load")}
+          />
+          <StatsCard
+            title={statsPartTitle("sessions")}
+            value={formatNumber(state.data.sessions)}
+            metric={trendRangeLabel(range)}
+            line={state.data.line}
+            picture={<MiniBars values={points.map((p) => p.sessions)} />}
+            onPress={open("sessions")}
+          />
+          {top !== null && (
+            <StatsCard
+              title={statsPartTitle("trained")}
+              value={`${formatNumber(Math.round(top.share * 100))}%`}
+              metric={top.name}
+              line={state.data.total}
+              picture={<MiniMix rows={mix} />}
+              onPress={open("trained")}
+            />
+          )}
+          {rows.length > 0 && (
+            <StatsCard
+              title={statsPartTitle("exercises")}
+              value={formatNumber(rows.length)}
+              metric={t("statistics.tracked")}
+              line={
+                moved === undefined
+                  ? null
+                  : `${moved.name} ${trendChange(moved, model.settings.units)}`
+              }
+              onPress={open("exercises")}
+            />
+          )}
+        </>
       )}
     </View>
   );

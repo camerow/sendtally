@@ -12,7 +12,7 @@ export default function Train(): React.ReactElement {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={["top"]}>
       <BulkSelectProvider>
-        <PlanHeader title={t("training.train")} />
+        <PlanHeader title={t("statistics.training")} />
         <TrainScreen requested={view ?? null} />
       </BulkSelectProvider>
     </SafeAreaView>

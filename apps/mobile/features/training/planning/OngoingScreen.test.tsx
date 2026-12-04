@@ -84,7 +84,7 @@ it("opens Ongoing from its card on Train", async () => {
   await fireEvent.press(screen.getByLabelText("Open Ongoing"));
   expect(router.push).toHaveBeenCalledWith({
     pathname: "/plan/ongoing",
-    params: { back: "Train" },
+    params: { back: "Training" },
   });
 });
 

@@ -12,7 +12,7 @@ import type { LibraryPart } from "./types";
 /** The list behind one Library card, back to Train. */
 export function LibraryPage({ part }: { part: LibraryPart }): React.ReactElement {
   return (
-    <ScreenFrame backLabel={t("training.train")}>
+    <ScreenFrame backLabel={t("statistics.training")}>
       <Title size={34}>{libraryTitle(part)}</Title>
       {part === "workouts" ? (
         <WorkoutLibrary />

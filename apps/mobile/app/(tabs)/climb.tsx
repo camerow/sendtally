@@ -19,7 +19,7 @@ export default function Climb(): React.ReactElement {
   }).toString();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={["top"]}>
-      <ScreenHeader title={t("climbs.tab")} right={<AccountButton />} />
+      <ScreenHeader title={t("statistics.climbing")} right={<AccountButton />} />
       <ClimbScreen requested={view ?? null} link={link === "" ? null : link} />
     </SafeAreaView>
   );

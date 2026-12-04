@@ -15,7 +15,7 @@ import { useApi } from "../../lib/api";
 
 const SELECTED_RULE_HEIGHT = 3;
 
-const SHOWN = ["climb", "train"];
+const SHOWN = ["train", "climb"];
 
 type TabState = React.ComponentProps<typeof BottomTabBar>["state"];
 
@@ -104,12 +104,12 @@ function SignedInTabs(): React.ReactElement | null {
       }}
     >
       <Tabs.Screen
-        name="climb"
-        options={{ tabBarLabel: t("climbs.tab"), tabBarIcon: tabIcon("climb") }}
+        name="train"
+        options={{ tabBarLabel: t("statistics.training"), tabBarIcon: tabIcon("train") }}
       />
       <Tabs.Screen
-        name="train"
-        options={{ tabBarLabel: t("training.train"), tabBarIcon: tabIcon("train") }}
+        name="climb"
+        options={{ tabBarLabel: t("statistics.climbing"), tabBarIcon: tabIcon("climb") }}
       />
       <Tabs.Screen name="today" options={{ href: null }} />
       <Tabs.Screen name="sessions" options={{ href: null }} />

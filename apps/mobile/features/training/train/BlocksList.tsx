@@ -66,7 +66,7 @@ export function BlocksList(): React.ReactElement {
   });
   const weeks = (n: number): string => t("calendar.weeks", { count: n });
   const locked = useLockedBlocks();
-  const back = t("training.train");
+  const back = t("statistics.training");
   const press = (b: { id: string; name: string }) => locked.row(b, () => openBlock(b.id, back));
   const nothing = plan.blocks.length === 0 && ongoing.length === 0;
 
