@@ -86,21 +86,16 @@ function SignedInTabs(): React.ReactElement | null {
       }}
     >
       <Tabs.Screen
-        name="today"
-        options={{ tabBarLabel: t("plan.tab"), tabBarIcon: tabIcon("today") }}
-      />
-      <Tabs.Screen
-        name="sessions"
-        options={{ tabBarLabel: t("journal.log"), tabBarIcon: tabIcon("sessions") }}
+        name="climb"
+        options={{ tabBarLabel: t("climbs.tab"), tabBarIcon: tabIcon("climb") }}
       />
       <Tabs.Screen
         name="train"
         options={{ tabBarLabel: t("training.train"), tabBarIcon: tabIcon("train") }}
       />
-      <Tabs.Screen
-        name="stats"
-        options={{ tabBarLabel: t("statistics.tab"), tabBarIcon: tabIcon("insights") }}
-      />
+      <Tabs.Screen name="today" options={{ href: null }} />
+      <Tabs.Screen name="sessions" options={{ href: null }} />
+      <Tabs.Screen name="stats" options={{ href: null }} />
     </Tabs>
   );
 }

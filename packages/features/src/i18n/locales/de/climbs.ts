@@ -1,4 +1,5 @@
 export const climbs = {
+  "climbs.tab": "Klettern",
   "climbs.addClimbHint": "Eine Kletterei an ihrem Tag, ganz ohne Session",
   "climbs.thisWeek": "Diese Woche",
   "climbs.attempts": "Versuche",

@@ -1,14 +1,16 @@
 import { router } from "expo-router";
 import React from "react";
-import { useSharedValue } from "react-native-reanimated";
 import { ScrollView, View } from "react-native";
+import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
 import { Fab } from "../../../components/Fab";
 import type { IconName } from "../../../components/Icon";
 import { Sheet } from "../../../components/Sheet";
 import { MenuRow } from "../../live-session/MenuRow";
-import { Segmented } from "../components/Segmented";
-import { SegmentPager } from "../../../components/SegmentPager";
+import { TabPages } from "../../../components/TabPages";
+import { StatsScreen } from "../../stats/StatsScreen";
+import { Title } from "../components/Title";
+import { TodayScreen } from "../today/TodayScreen";
 import { HangDataProvider } from "../data/HangDataProvider";
 import { openExerciseEditor } from "../exercises/openExerciseEditor";
 import { ExerciseCategorySheet } from "../exercises/ExerciseCategorySheet";
@@ -18,9 +20,58 @@ import { useNewBlock } from "../planning/useNewBlock";
 import { BlocksList } from "./BlocksList";
 import { ExerciseShelves } from "./ExerciseShelves";
 
+type TrainPage = "week" | "library" | "stats";
+
 type TrainView = "blocks" | "workouts" | "exercises";
 
 const VIEWS: readonly TrainView[] = ["blocks", "workouts", "exercises"];
+
+const PAGES: readonly TrainPage[] = ["week", "library", "stats"];
+
+const pageFor = (requested: string | null): TrainPage | undefined =>
+  PAGES.find((p) => p === requested) ??
+  (VIEWS.some((v) => v === requested) ? "library" : undefined);
+
+function Shelf({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}): React.ReactElement {
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ minHeight: 44, justifyContent: "center" }}>
+        <Title size={30} color={colors.gunmetal}>
+          {title}
+        </Title>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function Library(): React.ReactElement {
+  return (
+    <ScrollView
+      contentContainerStyle={{ gap: 36, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 96 }}
+    >
+      <HangDataProvider>
+        <Shelf title={t("plan.tabBlocks")}>
+          <BlocksList />
+        </Shelf>
+      </HangDataProvider>
+      <Shelf title={t("plan.tabWorkouts")}>
+        <WorkoutLibrary />
+      </Shelf>
+      <HangDataProvider>
+        <Shelf title={t("plan.tabExercises")}>
+          <ExerciseShelves />
+        </Shelf>
+      </HangDataProvider>
+    </ScrollView>
+  );
+}
 
 const icon: Record<TrainView, IconName> = {
   blocks: "today",
@@ -36,8 +87,9 @@ const label = (v: TrainView): string =>
       : t("workouts.createExercise");
 
 /**
- * The Train tab: blocks, the workout library, and exercises. Create opens a sheet to make any
- * of them; an exercise asks its category first.
+ * The Train tab: the week as planned, the library of blocks, workouts and exercises, and
+ * training stats. Create, on the library, opens a sheet to make any of them; an exercise asks
+ * its category first.
  */
 export function TrainScreen({
   requested = null,
@@ -45,9 +97,9 @@ export function TrainScreen({
   /** A link's `view` param, opened once and then cleared. */
   requested?: string | null;
 }): React.ReactElement {
-  const [view, setView] = React.useState<TrainView>("blocks");
-  const asked = VIEWS.find((v) => v === requested);
-  if (asked !== undefined && asked !== view) setView(asked);
+  const [page, setPage] = React.useState<TrainPage>(() => pageFor(requested) ?? "week");
+  const asked = pageFor(requested);
+  if (asked !== undefined && asked !== page) setPage(asked);
   React.useEffect(() => {
     if (asked !== undefined) router.setParams({ view: undefined });
   }, [asked]);
@@ -62,35 +114,30 @@ export function TrainScreen({
     else if (v === "workouts") router.push("/workout/edit");
     else setAdding(true);
   };
-  const views = [
-    { value: "blocks" as const, label: t("plan.tabBlocks") },
-    { value: "workouts" as const, label: t("plan.tabWorkouts") },
-    { value: "exercises" as const, label: t("plan.tabExercises") },
+  const pages = [
+    { value: "week" as const, label: t("plan.tabWeek") },
+    { value: "library" as const, label: t("plan.tabLibrary") },
+    { value: "stats" as const, label: t("statistics.tab") },
   ];
-  const progress = useSharedValue(VIEWS.indexOf(view));
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ paddingHorizontal: 18, paddingTop: 4, paddingBottom: 16 }}>
-        <Segmented<TrainView> value={view} onChange={setView} options={views} progress={progress} />
-      </View>
-      <SegmentPager
-        options={views}
-        value={view}
-        onChange={setView}
-        progress={progress}
-        renderPage={(page) => (
-          <ScrollView contentContainerStyle={{ gap: 16, paddingHorizontal: 18, paddingBottom: 96 }}>
-            {page === "workouts" ? (
-              <WorkoutLibrary />
-            ) : (
-              <HangDataProvider>
-                {page === "blocks" ? <BlocksList /> : <ExerciseShelves />}
-              </HangDataProvider>
-            )}
-          </ScrollView>
-        )}
+      <TabPages<TrainPage>
+        options={pages}
+        value={page}
+        onChange={setPage}
+        renderPage={(p) =>
+          p === "week" ? (
+            <HangDataProvider>
+              <TodayScreen />
+            </HangDataProvider>
+          ) : p === "library" ? (
+            <Library />
+          ) : (
+            <StatsScreen side="training" />
+          )
+        }
       />
-      <Fab label={t("plan.create")} onPress={() => setMenuOpen(true)} />
+      {page === "library" && <Fab label={t("plan.create")} onPress={() => setMenuOpen(true)} />}
       <Sheet
         visible={menuOpen}
         onClose={() => {

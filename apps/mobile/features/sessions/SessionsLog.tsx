@@ -16,6 +16,7 @@ import {
   logFilterFromParams,
   type LogContext,
   type LogFilter,
+  type LogItem,
   type LogOption,
 } from "@sendtally/features/journal";
 import { useClimbs } from "@sendtally/features/climbs";
@@ -38,7 +39,29 @@ import { maybeAskForReview } from "../../lib/review";
 import { useGyms } from "@sendtally/features/gyms";
 import { useTrainingLog } from "@sendtally/features/training";
 
-export function SessionsLog({ link = null }: { link?: string | null }): React.ReactElement {
+export type LogScope = "all" | "climbing" | "projects";
+
+const asksForTraining = (f: LogFilter): boolean =>
+  f.show.includes("training") ||
+  f.workout !== null ||
+  f.block !== null ||
+  f.exercise !== null ||
+  f.categories.length > 0 ||
+  f.foci.length > 0;
+
+const onClimbSide = (item: LogItem): boolean => item.type === "session" || item.type === "entry";
+
+export function SessionsLog({
+  link = null,
+  scope = "all",
+  framed = true,
+}: {
+  link?: string | null;
+  /** Climbing leaves training rows to Train; Projects shows only project climbs. */
+  scope?: LogScope;
+  /** Off inside a tab's segment, which draws its own header. */
+  framed?: boolean;
+}): React.ReactElement {
   const api = useApi();
   const log = useQueryPair(queries.sessions(api), queries.entries(api));
   const [sessionLog, entries] = log.state.status === "ready" ? log.state.data : [null, null];
@@ -86,10 +109,15 @@ export function SessionsLog({ link = null }: { link?: string | null }): React.Re
   React.useEffect(() => {
     if (link !== null) router.setParams({ workout: undefined, status: undefined });
   }, [link]);
-  const view = React.useMemo(
-    () => (items === null ? null : filterLog(items, filter, ctx)),
-    [items, filter, ctx]
-  );
+  const view = React.useMemo(() => {
+    if (items === null) return null;
+    const shown = scope === "all" || asksForTraining(filter) ? items : items.filter(onClimbSide);
+    return filterLog(
+      shown,
+      scope === "projects" ? { ...filter, outcome: "projects" } : filter,
+      ctx
+    );
+  }, [items, filter, ctx, scope]);
   const choices = React.useMemo(
     (): FilterChoices => ({
       years: statsYears({
@@ -126,9 +154,8 @@ export function SessionsLog({ link = null }: { link?: string | null }): React.Re
     if (sessionCount !== undefined) void maybeAskForReview(sessionCount);
   }, [sessionCount]);
 
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={["top"]}>
-      <ScreenHeader title={t("journal.log")} right={<AccountButton />} />
+  const body = (
+    <>
       {error !== null && (
         <Text
           style={{
@@ -201,7 +228,14 @@ export function SessionsLog({ link = null }: { link?: string | null }): React.Re
           onClose={() => setFiltersOpen(false)}
         />
       )}
-      {!fresh && <LogFab />}
+      {!fresh && scope !== "projects" && <LogFab />}
+    </>
+  );
+  if (!framed) return <View style={{ flex: 1 }}>{body}</View>;
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={["top"]}>
+      <ScreenHeader title={t("journal.log")} right={<AccountButton />} />
+      {body}
     </SafeAreaView>
   );
 }

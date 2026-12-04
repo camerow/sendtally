@@ -1,4 +1,6 @@
 export const plan = {
+  "plan.tabWeek": "Semaine",
+  "plan.tabLibrary": "Bibliothèque",
   "plan.tab": "Plan",
   "plan.close": "Fermer le planificateur",
   "plan.targetEffort": "Effort visé",
