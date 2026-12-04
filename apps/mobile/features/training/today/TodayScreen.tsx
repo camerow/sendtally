@@ -65,7 +65,6 @@ export function TodayScreen(): React.ReactElement {
   const [scheduled, setScheduled] = React.useState<Scheduled | null>(null);
   const bulk = useBulkSelect();
   const actions = usePlanActions();
-  const [moving, setMoving] = React.useState(false);
   const [moved, setMoved] = React.useState<{ message: string; undo: () => void } | null>(null);
   const scroll = React.useRef<ScrollView>(null);
   const tops = React.useRef(new Map<CalendarDate, number>());
@@ -245,7 +244,7 @@ export function TodayScreen(): React.ReactElement {
           <Button
             label={t("plan.rescheduleN", { n: bulk.picked.length })}
             disabled={bulk.picked.length === 0}
-            onPress={() => setMoving(true)}
+            onPress={() => bulk.move(bulk.picked)}
             variant="primary"
             height={54}
           />
@@ -257,10 +256,10 @@ export function TodayScreen(): React.ReactElement {
           <Fab label={t("plan.schedule")} onPress={() => setAdding(true)} />
         )
       )}
-      {moving && (
+      {bulk.moving !== null && (
         <BulkMoveSheet
-          picked={bulk.picked}
-          onClose={() => setMoving(false)}
+          picked={bulk.moving}
+          onClose={bulk.closeMove}
           onMove={(runs, to) => {
             const undo = applyBulkMove(actions, runs, to);
             bulk.cancel();

@@ -76,7 +76,7 @@ export function DaySection({
         <Label color={colors.textSecondary}>{title}</Label>
         {bulk.available && !bulk.active && missed.length > 0 && (
           <Pressable
-            onPress={() => bulk.start(missed)}
+            onPress={() => bulk.move(missed)}
             accessibilityRole="button"
             style={press({
               height: 32,

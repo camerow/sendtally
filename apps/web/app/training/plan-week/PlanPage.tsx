@@ -65,7 +65,6 @@ export function PlanPage(): React.ReactElement {
   const bulk = useBulkSelect();
   const actions = usePlanActions();
   const toast = useToast();
-  const [moving, setMoving] = React.useState(false);
   useImportResultToast();
   const strip = React.useRef<HTMLDivElement>(null);
   const days = React.useRef(new Map<CalendarDate, HTMLElement>());
@@ -216,16 +215,16 @@ export function PlanPage(): React.ReactElement {
             <Button
               variant="azure"
               disabled={bulk.picked.length === 0}
-              onClick={() => setMoving(true)}
+              onClick={() => bulk.move(bulk.picked)}
             >
               {t("plan.rescheduleN", { n: bulk.picked.length })}
             </Button>
           </div>
         )}
-        {moving && (
+        {bulk.moving !== null && (
           <BulkMoveSheet
-            picked={bulk.picked}
-            onClose={() => setMoving(false)}
+            picked={bulk.moving}
+            onClose={bulk.closeMove}
             onMove={(runs, to) => {
               const undo = applyBulkMove(actions, runs, to);
               bulk.cancel();

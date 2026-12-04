@@ -12,6 +12,11 @@ export type BulkSelect = {
   toggle: (o: Occurrence) => void;
   /** Starts picking with these runs ticked. */
   start: (runs: readonly Occurrence[]) => void;
+  /** The runs the reschedule sheet is open for, or null while it is closed. */
+  moving: readonly Occurrence[] | null;
+  /** Opens the reschedule sheet for these runs, with or without picking first. */
+  move: (runs: readonly Occurrence[]) => void;
+  closeMove: () => void;
   cancel: () => void;
 };
 
@@ -22,6 +27,9 @@ const idle: BulkSelect = {
   isPicked: () => false,
   toggle: () => undefined,
   start: () => undefined,
+  moving: null,
+  move: () => undefined,
+  closeMove: () => undefined,
   cancel: () => undefined,
 };
 
@@ -34,6 +42,7 @@ export function BulkSelectProvider({
   children: React.ReactNode;
 }): React.ReactElement {
   const [picked, setPicked] = React.useState<readonly Occurrence[] | null>(null);
+  const [moving, setMoving] = React.useState<readonly Occurrence[] | null>(null);
   const value = React.useMemo((): BulkSelect => {
     const keys = new Set((picked ?? []).map(runKey));
     return {
@@ -50,9 +59,15 @@ export function BulkSelectProvider({
               : [...was, o]
         ),
       start: (runs) => setPicked([...runs]),
-      cancel: () => setPicked(null),
+      moving,
+      move: (runs) => setMoving([...runs]),
+      closeMove: () => setMoving(null),
+      cancel: () => {
+        setPicked(null);
+        setMoving(null);
+      },
     };
-  }, [picked]);
+  }, [picked, moving]);
   return React.createElement(BulkSelectContext.Provider, { value }, children);
 }
 

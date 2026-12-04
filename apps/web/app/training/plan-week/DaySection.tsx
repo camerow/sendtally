@@ -50,7 +50,7 @@ export function DaySection({
     <div className="plan-day-line plan-day-line--row">
       <h2 className="plan-label plan-label--muted">{dayTitle(day.date)}</h2>
       {bulk.available && !bulk.active && missed.length > 0 && (
-        <button type="button" className="plan-missed-move" onClick={() => bulk.start(missed)}>
+        <button type="button" className="plan-missed-move" onClick={() => bulk.move(missed)}>
           <Icon name="today" size={15} strokeWidth={2} />
           {t("plan.rescheduleN", { n: missed.length })}
         </button>
