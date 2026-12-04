@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import React from "react";
 import { useExerciseList } from "@sendtally/features/exercises";
 import { Text, View } from "react-native";
@@ -24,12 +23,14 @@ import { EditorHeader } from "../components/EditorHeader";
 import { Title } from "../components/Title";
 import { useHangData } from "../data/HangDataContext";
 import { LoadState } from "../data/LoadState";
+import { useDayLock } from "../locks";
 import { PlanGrid } from "../plan/PlanGrid";
 import { openMembership } from "../plan/openMembership";
 import { type } from "../type";
 import { AddWorkoutsSheet } from "./AddWorkoutsSheet";
 import { OngoingWorkouts } from "./OngoingWorkouts";
 import { usePlanDraft } from "./usePlanDraft";
+import { goBack } from "../../../lib/goBack";
 
 export type OngoingScreenProps = {
   /** Where back goes, as that screen is called. */
@@ -47,6 +48,7 @@ export function OngoingScreen({ back }: OngoingScreenProps): React.ReactElement 
   const release = useDiscardGuard(draft.dirty);
   const [adding, setAdding] = React.useState(false);
   const [added, setAdded] = useLit();
+  const locked = useDayLock();
 
   if (plan.state.status !== "ready")
     return <LoadState state={plan.state} onRetry={() => void plan.reload()} framed />;
@@ -61,17 +63,18 @@ export function OngoingScreen({ back }: OngoingScreenProps): React.ReactElement 
       ? {
           exercises,
           open: (m) => openMembership(m, name),
+          locked,
           toggle: (m, day) => () =>
             draft.toggle(m.id, { week: 1, day: day as Weekday, following: true, last: 1 }),
         }
-      : { exercises, open: (m) => openMembership(m, name) }
+      : { exercises, open: (m) => openMembership(m, name), locked }
   );
   const dayless = members.filter((m) => !hasDays(scheduleOf(draft.plan, m)));
   const save = (): void => {
     draft.save();
     if (members.length === 0) {
       release();
-      router.back();
+      goBack();
     }
   };
 

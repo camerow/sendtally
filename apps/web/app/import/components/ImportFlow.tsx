@@ -1,29 +1,41 @@
 import React from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import type { SendtallyApi } from "@sendtally/api-client";
+import { Button } from "@sendtally/design";
 import {
   likelyDuplicates,
   planImport,
   type ImportPlan,
   type LikelyDuplicate,
 } from "@sendtally/core/import";
-import { importAll, withAddedTags, withTag, type ImportSource } from "@sendtally/features/import";
+import {
+  columnsMatchedEvent,
+  importAll,
+  matchedPlan,
+  requestColumns,
+  sheetMeta,
+  withAddedTags,
+  withTag,
+  type ColumnsReview,
+} from "@sendtally/features/import";
 import { sameTagName, useTagVocabulary } from "@sendtally/features/sessions";
 import { t } from "@sendtally/features/i18n";
 import { BackLink } from "../../components/BackLink";
+import { capture } from "../../lib/analytics";
 import { Section } from "../../settings/components/Section";
-import { bodyText, pageTitle, secondaryButton } from "../../settings/components/styles";
+import { bodyText, monoMuted, pageTitle, secondaryButton } from "../../settings/components/styles";
 import { sha256Hex } from "../sha256Hex";
-import { goldButton } from "../styles";
+import { ColumnMatch } from "./ColumnMatch";
 import { DropZone } from "./DropZone";
-import { ExportHowTo } from "./ExportHowTo";
 import { FormatGuide } from "./FormatGuide";
 import { ImportReview } from "./ImportReview";
 import { Stat } from "./Stat";
 import { Steps } from "./Steps";
+import { errorMessage } from "@sendtally/features/query";
 
 type State =
-  | { step: "choose" }
+  | { step: "choose"; matching?: boolean }
+  | { step: "columns"; columns: ColumnsReview }
   | {
       step: "review";
       fileName: string;
@@ -36,20 +48,12 @@ type State =
     }
   | { step: "done"; imported: number; skipped: number; likely: number; skippedRows: number };
 
+const timeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 const heldBack = (state: { duplicates: LikelyDuplicate[]; importAnyway: number[] }): number[] =>
   state.duplicates.map((d) => d.index).filter((i) => !state.importAnyway.includes(i));
 
-export function ImportFlow({
-  api,
-  then,
-  from,
-}: {
-  api: SendtallyApi;
-  /** Where the result goes once imported, as first run takes it back to its next step. */
-  then?: string | undefined;
-  /** The source first run picked: its steps stand in for every app's link. */
-  from?: ImportSource | undefined;
-}): React.ReactElement {
+export function ImportFlow({ api }: { api: SendtallyApi }): React.ReactElement {
   const [state, setState] = React.useState<State>({ step: "choose" });
   const navigate = useNavigate();
   const { suggestionsFor } = useTagVocabulary(api);
@@ -61,14 +65,12 @@ export function ImportFlow({
         : s
     );
 
-  const choose = async (file: File): Promise<void> => {
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const plan = planImport(await file.text(), timeZone);
+  const read = async (fileName: string, plan: ImportPlan): Promise<void> => {
     const log = await api.sessionsWithClimbs();
     const duplicates = await likelyDuplicates(plan.sessions, log.sessions, sha256Hex);
     setState({
       step: "review",
-      fileName: file.name,
+      fileName,
       plan,
       added: plan.sessions.map(() => []),
       duplicates,
@@ -76,6 +78,17 @@ export function ImportFlow({
       busy: false,
       error: null,
     });
+  };
+
+  const choose = async (file: File): Promise<void> => {
+    const text = await file.text();
+    const plan = planImport(text, timeZone());
+    if (plan.sessions.length > 0 || plan.issues[0]?.code !== "noHeader")
+      return read(file.name, plan);
+    setState({ step: "choose", matching: true });
+    const columns = await requestColumns(api, text, file.name);
+    if (columns === null) return read(file.name, plan);
+    setState({ step: "columns", columns });
   };
 
   const confirm = async (): Promise<void> => {
@@ -86,15 +99,7 @@ export function ImportFlow({
       const sessions = withAddedTags(state.plan.sessions, state.added).filter(
         (_, i) => !held.includes(i)
       );
-      const totals = await importAll(api, sessions);
-      if (then !== undefined) {
-        const result = new URLSearchParams({
-          imported: String(totals.imported),
-          skipped: String(totals.skipped),
-          likely: String(held.length),
-        });
-        return void navigate(`${then}?${result}`);
-      }
+      const totals = await importAll(api, sessions, state.plan.format);
       setState({
         step: "done",
         ...totals,
@@ -102,7 +107,7 @@ export function ImportFlow({
         skippedRows: state.plan.issues.length,
       });
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       setState({ ...state, busy: false, error: message });
     }
   };
@@ -110,33 +115,69 @@ export function ImportFlow({
   const title =
     state.step === "choose"
       ? t("import.title")
-      : state.step === "review"
-        ? t("import.reviewTitle")
-        : t("import.doneTitle");
+      : state.step === "columns"
+        ? t("import.match.title")
+        : state.step === "review"
+          ? t("import.reviewTitle")
+          : t("import.doneTitle");
 
   return (
     <div style={{ maxWidth: 640, display: "flex", flexDirection: "column", gap: 14 }}>
-      {state.step === "choose" &&
-        (then === undefined ? (
-          <BackLink to="/app/settings">{t("common.settings")}</BackLink>
-        ) : (
-          <BackLink to={then}>{t("import.backToFirstRun")}</BackLink>
-        ))}
+      {state.step === "choose" && <BackLink to="/app/settings">{t("common.settings")}</BackLink>}
       {state.step === "review" && (
         <BackLink onClick={() => setState({ step: "choose" })}>
           {t("import.chooseAnother")}
         </BackLink>
       )}
+      {state.step === "columns" && (
+        <BackLink
+          onClick={() => {
+            capture("import_columns_matched", columnsMatchedEvent(state.columns, "fallback"));
+            setState({ step: "choose" });
+          }}
+        >
+          {t("import.chooseAnother")}
+        </BackLink>
+      )}
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <h1 style={{ ...pageTitle, fontSize: 36 }}>{title}</h1>
-        <Steps current={state.step} />
+        {state.step === "columns" ? (
+          <span style={monoMuted}>{sheetMeta(state.columns)}</span>
+        ) : (
+          <Steps current={state.step} />
+        )}
       </div>
 
       {state.step === "choose" && (
         <>
-          {from !== undefined && <ExportHowTo source={from} />}
-          <DropZone onFile={(file) => void choose(file)} links={from === undefined} />
+          {state.matching === true ? (
+            <p style={bodyText} role="status">
+              {t("import.match.matching")}
+            </p>
+          ) : (
+            <DropZone onFile={(file) => void choose(file)} />
+          )}
           <FormatGuide />
+        </>
+      )}
+
+      {state.step === "columns" && (
+        <>
+          <ColumnMatch
+            review={state.columns}
+            onChange={(columns) => setState({ step: "columns", columns })}
+          />
+          <div>
+            <Button
+              variant="azure"
+              onClick={() => {
+                capture("import_columns_matched", columnsMatchedEvent(state.columns, "matched"));
+                void read(state.columns.fileName, matchedPlan(state.columns, timeZone()));
+              }}
+            >
+              {t("import.match.confirm")}
+            </Button>
+          </div>
         </>
       )}
 
@@ -145,11 +186,12 @@ export function ImportFlow({
           fileName={state.fileName}
           plan={state.plan}
           added={state.added}
-          suggestionsFor={suggestionsFor}
-          onAddTag={(indexes, tag) => retag(indexes, (tags) => withTag(tags, tag))}
-          onRemoveTag={(indexes, tag) =>
-            retag(indexes, (tags) => tags.filter((t) => !sameTagName(t, tag)))
-          }
+          tagging={{
+            suggestionsFor,
+            onAddTag: (indexes, tag) => retag(indexes, (tags) => withTag(tags, tag)),
+            onRemoveTag: (indexes, tag) =>
+              retag(indexes, (tags) => tags.filter((t) => !sameTagName(t, tag))),
+          }}
           duplicates={state.duplicates}
           importAnyway={state.importAnyway}
           onImportAnyway={(index) =>
@@ -167,8 +209,10 @@ export function ImportFlow({
           importing={state.plan.sessions.length - heldBack(state).length}
           busy={state.busy}
           error={state.error}
-          onConfirm={() => void confirm()}
-          onCancel={() => setState({ step: "choose" })}
+          actions={{
+            onConfirm: () => void confirm(),
+            onCancel: () => setState({ step: "choose" }),
+          }}
         />
       )}
 
@@ -188,9 +232,9 @@ export function ImportFlow({
             <p style={bodyText}>{t("import.doneBody")}</p>
           </Section>
           <div style={{ display: "flex", gap: 12 }}>
-            <Link to="/app" style={goldButton}>
+            <Button variant="azure" onClick={() => void navigate("/app")}>
               {t("import.openLog")}
-            </Link>
+            </Button>
             <button
               type="button"
               style={secondaryButton}

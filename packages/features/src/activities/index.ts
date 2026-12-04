@@ -24,34 +24,34 @@ export {
   plannedDoses,
   removeSet,
   setKeyOf,
-  exerciseCountText,
   withLineToggled,
   workoutItemsOfDone,
-  setsCountText,
-  shortOf,
-  type SetsOf,
-  setChip,
-  doneSummary,
   exerciseNames,
   exerciseSuggestions,
   previousSets,
   setSeconds,
   setText,
-  weightValue,
+  setReadText,
   withRpe,
+  withSetClimbs,
 } from "./done";
 export { doneOfRun, intervalsSummary, stepDose } from "./intervals";
 export {
   climbingDoseLine,
   climbingLastTime,
+  climbLine,
   climbsLine,
   climbsTotal,
   isClimbingSets,
+  lapPlanFor,
   lapPlanOf,
   lapsLine,
   wallChip,
   wallLine,
   type ClimbsTotal,
+  wallTimeText,
+  withClimbSent,
+  withClimbTries,
 } from "./climbing";
 export { useExerciseNames } from "./useExerciseNames";
 export { useWeightUnit } from "./useWeightUnit";
@@ -59,10 +59,6 @@ export { stravaState, type PostFields, type StravaState } from "./post";
 export { useActivityPost, type ActivityPostFeature, type PostTarget } from "./useActivityPost";
 export {
   bestSet,
-  exerciseResults,
-  gripLoads,
-  loadShares,
-  type GripLoad,
   hangGrids,
   type HangGripGrid,
   hangTotals,
@@ -71,8 +67,6 @@ export {
   pastSessions,
   seriesPoint,
   setChange,
-  setEffortText,
-  type ExerciseResult,
   type HangGrid,
   type SeriesPoint,
   type SetChange,
@@ -81,6 +75,6 @@ export * from "./historyItems";
 export * from "./intervalsText";
 export * from "./summaryText";
 export type { HistoryItem, Stat } from "./types";
-export { hangCount, hangLoadText, hangLoadValue } from "./hangText";
+export { hangCount } from "./hangText";
 export { stravaLabel } from "./stravaLabel";
 export { justLogged, justLoggedText, useJustLogged, type JustLogged } from "./justLogged";

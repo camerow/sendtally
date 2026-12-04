@@ -1,32 +1,31 @@
 import type { ActivityKind, Exercise, WorkoutRecord } from "@sendtally/api-client";
 import {
+  clock,
   defaultExerciseRestS,
   doseProtocol,
   gapRestSeconds,
   hangboardSeconds,
   isBuiltInGrip,
   itemsSeconds,
-  letterOf,
   sessionItems,
   timeUnitsOf,
-  turnsOf,
   type CalendarDate,
   type Dose,
   type Focus,
-  type Item,
   type Membership,
   type WeightUnit,
   type Workout,
   type WorkoutKind,
   FOCI,
 } from "@sendtally/core/hang";
-import { climbingDoseLine } from "../activities/climbing";
+import { climbingDoseLine, wallDoseLine, wallTimeText } from "../activities/climbing";
 import { tallyMeasuresOf } from "../exercises/measure";
-import { weightValue } from "../activities/done";
+import type { TallyMeasure } from "../exercises/types";
+import { weightText } from "../hang/weights";
 import { ACTIVITY_KINDS, kindLabel } from "../activities/format";
 import { countText, humanDuration, protocolParts, protocolSummary } from "../hang/format";
 import { builtInGripName } from "../hang/names";
-import { formatNumber, t } from "../i18n";
+import { formatNumber, t, type MessageKey } from "../i18n";
 import { durationLabel } from "../sessions/duration";
 import { builtInWorkouts } from "./builtIns";
 import type { LibraryShelf, LibraryWorkout, WorkoutDraft, WorkoutUse } from "./types";
@@ -129,10 +128,7 @@ export function doseSummary(
   unit: WeightUnit,
   eachSide = false
 ): string {
-  const weight =
-    dose.weightKg === undefined
-      ? null
-      : t("hang.loadPlain", { value: weightValue(dose.weightKg, unit), unit });
+  const weight = dose.weightKg === undefined ? null : weightText(dose.weightKg, unit);
   const edge = dose.edgeMm ? t("hang.edgeMm", { n: dose.edgeMm }) : null;
   if (kind === "hangboard") {
     const p = doseProtocol("", dose);
@@ -157,35 +153,84 @@ const separated = (parts: readonly (string | null)[]): string =>
     .map((x) => x.replaceAll(" ", "\u00A0"))
     .join("\u00A0· ");
 
-/** "RPE 8": the effort an exercise aims for, when it sets one. */
-export const exerciseTarget = ({ targetRpe }: Pick<Dose, "targetRpe">): string | undefined =>
-  targetRpe === undefined ? undefined : t("hang.rpeValue", { value: formatNumber(targetRpe) });
-
-/** "Target RPE 8": the same, on its own line under the exercise name. */
+/** "Target RPE 8/10": the same, on its own line under the exercise name. */
 export const exerciseTargetLine = ({ targetRpe }: Pick<Dose, "targetRpe">): string | undefined =>
-  targetRpe === undefined
-    ? undefined
-    : t("activities.targetRpe", { value: formatNumber(targetRpe) });
+  targetRpe === undefined ? undefined : t("common.targetRpe", { n: formatNumber(targetRpe) });
 
-/** A line with the exercise's target first: "RPE 8 · Same every session". */
-export const withTarget = (dose: Pick<Dose, "targetRpe">, line?: string): string | undefined =>
-  [exerciseTarget(dose), line].filter((x) => x !== undefined && x !== "").join(" · ") || undefined;
+/** What a target is counted in: the workout's kind, or how a climbing exercise is measured. */
+export type TargetKind = WorkoutKind | TallyMeasure;
 
-/** "B Light": a dose's letter, with its name when it has one. */
-export const letterName = (turn: number, name?: string): string =>
-  name === undefined ? letterOf(turn) : `${letterOf(turn)} ${name}`;
+/** A session's target, every number with its word; `rpe` is its own line, or joins a member's. */
+export type TargetText = { work: string; rpe: string | undefined };
+
+const counted = (key: MessageKey, min: number, max?: number): string =>
+  t(key, { count: max ?? min, n: countText(min, max) });
 
 /**
- * What session `n` of a workout that takes turns is called, such as Heavy: the name its
- * turn's dose has on the first item that takes as many turns as the workout and names it.
+ * What one dose asks this session: "5 sets × 5 reps · 220 lb", "6 sets × 6 hangs · 7s on, 3s
+ * off", "3 sets × 4 climbs", with "Target RPE 8/10" apart. A superset `round` leaves the sets
+ * to the round count: "2 reps · 260 lb". The Target RPE is left out when it is the session's own
+ * `sessionRpe`, which the screen already states.
  */
-export function turnName(items: readonly Pick<Item, "doses">[], n: number): string | undefined {
-  const turns = turnsOf(items);
-  const turn = n % turns;
-  if (turns === 1) return undefined;
-  return items.find((i) => i.doses.length === turns && i.doses[turn]?.name !== undefined)?.doses[
-    turn
-  ]?.name;
+export function targetText(
+  dose: Dose,
+  kind: TargetKind,
+  unit: WeightUnit,
+  {
+    eachSide = false,
+    round = false,
+    sessionRpe = null,
+  }: { eachSide?: boolean; round?: boolean; sessionRpe?: number | null } = {}
+): TargetText {
+  const load = dose.weightKg === undefined ? null : weightText(dose.weightKg, unit);
+  const time = (s: number): string => (s < 60 ? t("hang.seconds", { n: s }) : clock(s, true));
+  const per = ((): string | null => {
+    if (kind === "laps")
+      return dose.onS !== undefined
+        ? wallTimeText(dose.onS)
+        : dose.reps === undefined
+          ? null
+          : counted("workouts.targetMoves", dose.reps);
+    if (kind === "climbs" || kind === "climbing")
+      return dose.reps === undefined
+        ? null
+        : counted("workouts.targetClimbs", dose.reps, dose.repsMax);
+    if (kind === "hangboard") {
+      const hangs = counted("workouts.targetHangs", dose.reps ?? 1);
+      const on = dose.onS === undefined ? null : time(dose.onS);
+      return on === null
+        ? hangs
+        : `${hangs} · ${
+            dose.offS === undefined || (dose.reps ?? 1) <= 1
+              ? on
+              : t("workouts.targetOnOff", { on, off: time(dose.offS) })
+          }`;
+    }
+    const work = [
+      dose.reps === undefined ? null : counted("workouts.targetReps", dose.reps, dose.repsMax),
+      dose.onS === undefined ? null : clock(dose.onS, true),
+    ]
+      .filter((x) => x !== null)
+      .join(" · ");
+    return work === "" ? null : eachSide ? t("workouts.aSide", { value: work }) : work;
+  })();
+  const sets = counted(
+    kind === "laps" ? "workouts.targetLaps" : "workouts.targetSets",
+    dose.sets,
+    dose.setsMax
+  );
+  const main =
+    kind === "wallTime" && dose.onS !== undefined
+      ? wallDoseLine(dose)
+      : round
+        ? per
+        : per === null
+          ? sets
+          : `${sets} × ${per}`;
+  return {
+    work: [main, load].filter((x) => x !== null).join(" · "),
+    rpe: dose.targetRpe === sessionRpe ? undefined : exerciseTargetLine(dose),
+  };
 }
 
 /** The exercises a workout's climbing line reads its measure from, such as laps of a circuit. */

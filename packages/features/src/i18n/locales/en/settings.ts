@@ -1,7 +1,7 @@
 export const settings = {
   "settings.grades": "Grades",
   "settings.gradesBody":
-    "The scale you log in. Climbs you have already logged keep the scale they were entered in.",
+    "Every grade shows in this scale, including climbs you logged in another one.",
   "settings.stravaActive":
     "Linked to your Strava account. Sessions you log can post to your feed as Rock Climbing activities.",
   "settings.stravaLapsed":
@@ -13,9 +13,9 @@ export const settings = {
   "settings.postSince": "Post sessions logged from",
   "settings.postSinceBody": "Anything earlier stays in sendtally only.",
   "settings.postSinceAny": "Any date",
-  "settings.membershipFree": "Logging is free. Membership adds the trends.",
+  "settings.membershipFree": "Logging is free. Membership adds custom training.",
   "settings.membershipStore": "{plan}, billed through {store}.",
-  "settings.membershipWeb": "Bought on sendtally.com. It unlocks the trends here too.",
+  "settings.membershipWeb": "Bought on sendtally.com. It opens your training here too.",
   "settings.manageMembership": "Manage membership",
   "settings.seePlans": "See plans",
   "settings.stravaNotConnected": "Not connected",
@@ -23,7 +23,6 @@ export const settings = {
   "settings.stravaReconnectNeeded": "Reconnect needed",
   "settings.relinkStrava": "Re-link Strava",
   "settings.openingStrava": "Opening Strava…",
-  "settings.stravaUnreachable": "Could not reach Strava. Try again.",
   "settings.embeddedBundle": "Embedded",
   "settings.yourData": "Your data",
   "settings.yourDataBody":

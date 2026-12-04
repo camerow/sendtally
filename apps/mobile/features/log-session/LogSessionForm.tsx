@@ -1,14 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import React from "react";
-import {
-  AppState,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { AppState, Pressable, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoider } from "../../components/KeyboardAvoider";
+import { useKeepFocusedAboveKeys } from "../../components/useKeepFocusedAboveKeys";
 import { TextInput } from "../../components/TextInput";
 import type { ClimbSummary } from "@sendtally/api-client";
 import { climbFormFromDraft, withAreaClimb, type ClimbFormValues } from "@sendtally/features/areas";
@@ -67,6 +61,7 @@ import { TimeField } from "../../components/TimeField";
 import { keypadFieldLabel } from "../../components/KeypadField";
 import { press, tap } from "../../lib/press";
 import { BackButton } from "../../components/BackButton";
+import { goBack } from "../../lib/goBack";
 
 function LabelText({ children }: { children: React.ReactNode }): React.ReactElement {
   return <Text style={keypadFieldLabel}>{children}</Text>;
@@ -165,7 +160,7 @@ export function LogSessionForm({
   // scale once, per discipline and only where no grade has been typed yet. A draft picked
   // back up, and anything already graded, keeps the scale it was written in.
   const adopted = React.useRef(editing !== undefined);
-  const scroll = React.useRef<ScrollView>(null);
+  const { scrollProps } = useKeepFocusedAboveKeys();
   const resumeDraft = React.useCallback((resumed: LogSessionDraft) => {
     adopted.current = true;
     setDraft(resumed);
@@ -235,12 +230,12 @@ export function LogSessionForm({
   /** Cancel abandons the draft, so it only leaves one behind after a confirmation. */
   function cancel(): void {
     if (autosave.savedAt === null) {
-      router.back();
+      goBack();
       return;
     }
     confirmDiscardDraft({ draft, savedAt: autosave.savedAt }, () => {
       autosave.clear();
-      router.back();
+      goBack();
     });
   }
 
@@ -260,14 +255,10 @@ export function LogSessionForm({
   }
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "android" ? "padding" : undefined}
-    >
+    <KeyboardAvoider>
       <ScrollView
-        ref={scroll}
+        {...scrollProps}
         keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
         contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 8, paddingBottom: 24, gap: 14 }}
       >
         <BackButton
@@ -294,7 +285,7 @@ export function LogSessionForm({
                 color: colors.textMuted,
               }}
             >
-              {unbrokenParts(draftSummary(draft))}
+              {unbrokenParts(draftSummary(draft, gradePrefs))}
             </Text>
           )}
         </View>
@@ -682,6 +673,6 @@ export function LogSessionForm({
           </Text>
         )}
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }

@@ -1,119 +1,133 @@
 import React from "react";
-import { clock, type SessionItem, type SetDone } from "@sendtally/core/hang";
+import type { SessionItem, WeightUnit } from "@sendtally/core/hang";
 import { lapPlanOf } from "@sendtally/features/activities";
 import { t } from "@sendtally/features/i18n";
 import {
-  enduranceAmountLabel,
-  lapRowsOf,
   useLapsTally,
   type LiveSession,
   type LogSessionDraft,
 } from "@sendtally/features/log-session";
-import type { RestClock } from "@sendtally/features/workouts";
-import { Icon } from "../../components/Icon";
+import { exerciseName, targetText, type RestClock } from "@sendtally/features/workouts";
 import type { MoreMenuItem } from "../../components/MoreMenu";
-import type { About } from "../players/AboutButton";
-import { ExerciseCardHead } from "../players/ExerciseCardHead";
+import type { About } from "../components/AboutButton";
+import { ExerciseBlock } from "../components/ExerciseBlock";
+import { ExerciseHead } from "../components/ExerciseHead";
+import { SetRow, type SetRowProps } from "../components/SetRow";
+import { useSessionTarget } from "../components/sessionTarget";
+import { LapValue } from "./LapValue";
 import { IdleRestRow } from "../players/IdleRestRow";
 import { RestRow } from "../players/RestRow";
 
 export type LapsCardProps = {
   item: number;
   at: SessionItem;
-  /** The laps logged so far, for a card the tally is not on. */
-  logged: readonly SetDone[];
-  /** The laps it asks for now, after any + Add lap or −. */
+  /** The laps it asks for now, after any Add lap or −. */
   planned: number;
-  /** The tally's draft while it is on this card. */
   draft: LogSessionDraft | null;
+  /** The draft with the tally on this card, for a change made on it; it moves no focus. */
+  on: () => LogSessionDraft;
   live: LiveSession;
   rest: RestClock;
   now: Date;
+  unit: WeightUnit;
   about?: About | undefined;
+  /** Where its history opens. */
+  history?: string | undefined;
   onFold: () => void;
   menu: readonly MoreMenuItem[];
-  /** A lap still to climb was taken out, for its Undo. */
+  /** A lap was taken out, for its Undo. */
   onLapRemoved: (lap: number) => void;
 };
 
-function LapRow({
-  n,
-  share,
-  clean,
-  value,
-}: {
-  n: number;
-  share: number;
-  clean: boolean;
-  value: string;
-}): React.ReactElement {
-  return (
-    <div className="climb-row" aria-label={`${t("tally.lapLabel", { lap: n })}, ${value}`}>
-      <span className="climb-set">{n}</span>
-      <span className="lap-bar">
-        <span
-          className={clean ? "lap-fill" : "lap-fill lap-fill--short"}
-          style={{ width: `${Math.round(share * 100)}%` }}
-        />
-      </span>
-      <span className="lap-value">{value}</span>
-    </div>
-  );
-}
+type Removable = Partial<Pick<SetRowProps, "selected" | "onSelect" | "onRemove">>;
 
-function RemoveLap({ n, onRemove }: { n: number; onRemove: () => void }): React.ReactElement {
-  return (
-    <button
-      type="button"
-      className="set-remove set-remove--run"
-      aria-label={t("tally.removeLapOf", { lap: n })}
-      onClick={onRemove}
-    >
-      <Icon name="minusCircle" size={24} strokeWidth={1.5} />
-    </button>
-  );
-}
-
-/** The lap on the wall: Attempt or Sent, and an Attempt asks in the row how far it got. */
-function LiveLaps({
+/**
+ * A circuit exercise as a row per lap, on the tally or off it: each lap ticked when off the wall,
+ * its moves preset to the circuit's and lowered for a fall, then Add lap.
+ */
+export function LapsCard({
+  item,
+  at,
+  planned,
   draft,
+  on,
   live,
   rest,
   now,
-  target,
-  lapText,
+  unit,
+  about,
+  history,
+  onFold,
+  menu,
   onLapRemoved,
-}: {
-  draft: LogSessionDraft;
-  live: LiveSession;
-  rest: RestClock;
-  now: Date;
-  target: number;
-  lapText: string;
-  onLapRemoved: (lap: number) => void;
-}): React.ReactElement | null {
-  const laps = useLapsTally(draft, live, rest, now);
-  const [stepAt, setStepAt] = React.useState<{ lap: number; n: number } | null>(null);
-  if (laps === null) return null;
-  const done = laps.rows.length;
-  const step = stepAt?.lap === done ? stepAt.n : null;
-  const setStep = (n: number | null): void => setStepAt(n === null ? null : { lap: done, n });
+}: LapsCardProps): React.ReactElement {
+  const sessionRpe = useSessionTarget();
+  const plan = lapPlanOf(at.dose);
+  const laps = useLapsTally(draft, item, plan, planned, on, live, rest, now);
+  /** Moves set on the laps not logged yet, from the lap on the wall; the target where none is. */
+  const [open, setOpen] = React.useState<readonly (number | undefined)[]>([]);
+  const [selected, setSelected] = React.useState<number | null>(null);
+  const done = laps.laps.length;
+  const toGo = Math.max(0, planned - done);
+  const movesAt = (k: number): number => open[k] ?? plan.target;
+  const upTo = (k: number): number[] => Array.from({ length: k }, (_, i) => movesAt(i));
+  const without = (k: number): (number | undefined)[] =>
+    Array.from({ length: toGo }, (_, i) => open[i]).filter((_, i) => i !== k);
+  const label = (n: number): string => t("tally.lapLabel", { lap: n });
+  const select =
+    (n: number): (() => void) =>
+    () =>
+      setSelected(selected === n ? null : n);
   const removeLap = laps.removeLap;
-  const remove =
+  const removable = (k: number): Removable =>
     removeLap === null
-      ? null
-      : (n: number) => () => {
-          removeLap();
-          onLapRemoved(n);
+      ? {}
+      : {
+          selected: selected === done + k + 1,
+          onSelect: select(done + k + 1),
+          onRemove: () => {
+            removeLap();
+            setOpen(without(k));
+            setSelected(null);
+            onLapRemoved(done + k + 1);
+          },
         };
-  const waiting = Array.from(
-    { length: Math.max(0, laps.planned - done - 1) },
-    (_, i) => done + i + 2
-  );
   return (
-    <>
-      {laps.rows.map((row, i) => (
-        <LapRow key={i} n={i + 1} share={row.share} clean={row.clean} value={row.value} />
+    <ExerciseBlock
+      head={
+        <ExerciseHead
+          name={exerciseName(at.exercise)}
+          target={targetText(at.dose, "laps", unit, { sessionRpe })}
+          about={about}
+          {...(history !== undefined && { history })}
+          onFold={onFold}
+          menu={menu}
+        />
+      }
+      add={{ label: t("tally.addLap"), onPress: laps.addLap }}
+    >
+      {laps.laps.map((value, i) => (
+        <SetRow
+          key={`lap${i}`}
+          position={String(i + 1)}
+          label={label(i + 1)}
+          ticked
+          onToggle={() => laps.untick(i)}
+          selected={selected === i + 1}
+          onSelect={select(i + 1)}
+          onRemove={() => {
+            laps.untick(i);
+            setSelected(null);
+          }}
+          removeLabel={t("tally.removeLapOf", { lap: i + 1 })}
+        >
+          <LapValue
+            label={label(i + 1)}
+            value={value}
+            plan={plan}
+            onChange={(n) => laps.change(i, n)}
+          />
+        </SetRow>
       ))}
       {laps.rest !== null &&
         ("running" in laps.rest ? (
@@ -126,142 +140,36 @@ function LiveLaps({
         ) : (
           <IdleRestRow seconds={laps.rest.seconds} onStart={laps.startRest} />
         ))}
-      {laps.next !== null && (
-        <div className="climb-row climb-row--current">
-          <span className="climb-set">{done + 1}</span>
-          {step !== null ? (
-            <>
-              <span className="climb-note">{t("tally.attempt")}</span>
-              <span className="lap-step">
-                <button
-                  type="button"
-                  className="lap-step-button"
-                  aria-label={t("tally.fewerMoves")}
-                  onClick={() => setStep(Math.max(0, step - 1))}
-                >
-                  −
-                </button>
-                <span className="lap-step-value">{`${step}/${target}`}</span>
-                <button
-                  type="button"
-                  className="lap-step-button"
-                  aria-label={t("tally.moreMoves")}
-                  onClick={() => setStep(Math.min(target - 1, step + 1))}
-                >
-                  +
-                </button>
-              </span>
-              <button
-                type="button"
-                className="detail-primary lap-go"
-                onClick={() => {
-                  laps.attemptAt(step);
-                  setStep(null);
-                }}
-              >
-                {t("common.save")}
-              </button>
-            </>
-          ) : laps.next.startable ? (
-            <button
-              type="button"
-              className="outline-button lap-go lap-start"
-              onClick={laps.startLap}
-            >
-              {t("tally.startLap")}
-            </button>
-          ) : (
-            <>
-              <span className="climb-note lap-now">{laps.next.text}</span>
-              {remove !== null && <RemoveLap n={done + 1} onRemove={remove(done + 1)} />}
-            </>
-          )}
-        </div>
-      )}
-      {laps.next !== null && step === null && !laps.next.startable && (
-        <div className="climb-goes">
-          <button
-            type="button"
-            className="outline-button"
-            disabled={laps.off}
-            onClick={() => {
-              if (laps.timed) laps.fell();
-              else setStep(0);
+      {Array.from({ length: toGo }, (_, k) => (
+        <SetRow
+          key={`open${done + k}`}
+          position={String(done + k + 1)}
+          label={label(done + k + 1)}
+          ticked={false}
+          onToggle={() => {
+            laps.tick(upTo(k + 1));
+            setOpen(open.slice(k + 1));
+          }}
+          removeLabel={t("tally.removeLapOf", { lap: done + k + 1 })}
+          {...removable(k)}
+        >
+          <LapValue
+            label={label(done + k + 1)}
+            value={plan.unit === "seconds" ? (k === 0 ? (laps.elapsed ?? 0) : 0) : movesAt(k)}
+            plan={plan}
+            onChange={(n) =>
+              setOpen(Array.from({ length: toGo }, (_, i) => (i === k ? n : open[i])))
+            }
+            clock={{
+              running: k === 0 && laps.running,
+              onToggle: () => {
+                laps.toggleLap(upTo(k));
+                setOpen(open.slice(k));
+              },
             }}
-          >
-            {t("tally.attempt")}
-          </button>
-          <button type="button" className="detail-primary" disabled={laps.off} onClick={laps.sent}>
-            {t("common.sent")}
-          </button>
-        </div>
-      )}
-      {waiting.map((n) => (
-        <div key={n} className="climb-row climb-row--waiting">
-          <span className="climb-set">{n}</span>
-          <span className="climb-note lap-now">{lapText}</span>
-          {remove !== null && <RemoveLap n={n} onRemove={remove(n)} />}
-        </div>
+          />
+        </SetRow>
       ))}
-      <button type="button" className="outline-button player-add-set" onClick={laps.addLap}>
-        + {t("tally.addLap")}
-      </button>
-    </>
-  );
-}
-
-/** A circuit exercise as a row per lap: how far each got, the lap on the wall, and + Add lap. */
-export function LapsCard({
-  item,
-  at,
-  logged,
-  planned,
-  draft,
-  live,
-  rest,
-  now,
-  about,
-  onFold,
-  menu,
-  onLapRemoved,
-}: LapsCardProps): React.ReactElement {
-  const plan = lapPlanOf(at.dose);
-  const active = draft?.exercise?.item === item;
-  const lapText = enduranceAmountLabel({ ...plan, laps: [] }, plan.target);
-  return (
-    <section className="player-card">
-      <ExerciseCardHead item={at} about={about} onFold={onFold} menu={menu} />
-      <div className="climb-row climb-row--head" aria-hidden="true">
-        <span className="climb-col train-label climb-col-set">{t("workouts.colLap")}</span>
-        <span className="climb-col train-label">
-          {plan.unit === "moves"
-            ? t("workouts.movesPerLap", { n: plan.target })
-            : t("workouts.timePerLap", { time: clock(plan.target) })}
-        </span>
-      </div>
-      {active && draft !== null ? (
-        <LiveLaps
-          draft={draft}
-          live={live}
-          rest={rest}
-          now={now}
-          target={plan.target}
-          lapText={lapText}
-          onLapRemoved={onLapRemoved}
-        />
-      ) : (
-        <div>
-          {lapRowsOf(logged, plan).map((row, i) => (
-            <LapRow key={i} n={i + 1} {...row} />
-          ))}
-          {Array.from({ length: Math.max(0, planned - logged.length) }, (_, i) => (
-            <div key={`w${i}`} className="climb-row climb-row--waiting">
-              <span className="climb-set">{logged.length + i + 1}</span>
-              <span className="climb-note lap-now">{lapText}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
+    </ExerciseBlock>
   );
 }

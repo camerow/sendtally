@@ -18,6 +18,9 @@ export {
   withLength,
   emptySessionDraft,
   gradeOptions,
+  draftGradeLabel,
+  pickerScale,
+  withPickedGrade,
   newClimb,
   nextClimbKey,
   scaleOptionsFor,
@@ -45,7 +48,6 @@ export {
   localDate,
   withClimbName,
   withPickedClimb,
-  withQuickClimb,
 } from "./liveSession";
 export {
   FELL_AFTER_START,
@@ -131,30 +133,32 @@ export {
   setOver,
   startExercise,
   wallLeft,
+  setClimbOf,
   withExerciseClimb,
   withExerciseDone,
   withSetEnded,
   withWallStarted,
+  withSetPressed,
+  climbingSet,
+  withSetAdded,
+  withClimbBack,
+  setsPlannedFor,
   type ExerciseTallyStart,
 } from "./exerciseTally";
 export {
   allLapsDone,
-  lapClockLabel,
   lapElapsed,
-  lapLine,
   lapsClimb,
   lapsDone,
   lapSets,
   lapsPlanned,
-  lapsPlannedFor,
-  lapRowsOf,
-  type LapShown,
-  withLapAdded,
   withLapBack,
   withLapRemoved,
   withLapLogged,
   withLapRest,
-  withLapStarted,
+  withLapToggled,
+  withLapChanged,
+  withLapUnlogged,
   type LapPlan,
 } from "./exerciseLaps";
 export type {
@@ -196,7 +200,7 @@ export {
   type TallyStep,
   type TallyUndo,
 } from "./tallySelection";
-export { useLapsTally, type LapRow, type LapsTally } from "./useLapsTally";
+export { useLapsTally, type LapsTally } from "./useLapsTally";
 export {
   useTally,
   type Tally,

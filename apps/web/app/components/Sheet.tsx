@@ -10,6 +10,8 @@ export type SheetAction = {
   disabled?: boolean;
   /** The red outline, for a delete. */
   danger?: boolean;
+  /** Members only: wears the lock and reads as such; what it presses is the caller's. */
+  locked?: boolean;
 };
 
 export type SheetProps = {
@@ -32,6 +34,8 @@ export type SheetProps = {
   action?: SheetAction;
   /** Red text under the footer, such as Discard. */
   secondary?: Pick<SheetAction, "label" | "onPress">;
+  /** Top right of the header, such as Done on a list that only adds, so it stays in reach above a long list. */
+  headAction?: Pick<SheetAction, "label" | "onPress">;
   /** Off when the action only closes, such as Done, so Cancel would offer the same thing. */
   cancel?: boolean;
   /** A built-in's picture across the top, with the header on a white card over its bottom edge. */
@@ -58,6 +62,7 @@ function OpenSheet({
   onBack,
   onClose,
   action,
+  headAction,
   secondary,
   cancel = true,
   hero,
@@ -100,6 +105,11 @@ function OpenSheet({
       )}
       <div className="sheet-handle" />
       <div className="sheet-head">
+        {headAction !== undefined && (
+          <button type="button" className="sheet-head-action" onClick={headAction.onPress}>
+            {headAction.label}
+          </button>
+        )}
         {onBack !== undefined && (
           <button
             type="button"
@@ -141,11 +151,19 @@ function OpenSheet({
           <button
             type="button"
             className={
-              action.danger === true ? "sheet-action sheet-action--danger" : "sheet-action"
+              action.danger === true
+                ? "sheet-action sheet-action--danger"
+                : action.locked === true
+                  ? "sheet-action sheet-action--locked"
+                  : "sheet-action"
+            }
+            aria-label={
+              action.locked === true ? t("common.membersOnly", { label: action.label }) : undefined
             }
             disabled={action.disabled}
             onClick={action.onPress}
           >
+            {action.locked === true && <Icon name="lock" size={16} strokeWidth={2.4} />}
             {action.label}
           </button>
         </div>

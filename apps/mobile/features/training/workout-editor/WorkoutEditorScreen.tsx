@@ -1,7 +1,7 @@
 import { randomUUID } from "expo-crypto";
-import { router } from "expo-router";
 import React from "react";
-import { Alert, KeyboardAvoidingView, Platform, View } from "react-native";
+import { Alert, View } from "react-native";
+import { KeyboardAvoider } from "../../../components/KeyboardAvoider";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   gripMeasureOf,
@@ -31,6 +31,8 @@ import {
 import { useApi } from "../../../lib/api";
 import { Button } from "../components/Button";
 import { EditorHeader } from "../components/EditorHeader";
+import { LockedPage } from "../components/LockedPage";
+import { useLocks } from "../locks";
 import { FocusField } from "../components/FocusField";
 import { NameField } from "../components/NameField";
 import { useHangData } from "../data/HangDataContext";
@@ -69,6 +71,7 @@ import { useDiscardGuard } from "../../../lib/useDiscardGuard";
 import { KeypadScrollView } from "../../../components/KeypadScrollView";
 import { TimeField } from "../../../components/TimeField";
 import { GapRest } from "./GapRest";
+import { goBack } from "../../../lib/goBack";
 
 const MAX_MINUTES = 600;
 
@@ -188,20 +191,17 @@ function Editor({
     release();
     void actions.saveWorkout(saved, draftOfEditor(state));
     if (adding !== undefined && id === undefined) addTo.add(saved);
-    router.back();
+    goBack();
   };
 
   return (
     <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: colors.white }}>
       <EditorHeader
         title={id === undefined ? t("workouts.newWorkout") : t("hang.editWorkout")}
-        onCancel={() => router.back()}
+        onCancel={() => goBack()}
         onSave={save}
       />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={{ flex: 1 }}
-      >
+      <KeyboardAvoider>
         <KeypadScrollView
           contentContainerStyle={{
             gap: 18,
@@ -325,7 +325,7 @@ function Editor({
             onChange={(targetRpe) => setState((s) => ({ ...s, targetRpe }))}
           />
         </KeypadScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
       {picking !== null && (
         <ExercisePickerSheet
           items={state.items}
@@ -357,7 +357,11 @@ function Editor({
 /** Make, edit or customise a workout of any kind: what it holds, and how each exercise rests and alternates. */
 export function WorkoutEditorScreen(props: WorkoutEditorScreenProps): React.ReactElement | null {
   const { state, reload } = useLibrary();
+  const locks = useLocks();
   if (state.status !== "ready") return <LoadState state={state} onRetry={() => void reload()} />;
+  const editing = props.id === undefined ? undefined : state.data.workout(props.id);
+  if (editing === undefined ? props.id === undefined && locks.create : locks.workout(editing))
+    return <LockedPage source={editing === undefined ? "create" : "workout"} />;
   const initial = initialDraft(state.data, props);
   return initial === null ? null : <Editor id={props.id} initial={initial} adding={props.adding} />;
 }

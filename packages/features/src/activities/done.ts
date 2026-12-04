@@ -1,17 +1,19 @@
 import type { Activity } from "@sendtally/api-client";
 import {
   clock,
-  toUnit,
   type Dose,
   type Item,
   type ItemDone,
   type SessionItem,
+  type SetClimb,
   type SetDone,
   type WeightUnit,
 } from "@sendtally/core/hang";
 import { formatNumber, t } from "../i18n";
 import { countText } from "../hang/format";
+import { weightText } from "../hang/weights";
 import { checklistTitle } from "../workouts/checklistTitle";
+import { targetText } from "../workouts/library";
 import { climbingSetText } from "./climbing";
 
 /** A set's time: "45s", or "20:00" past a minute. */
@@ -19,10 +21,6 @@ export const setSeconds = (seconds: number): string =>
   seconds > 60 ? clock(seconds, true) : t("hang.seconds", { n: seconds });
 
 const MAX_SUGGESTIONS = 5;
-
-/** A weight in the user's unit, an assisted one with a true minus: "−20". */
-export const weightValue = (kg: number, unit: WeightUnit): string =>
-  formatNumber(toUnit(kg, unit)).replace("-", "−");
 
 /** "Checklist · 4 of 5" over every checklist the run held, or null when it held none. */
 export function checklistsLine(done: readonly ItemDone[]): string | null {
@@ -35,29 +33,10 @@ export function checklistsLine(done: readonly ItemDone[]): string | null {
   );
 }
 
-/** "Checklist · 4 of 5 · 3 exercises · 9 sets", or null when nothing was done. */
-export function doneSummary(done: readonly ItemDone[]): string | null {
-  const items = done.filter((d) => d.sets.length > 0);
-  const sets = items.reduce((n, d) => n + d.sets.length, 0);
-  const counts =
-    items.length === 0
-      ? []
-      : [
-          t("activities.exerciseCount", { count: items.length }),
-          t("activities.setCount", { count: sets }),
-        ];
-  const list = checklistsLine(done);
-  const parts = [...(list === null ? [] : [list]), ...counts];
-  return parts.length === 0 ? null : parts.join(" · ");
-}
-
 /** "5 × 100 kg · 30s", leaving out what the set does not have; a climbing set reads its climbs. */
 export function setText(set: SetDone, unit: WeightUnit, repsMax?: number): string {
   if (set.climbs !== undefined) return climbingSetText(set);
-  const load =
-    set.weightKg === undefined
-      ? undefined
-      : t("hang.loadPlain", { value: weightValue(set.weightKg, unit), unit });
+  const load = set.weightKg === undefined ? undefined : weightText(set.weightKg, unit);
   const work = [set.reps === undefined ? undefined : countText(set.reps, repsMax), load]
     .filter((p) => p !== undefined)
     .join(" × ");
@@ -66,37 +45,42 @@ export function setText(set: SetDone, unit: WeightUnit, repsMax?: number): strin
     .join(" · ");
 }
 
-/** A finished exercise on one line, its sets with the top set's reps or time and load: "5 × 5 · 60 kg". */
-export function foldedLine(sets: readonly SetDone[], unit: WeightUnit): string {
+/** A set as done, every number with its word: "2 reps × 275 lb", "5 reps · 45s". */
+export function setReadText(set: SetDone, unit: WeightUnit): string {
+  if (set.climbs !== undefined) return climbingSetText(set);
+  const load = set.weightKg === undefined ? undefined : weightText(set.weightKg, unit);
+  const reps =
+    set.reps === undefined
+      ? undefined
+      : t("workouts.targetReps", { count: set.reps, n: formatNumber(set.reps) });
+  return [
+    [reps, load].filter((p) => p !== undefined).join(" × "),
+    set.onS === undefined ? "" : setSeconds(set.onS),
+  ]
+    .filter((p) => p !== "")
+    .join(" · ");
+}
+
+/** A finished exercise on one line in the target's words, its top set's reps or time and load: "5 sets × 5 reps · 60 kg". */
+export function foldedLine(
+  sets: readonly SetDone[],
+  unit: WeightUnit,
+  kind: "strength" | "hangboard" = "strength"
+): string {
   const top = sets.reduce<SetDone | undefined>(
     (best, s) => (best === undefined || (s.weightKg ?? 0) > (best.weightKg ?? 0) ? s : best),
     undefined
   );
-  const work = top?.reps ?? (top?.onS === undefined ? undefined : setSeconds(top.onS));
-  const load =
-    top?.weightKg === undefined
-      ? undefined
-      : t("hang.loadPlain", { value: weightValue(top.weightKg, unit), unit });
-  return [
-    work === undefined
-      ? t("activities.setCount", { count: sets.length })
-      : `${formatNumber(sets.length)} × ${typeof work === "number" ? formatNumber(work) : work}`,
-    load,
-  ]
-    .filter((p) => p !== undefined)
-    .join(" · ");
-}
-
-/** A set as a chip under its exercise, whose unit the card states once: "5 × 180", "8", "60s". */
-export function setChip(set: SetDone, unit: WeightUnit, repsMax?: number): string {
-  if (set.climbs !== undefined) return climbingSetText(set);
-  const weight = set.weightKg ? weightValue(set.weightKg, unit) : undefined;
-  const work = [set.reps === undefined ? undefined : countText(set.reps, repsMax), weight]
-    .filter((p) => p !== undefined)
-    .join(" × ");
-  return [work, set.onS === undefined ? "" : setSeconds(set.onS)]
-    .filter((p) => p !== "")
-    .join(" · ");
+  return targetText(
+    {
+      sets: sets.length,
+      reps: top?.reps,
+      onS: top?.onS,
+      ...(kind === "hangboard" ? { offS: top?.offS } : { weightKg: top?.weightKg }),
+    },
+    kind,
+    unit
+  ).work;
 }
 
 /** One set of one item, as the review ticks it off: "0:2". */
@@ -130,42 +114,6 @@ export const withLineToggled = (
     return { ...d, checklist: { ...d.checklist, checked: next } };
   });
 
-/** What an exercise's sets are: sets of reps, a hangboard's hangs, or a circuit's laps of moves. */
-export type SetsOf = "sets" | "hangs" | "laps";
-
-/** An exercise's count in the review: its sets or laps, or "Not started" when none is ticked. */
-export const exerciseCountText = (
-  d: Pick<ItemDone, "item" | "sets">,
-  off: readonly string[],
-  of: SetsOf
-): string =>
-  d.sets.every((_, s) => off.includes(setKeyOf(d.item, s)))
-    ? t("activities.notStarted")
-    : setsCountText(d.sets.length, of);
-
-/** "2 sets", or "2 laps" for a circuit. */
-export const setsCountText = (count: number, of: SetsOf = "sets"): string =>
-  of === "laps" ? t("tally.lapCount", { count }) : t("activities.setCount", { count });
-
-const SHORT = {
-  sets: "activities.shortReps",
-  hangs: "activities.shortHangs",
-  laps: "activities.shortMoves",
-} as const;
-
-/** How far a set fell short of its dose, "4 of 6 hangs", "6 of 8 reps", "8 of 40 moves" or "0:30 of 0:45"; null when it did not. */
-export function shortOf(
-  set: SetDone,
-  dose: SetDone | undefined,
-  of: SetsOf = "sets"
-): string | null {
-  if (dose?.reps !== undefined && set.reps !== undefined && set.reps < dose.reps)
-    return t(SHORT[of], { done: formatNumber(set.reps), of: formatNumber(dose.reps) });
-  if (dose?.onS !== undefined && set.onS !== undefined && set.onS < dose.onS)
-    return t("activities.partOf", { done: clock(set.onS, true), of: clock(dose.onS, true) });
-  return null;
-}
-
 const withSets = (
   done: readonly ItemDone[],
   item: number,
@@ -185,12 +133,23 @@ export function withRpe(set: SetDone, rpe: number): SetDone {
   return rpe < 1 ? rest : { ...rest, rpe: Math.min(10, Math.round(rpe)) };
 }
 
-/** Another set like the last one, not yet rated. */
+/** Another set like the last one, not yet rated; a climbing set starts with no climbs. */
 export const addSet = (done: readonly ItemDone[], item: number): ItemDone[] =>
   withSets(done, item, (sets) => {
     const { rpe: _, ...last } = sets[sets.length - 1] ?? {};
-    return [...sets, last];
+    return [...sets, last.climbs === undefined ? last : { ...last, climbs: [] }];
   });
+
+/** One set's climbs changed, the set made a climbing set if it held none. */
+export const withSetClimbs = (
+  done: readonly ItemDone[],
+  item: number,
+  set: number,
+  edit: (climbs: SetClimb[]) => SetClimb[]
+): ItemDone[] =>
+  withSets(done, item, (sets) =>
+    sets.map((s, i) => (i === set ? { ...s, climbs: edit(s.climbs ?? []) } : s))
+  );
 
 /** Removing an item's last set removes the item. */
 export function removeSet(done: readonly ItemDone[], item: number, set: number): ItemDone[] {

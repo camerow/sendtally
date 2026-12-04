@@ -1,35 +1,28 @@
 import React from "react";
-import { View, useWindowDimensions } from "react-native";
-import {
-  type ItemDone,
-  type SessionItem,
-  type SetDone,
-  type WeightUnit,
-} from "@sendtally/core/hang";
-import { colors } from "@sendtally/design/tokens";
+import type { ItemDone, SessionItem, SetDone, WeightUnit } from "@sendtally/core/hang";
 import { t } from "@sendtally/features/i18n";
-import { exerciseName } from "@sendtally/features/workouts";
+import { exerciseName, setKey, targetText, type SetAt } from "@sendtally/features/workouts";
 import { useFieldOrder } from "../../../components/useFieldOrder";
 import type { About } from "../components/AboutButton";
-import { Button } from "../components/Button";
 import type { DetailMenuRow } from "../components/types";
-import { Label } from "../components/Label";
 import { RestPreview } from "../rest/RestPreview";
-import { SET_COLUMNS } from "./setColumns";
-import { ExerciseCardHead } from "./ExerciseCardHead";
+import { ExerciseBlock } from "./ExerciseBlock";
+import { ExerciseHead } from "./ExerciseHead";
+import { RpeField } from "./RpeField";
+import { SetDoneFields } from "./SetDoneFields";
+import { SetHeadings } from "./SetHeadings";
 import { SetRow } from "./SetRow";
-import { setKey, type SetAt } from "@sendtally/features/workouts";
+import { holdsOnly } from "./setColumns";
+import { useSessionTarget } from "./sessionTarget";
 
 export type SetsCardProps = {
   item: SessionItem;
   done: ItemDone;
-  /** What each set asks. */
-  target: (set: number) => SetDone;
-  /** Each set as the last run of this workout did it. */
-  previous: readonly SetDone[];
   lifting: boolean;
+  /** Done each side: its target reads "a side". */
+  eachSide?: boolean;
   ticked: ReadonlySet<string>;
-  current: SetAt | null;
+  selected: SetAt | null;
   unit: WeightUnit;
   onChange: (set: number, value: SetDone) => void;
   onToggle: (set: number) => void;
@@ -41,24 +34,35 @@ export type SetsCardProps = {
   restUnder: (set: number) => React.ReactNode;
   /** The exercise's description behind an info button beside its name; none without one. */
   about?: About | undefined;
-  onFocus: (set: number) => void;
+  onHistory?: () => void;
+  onSelect: (set: number) => void;
   onRemoveSet: (set: number) => void;
   onAddSet: () => void;
   /** Its title folds it. */
   onFold: () => void;
   /** Its ··· menu: skip, move, remove. */
   menu: readonly DetailMenuRow[];
+  /** A grip: hangs × load rows, its edge under its target, and its timer button. */
+  grip?: GripCardProps;
 };
 
-/** One exercise of the workout as a table of its sets, with its dose's letter when it alternates. */
+export type GripCardProps = {
+  name: string;
+  edgeMm: number;
+  /** The load a set shows until it has its own. */
+  loadKg: number;
+  /** Start timer or Resume timer; none once every set is ticked. */
+  timer: { label: string; onPress: () => void } | null;
+};
+
+/** One exercise of the run: its target once in the head, then a row per set on the set grid. */
 export function SetsCard({
   item,
   done,
-  target: targetOf,
-  previous,
   lifting,
+  eachSide = false,
   ticked,
-  current,
+  selected,
   unit,
   onChange,
   onToggle,
@@ -66,89 +70,115 @@ export function SetsCard({
   go,
   restUnder,
   about,
-  onFocus,
+  onHistory,
+  onSelect,
   onRemoveSet,
   onAddSet,
   onFold,
   menu,
+  grip,
 }: SetsCardProps): React.ReactElement {
-  const tight = useWindowDimensions().width < 360;
-  const name = exerciseName(item.exercise);
+  const sessionRpe = useSessionTarget();
+  const name = grip?.name ?? exerciseName(item.exercise);
   const { setRestS, targetRpe } = item.dose;
-  const rated = targetRpe !== undefined;
+  const rated = targetRpe !== undefined || grip !== undefined;
+  const target = targetText(item.dose, grip === undefined ? "strength" : "hangboard", unit, {
+    eachSide,
+    sessionRpe,
+  });
+  const edge = grip === undefined ? undefined : t("hang.edgeLine", { n: grip.edgeMm });
   const tickedSets = done.sets.flatMap((_, i) =>
     ticked.has(setKey({ item: done.item, set: i })) ? [String(i)] : []
   );
   const rpeOrder = useFieldOrder(tickedSets);
   return (
-    <View
-      style={{
-        gap: 4,
-        padding: 14,
-        paddingTop: 12,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: colors.lineOnLightStrong,
-      }}
-    >
-      <ExerciseCardHead item={item} about={about} onFold={onFold} menu={menu} />
-      <View style={SET_COLUMNS.row}>
-        <Label small color={colors.textSecondary} style={SET_COLUMNS.set}>
-          {t("activities.colSet")}
-        </Label>
-        <Label small color={colors.textSecondary} style={SET_COLUMNS.target}>
-          {tight ? "" : t("activities.colTarget")}
-        </Label>
-        <Label small color={colors.textSecondary} style={SET_COLUMNS.done}>
-          {rated && lifting ? t("activities.colDoneUnit", { unit }) : t("activities.colDone")}
-        </Label>
-        {rated && (
-          <Label small color={colors.textSecondary} style={SET_COLUMNS.rpe}>
-            RPE
-          </Label>
-        )}
-        <View style={SET_COLUMNS.tick} />
-        <View style={SET_COLUMNS.remove} />
-      </View>
-      {done.sets.map((set, i) => (
-        <React.Fragment key={i}>
-          {holdRow(i) || (
-            <SetRow
-              n={i + 1}
-              repsMax={item.dose.repsMax}
-              target={targetOf(i)}
-              done={set}
-              previous={previous[i]}
-              lifting={lifting}
-              ticked={ticked.has(setKey({ item: done.item, set: i }))}
-              current={current?.item === done.item && current.set === i}
-              unit={unit}
-              label={t("activities.setOf", { exercise: name, n: i + 1 })}
-              onChange={(value) => onChange(i, value)}
-              onToggle={() => onToggle(i)}
-              onFocus={() => onFocus(i)}
-              onRemove={() => onRemoveSet(i)}
-              testID={`set-row-${done.item}-${i}`}
-              go={go(i) || undefined}
-              {...(rated && { rpe: { slot: rpeOrder.slot(String(i)), target: targetRpe } })}
-            />
-          )}
-          {restUnder(i) ||
-            (i < done.sets.length - 1 && setRestS !== undefined && setRestS > 0 && (
-              <RestPreview seconds={setRestS} />
-            ))}
-        </React.Fragment>
-      ))}
-      <View style={{ flexDirection: "row", paddingTop: 6 }}>
-        <Button
-          label={t("activities.addSet")}
-          accessibilityLabel={t("activities.addSetTo", { exercise: name })}
-          onPress={onAddSet}
-          variant="outline"
-          icon="plus"
-          height={40}
+    <ExerciseBlock
+      head={
+        <ExerciseHead
+          name={name}
+          target={
+            edge === undefined
+              ? target
+              : { ...target, rpe: [edge, target.rpe].filter((l) => l).join(" · ") }
+          }
+          about={about}
+          {...(onHistory !== undefined && { onHistory })}
+          onFold={onFold}
+          menu={menu}
         />
-      </View>
-    </View>
+      }
+      add={{
+        label: t("activities.addSet"),
+        accessibilityLabel: t("activities.addSetTo", { exercise: name }),
+        onPress: onAddSet,
+      }}
+      {...(grip !== undefined && grip.timer !== null && { action: grip.timer })}
+    >
+      <SetHeadings
+        position={t("activities.colSet")}
+        fields={
+          grip !== undefined
+            ? t("plan.colHangs")
+            : holdsOnly(done.sets)
+              ? t("workouts.dose.hold")
+              : t("activities.colDone")
+        }
+        {...(grip !== undefined && { measure: t("hang.load") })}
+        rpe={rated}
+      />
+      {done.sets.map((set, i) => {
+        const on = ticked.has(setKey({ item: done.item, set: i }));
+        const label = t("activities.setOf", { exercise: name, n: i + 1 });
+        return (
+          <React.Fragment key={i}>
+            {holdRow(i) || (
+              <SetRow
+                position={String(i + 1)}
+                label={label}
+                ticked={on}
+                onToggle={() => onToggle(i)}
+                selected={selected?.item === done.item && selected.set === i}
+                onSelect={() => onSelect(i)}
+                onRemove={() => onRemoveSet(i)}
+                removeLabel={t("activities.removeSet", { n: i + 1 })}
+                testID={`set-row-${done.item}-${i}`}
+                {...(rated && {
+                  rpe: on ? (
+                    <RpeField
+                      set={set}
+                      target={targetRpe}
+                      slot={rpeOrder.slot(String(i))}
+                      label={label}
+                      onChange={(value) => onChange(i, value)}
+                    />
+                  ) : null,
+                })}
+              >
+                <SetDoneFields
+                  set={set}
+                  lifting={lifting}
+                  unit={unit}
+                  label={label}
+                  {...(grip !== undefined && {
+                    hangs: true,
+                    defaultLoadKg: grip.loadKg,
+                    todo: !on && set.reps === item.dose.reps,
+                    ...(!on &&
+                      set.reps !== undefined &&
+                      set.reps < (item.dose.reps ?? 1) && { hangsOf: item.dose.reps ?? 1 }),
+                  })}
+                  {...(!on && go(i) ? { go: go(i) } : {})}
+                  onChange={(value) => onChange(i, value)}
+                />
+              </SetRow>
+            )}
+            {restUnder(i) ||
+              (i < done.sets.length - 1 && setRestS !== undefined && setRestS > 0 && (
+                <RestPreview seconds={setRestS} />
+              ))}
+          </React.Fragment>
+        );
+      })}
+    </ExerciseBlock>
   );
 }

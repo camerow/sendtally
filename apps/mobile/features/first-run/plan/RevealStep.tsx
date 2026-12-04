@@ -1,0 +1,206 @@
+import React from "react";
+import { Alert, Text, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
+import type { SendtallyApi } from "@sendtally/api-client";
+import { colors, fonts } from "@sendtally/design/tokens";
+import { shortDate, useGrips } from "@sendtally/features/hang";
+import { t } from "@sendtally/features/i18n";
+import {
+  sessionsPerWeek,
+  shapeable,
+  useOnePress,
+  useSeededPlanPath,
+  useTrainingReminders,
+  weekBars,
+  type Wizard,
+} from "@sendtally/features/settings";
+import { usePlan } from "@sendtally/features/training";
+import { useTween } from "@sendtally/features/trends";
+import { KindLegend } from "../../../components/KindLegend";
+import { Switch } from "../../../components/Switch";
+import { Button } from "../../training/components/Button";
+import { Label } from "../../training/components/Label";
+import { Title } from "../../training/components/Title";
+import { useHangData } from "../../training/data/HangDataContext";
+import { useLibrary } from "../../training/library/useLibrary";
+import { requestNotifications } from "../../training/reminders/notifications";
+import { darkMeta } from "../components/DarkCard";
+import { type } from "../../training/type";
+import { WizardFrame } from "../WizardFrame";
+import { LoadBars } from "./components/LoadBars";
+import { PlanCalendar } from "./components/PlanCalendar";
+
+/** P5: the whole block on a calendar, its session count running up, Shape the weeks, and reminders one switch away. */
+export function RevealStep({
+  wizard,
+  api,
+}: {
+  wizard: Wizard;
+  api: SendtallyApi;
+}): React.ReactElement {
+  const path = useSeededPlanPath(api);
+  const plan = usePlan(api).state;
+  const library = useLibrary().state;
+  const unit = useHangData().model.settings.units;
+  const reminders = useTrainingReminders(api);
+  const { gripName } = useGrips(api);
+  const ready = plan.status === "ready" && library.status === "ready";
+  const block = ready ? plan.data.blocks.find((b) => b.id === path.blockId) : undefined;
+  const members = ready
+    ? plan.data.memberships
+        .filter((m) => m.blockId === block?.id)
+        .sort((a, b) => a.position - b.position)
+    : [];
+  const placed = members.flatMap((m) => {
+    const workout = ready ? library.data.workout(m.workoutId) : undefined;
+    return workout === undefined ? [] : [{ m, workout }];
+  });
+  const start = block?.start ?? null;
+  const weeks = block?.weeks ?? 0;
+  const days = Object.fromEntries(members.map((m) => [m.id, m.weekdays]));
+  const total = sessionsPerWeek(days) * weeks;
+  const reduceMotion = useReducedMotion();
+  const [run, setRun] = React.useState(false);
+  React.useEffect(() => {
+    const frame = requestAnimationFrame(() => setRun(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const counted = Math.round(useTween(run && block !== undefined ? total : null, 900) ?? 0);
+  const shown = reduceMotion ? total : counted;
+  const on = reminders.settings?.enabled === true;
+
+  const once = useOnePress(true);
+  React.useEffect(() => {
+    if (block === undefined || reminders.settings === null) return;
+    wizard.capture("onboarding_reveal_viewed", {
+      path: "plan",
+      weeks,
+      sessions_planned: total,
+      reminders: on ? "on" : "off",
+    });
+  });
+
+  const changed =
+    ready && plan.data.weekChanges.some((c) => members.some((m) => m.id === c.membershipId));
+  const shaped = shapeable(placed.map(({ workout }) => workout));
+  const shapedIn = placed.find(({ workout }) => workout === shaped);
+  const main =
+    changed && shapedIn !== undefined
+      ? weekBars(shapedIn.workout, shapedIn.m.id, weeks, plan.data.weekChanges, unit, gripName)
+      : null;
+
+  const toggle = async (value: boolean): Promise<void> => {
+    if (!value) return reminders.save({ enabled: false });
+    const granted = await requestNotifications();
+    return reminders.save({ enabled: granted, promptSeen: true });
+  };
+
+  return (
+    <WizardFrame
+      wizard={wizard}
+      dark
+      center
+      skip={false}
+      footer={
+        <Button
+          variant="plain"
+          height={54}
+          label={t("onboarding.firstRun.continue")}
+          onPress={once(() => wizard.next())}
+          style={{ backgroundColor: colors.gold }}
+        />
+      }
+    >
+      {block !== undefined && start !== null && (
+        <>
+          <View style={{ gap: 6 }}>
+            <Label small color={darkMeta.color}>
+              {t("onboarding.plan.yourPlan")}
+            </Label>
+            <Title size={38} color={colors.white}>
+              {block.name}
+            </Title>
+            <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
+              <Text style={[type.display, { fontSize: 52, lineHeight: 56, color: colors.white }]}>
+                {shown}
+              </Text>
+              <Text style={[type.display, { fontSize: 22, color: colors.white }]}>
+                {t("onboarding.plan.reveal.sessionsWord", { count: total })}
+              </Text>
+            </View>
+            <Text style={[type.mono, { fontSize: 12, color: darkMeta.color }]}>
+              {t("onboarding.plan.reveal.weeksStart", {
+                count: weeks,
+                date: shortDate(start),
+              })}
+            </Text>
+          </View>
+          <PlanCalendar
+            start={start}
+            weeks={weeks}
+            days={placed.map(({ m, workout }) => ({ kind: workout.kind, weekdays: m.weekdays }))}
+          />
+          <KindLegend
+            items={placed
+              .filter(({ m }) => m.weekdays.length > 0)
+              .map(({ m, workout }) => ({ key: m.id, kind: workout.kind, name: workout.name }))}
+          />
+          {main !== null && (
+            <View style={{ gap: 8 }}>
+              <Label small color={darkMeta.color}>
+                {t("onboarding.plan.block.weekByWeek", { name: main.name })}
+              </Label>
+              <LoadBars bars={main.bars} height={26} />
+            </View>
+          )}
+          {shaped !== undefined && (
+            <View style={{ flexDirection: "row" }}>
+              <Button
+                variant="outlineDark"
+                height={48}
+                label={t("onboarding.plan.reveal.shapeWeeks")}
+                onPress={() => wizard.open("P4")}
+              />
+            </View>
+          )}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+              paddingVertical: 12,
+              paddingHorizontal: 14,
+              borderRadius: 14,
+              backgroundColor: "rgba(255,255,255,0.08)",
+            }}
+          >
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[type.bodyBold, { fontSize: 15, color: colors.white }]}>
+                {t("training.reminders")}
+              </Text>
+              <Text
+                style={{
+                  fontFamily: fonts.sans,
+                  fontSize: 12.5,
+                  lineHeight: 17,
+                  color: darkMeta.color,
+                }}
+              >
+                {t("onboarding.plan.reveal.remindersBody")}
+              </Text>
+            </View>
+            <Switch
+              tone="dark"
+              checked={on}
+              disabled={reminders.settings === null}
+              label={t("training.reminders")}
+              onChange={(value) =>
+                void toggle(value).catch(() => Alert.alert(t("hang.saveFailed")))
+              }
+            />
+          </View>
+        </>
+      )}
+    </WizardFrame>
+  );
+}

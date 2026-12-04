@@ -7,7 +7,9 @@ import type { WorkoutRecord } from "@sendtally/api-client";
 import { aHang, hangData, renderWithHang } from "../data/renderWithHang";
 import { GripScreen } from "./GripScreen";
 
-jest.mock("expo-router", () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock("expo-router", () => ({
+  router: { canGoBack: () => true, push: jest.fn(), back: jest.fn() },
+}));
 jest.mock("../../../components/Sheet", () => ({
   Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
     visible ? children : null,
@@ -63,13 +65,11 @@ describe("GripScreen", () => {
     await renderWithHang(<GripScreen id="half" />, hangData({ sessions: partials }));
     expect(screen.getByText("Latest attempt")).toBeTruthy();
     expect(screen.queryByText("Added load · completed")).toBeNull();
-    expect(screen.getAllByText("Bodyweight").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("BW").length).toBeGreaterThan(0);
     expect(screen.getByText("Best")).toBeTruthy();
     expect(screen.getAllByText("–")).toHaveLength(2);
     expect(
-      screen.getByText(
-        "No completed session yet. Finish every set at Bodyweight to set your first best."
-      )
+      screen.getByText("No completed session yet. Finish every set at BW to set your first best.")
     ).toBeTruthy();
     expect(screen.queryByText(/▲|▼/)).toBeNull();
   });

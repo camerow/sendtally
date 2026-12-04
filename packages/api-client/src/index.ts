@@ -1,8 +1,9 @@
 import { hc } from "hono/client";
 import type { AppType } from "@sendtally/api/app";
-import { ApiError } from "./types";
+import { ApiError, NetworkError } from "./types";
 import type {
   ActivityInput,
+  ApiClientPlatform,
   ActivityRecord,
   Area,
   Block,
@@ -37,6 +38,8 @@ import type {
   HangSessionRecord,
   HangSettings,
   ImportBody,
+  MatchBody,
+  ColumnMatch,
   ImportResult,
   LogSessionInput,
   Membership,
@@ -46,6 +49,7 @@ import type {
   CreationResult,
   BuiltInLibrary,
   LibraryChange,
+  LibraryCreate,
   LibraryEdit,
   LibraryEntry,
   LibraryMediaRow,
@@ -104,10 +108,17 @@ export class SendtallyApi {
   private readonly client: ReturnType<typeof hc<AppType>>;
 
   /** `onWrite` runs after every successful non-GET request, which is how a client cache learns which reads are stale. */
-  constructor(baseUrl: string, getToken: TokenProvider, onWrite?: (write: ApiWrite) => void) {
+  constructor(
+    baseUrl: string,
+    getToken: TokenProvider,
+    onWrite?: (write: ApiWrite) => void,
+    client?: ApiClientPlatform
+  ) {
     this.client = hc<AppType>(baseUrl, {
       fetch: async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-        const response = await fetch(input, init);
+        const response = await fetch(input, init).catch((cause: unknown) => {
+          throw init?.signal?.aborted === true ? cause : new NetworkError(cause);
+        });
         const method = init?.method ?? "GET";
         if (response.ok && method !== "GET") {
           const url = input instanceof Request ? input.url : input.toString();
@@ -118,7 +129,10 @@ export class SendtallyApi {
       headers: async () => {
         const token = await getToken();
         if (token === null) throw new ApiError(401, "not signed in");
-        return { Authorization: `Bearer ${token}` };
+        return {
+          Authorization: `Bearer ${token}`,
+          ...(client === undefined ? {} : { "X-Sendtally-Client": client }),
+        };
       },
     });
   }
@@ -163,6 +177,11 @@ export class SendtallyApi {
 
   importSessions(input: ImportBody): Promise<ImportResult> {
     return body(this.client.v1.sessions.import.$post({ json: input }));
+  }
+
+  /** Which columns of a spreadsheet hold what, from its header and first rows; 429 past the day's limit. */
+  matchColumns(input: MatchBody): Promise<{ match: ColumnMatch | null }> {
+    return body(this.client.v1.import.match.$post({ json: input }));
   }
 
   async exportCsv(): Promise<string> {
@@ -456,6 +475,15 @@ export class SendtallyApi {
 
   library(): Promise<{ library: BuiltInLibrary }> {
     return body(this.client.v1.library.$get());
+  }
+
+  createLibraryEntry(
+    type: "exercise" | "workout",
+    create: LibraryCreate
+  ): Promise<{ entry: LibraryEntry }> {
+    return body(
+      this.client.v1.moderation.library[":type"].$post({ param: { type }, json: create })
+    );
   }
 
   saveLibraryEntry(

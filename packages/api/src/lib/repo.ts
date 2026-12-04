@@ -26,6 +26,7 @@ import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
 import { alias, type SQLiteColumn } from "drizzle-orm/sqlite-core";
 import {
   activities,
+  aiUsage,
   areaClimbs,
   areas,
   boardConnections,
@@ -89,7 +90,13 @@ import {
   withItemIds,
 } from "@sendtally/core/hang";
 import type { ActivityInput } from "./activities";
-import { exerciseKindOf, exerciseNameKey, workoutExercises, type ExerciseInput } from "./exercises";
+import {
+  builtInNamed,
+  exerciseKindOf,
+  exerciseNameKey,
+  workoutExercises,
+  type ExerciseInput,
+} from "./exercises";
 import type { ContentEntity, Viewer } from "./areas";
 import type { RegradedSession } from "./climbs";
 import type { ClimbLink } from "./manual";
@@ -100,6 +107,7 @@ import {
   libraryOf,
   libraryState,
   stateOf,
+  type CreatedSpec,
   type LibraryState,
   type MediaRow,
   type MediaState,
@@ -239,6 +247,60 @@ export async function reachFirstRunStep(
     .where(and(eq(users.id, id), lt(users.first_run_step, step)))
     .returning({ id: users.id });
   return moved.length > 0;
+}
+
+export type OnboardingPath = NonNullable<UserRow["onboarding_path"]>;
+
+export async function setOnboardingPath(
+  db: D1Database,
+  id: string,
+  path: OnboardingPath | null
+): Promise<void> {
+  await drizzle(db).update(users).set({ onboarding_path: path }).where(eq(users.id, id));
+}
+
+/** A write counts as onboarding while the wizard is open or a path is still running. */
+export const inOnboarding = (user: UserRow | null): boolean =>
+  user !== null &&
+  ((user.first_run_step > 0 && user.first_run_step < 3) || user.onboarding_path !== null);
+
+export type OnboardingProgress = {
+  sessions: boolean;
+  exercises: boolean;
+  workouts: boolean;
+  blockMemberships: boolean;
+  scheduledBlocks: boolean;
+};
+
+/** What the user has made of each thing a wizard step makes, so a step is done when its data exists. */
+export async function onboardingProgress(db: D1Database, id: string): Promise<OnboardingProgress> {
+  const d = drizzle(db);
+  const [s, e, w, m, b] = await d.batch([
+    d.select({ id: sessions.user_id }).from(sessions).where(eq(sessions.user_id, id)).limit(1),
+    d
+      .select({ id: exercises.user_id })
+      .from(exercises)
+      .where(and(eq(exercises.user_id, id), isNull(exercises.built_in)))
+      .limit(1),
+    d.select({ id: workouts.user_id }).from(workouts).where(eq(workouts.user_id, id)).limit(1),
+    d
+      .select({ id: memberships.user_id })
+      .from(memberships)
+      .where(and(eq(memberships.user_id, id), isNotNull(memberships.block_id)))
+      .limit(1),
+    d
+      .select({ id: trainingBlocks.user_id })
+      .from(trainingBlocks)
+      .where(and(eq(trainingBlocks.user_id, id), isNotNull(trainingBlocks.start)))
+      .limit(1),
+  ]);
+  return {
+    sessions: s.length > 0,
+    exercises: e.length > 0,
+    workouts: w.length > 0,
+    blockMemberships: m.length > 0,
+    scheduledBlocks: b.length > 0,
+  };
 }
 
 export type StravaConnectionInput = {
@@ -1555,6 +1617,27 @@ export async function deleteGym(db: D1Database, userId: string, id: string): Pro
   return result.meta.changes > 0;
 }
 
+/** Counts one more AI request for the user on the day and answers the day's total. */
+export async function countAiUse(db: D1Database, userId: string, day: string): Promise<number> {
+  const [row] = await drizzle(db)
+    .insert(aiUsage)
+    .values({ user_id: userId, day, count: 1 })
+    .onConflictDoUpdate({
+      target: [aiUsage.user_id, aiUsage.day],
+      set: { count: sql`${aiUsage.count} + 1` },
+    })
+    .returning({ count: aiUsage.count });
+  return row?.count ?? 1;
+}
+
+/** Gives back a request counted by countAiUse that the model never answered. */
+export async function uncountAiUse(db: D1Database, userId: string, day: string): Promise<void> {
+  await drizzle(db)
+    .update(aiUsage)
+    .set({ count: sql`max(${aiUsage.count} - 1, 0)` })
+    .where(and(eq(aiUsage.user_id, userId), eq(aiUsage.day, day)));
+}
+
 export async function deleteUserData(db: D1Database, userId: string): Promise<void> {
   const d = drizzle(db);
   await d.batch([
@@ -1584,6 +1667,7 @@ export async function deleteUserData(db: D1Database, userId: string): Promise<vo
     d.delete(sessions).where(eq(sessions.user_id, userId)),
     d.delete(stravaConnections).where(eq(stravaConnections.user_id, userId)),
     d.delete(storeEntitlements).where(eq(storeEntitlements.user_id, userId)),
+    d.delete(aiUsage).where(eq(aiUsage.user_id, userId)),
     // Legacy Aurora rows still hold an encrypted board token for the users who
     // connected one before the integration was discontinued. Deleting the
     // account has to take them too, ahead of the tables being dropped.
@@ -3005,7 +3089,8 @@ export async function saveActivity(
   db: D1Database,
   userId: string,
   id: string,
-  a: ActivityInput
+  a: ActivityInput,
+  library: Pick<BuiltInLibrary, "exercises">
 ): Promise<{ activity: ActivityRow; part: HangSessionRow | null }> {
   const now = new Date().toISOString();
   const fields = {
@@ -3077,7 +3162,8 @@ export async function saveActivity(
       userId,
       a.done
         .filter((e) => !isChecklist(e))
-        .map((e) => ({ name: e.exercise, kind: a.kind, measure: measureOf(a.kind, e.sets) }))
+        .map((e) => ({ name: e.exercise, kind: a.kind, measure: measureOf(a.kind, e.sets) })),
+      library
     ),
   ]);
   return { activity: only(rows), part: parts[0] ?? null };
@@ -3523,7 +3609,8 @@ export async function saveWorkout(
   db: D1Database,
   userId: string,
   w: FocusOptional<Workout>,
-  isGrip: (exercise: string) => boolean
+  isGrip: (exercise: string) => boolean,
+  library: Pick<BuiltInLibrary, "exercises">
 ): Promise<WorkoutRow> {
   const now = new Date().toISOString();
   const fields = {
@@ -3544,7 +3631,7 @@ export async function saveWorkout(
       .values({ user_id: userId, id: w.id, ...fields, created_at: now })
       .onConflictDoUpdate({ target: [workouts.user_id, workouts.id], set: fields })
       .returning(),
-    ...addExercises(d, userId, workoutExercises(w, isGrip)),
+    ...addExercises(d, userId, workoutExercises(w, isGrip), library),
   ]);
   return only(rows);
 }
@@ -3708,14 +3795,31 @@ const exerciseValues = (userId: string, id: string, e: ExerciseInput, now: strin
   updated_at: now,
 });
 
-/** Adds the names not yet listed; a name already there, in any case, keeps its row. */
-function addExercises(d: DrizzleD1Database, userId: string, list: readonly ExerciseInput[]) {
+/**
+ * Adds the names not yet listed; a name already there, in any case, keeps its row. A name a
+ * built-in goes by is that built-in's copy, with its kind and measure.
+ */
+function addExercises(
+  d: DrizzleD1Database,
+  userId: string,
+  list: readonly ExerciseInput[],
+  library: Pick<BuiltInLibrary, "exercises">
+) {
   const now = new Date().toISOString();
+  const linked = (e: ExerciseInput): ExerciseInput => {
+    const b = builtInNamed(library, e.name);
+    return b === undefined
+      ? e
+      : { ...e, kind: b.spec.kind, measure: b.spec.measure, builtIn: b.id };
+  };
   const rows = [
     ...new Map(
       list
         .filter((e) => e.name.trim() !== "")
-        .map((e) => [exerciseNameKey(e.name), exerciseValues(userId, crypto.randomUUID(), e, now)])
+        .map((e) => [
+          exerciseNameKey(e.name),
+          exerciseValues(userId, crypto.randomUUID(), linked(e), now),
+        ])
     ).values(),
   ];
   return Array.from({ length: Math.ceil(rows.length / EXERCISES_PER_INSERT) }, (_, i) =>
@@ -3739,17 +3843,19 @@ export async function createExercise(
     .get();
 }
 
-/** Brings an archived exercise back into the lists. */
+/** Brings an archived exercise back into the lists, linked to `builtIn` when it had no link. */
 export async function restoreExercise(
   db: D1Database,
   userId: string,
-  row: ExerciseRow
+  row: ExerciseRow,
+  builtIn: string | null = null
 ): Promise<ExerciseRow> {
+  const fields = { archived: false, built_in: row.built_in ?? builtIn };
   await drizzle(db)
     .update(exercises)
-    .set({ archived: false, updated_at: new Date().toISOString() })
+    .set({ ...fields, updated_at: new Date().toISOString() })
     .where(and(eq(exercises.user_id, userId), eq(exercises.id, row.id)));
-  return { ...row, archived: false };
+  return { ...row, ...fields };
 }
 
 /** Whether any workout item or logged exercise names it, in any case. */
@@ -3995,6 +4101,96 @@ export async function saveLibraryEntry(
   ]);
   const { media: _, ...text } = after;
   return { ...before, ...text, updatedAt: now };
+}
+
+/** What a created built-in was before it existed, as its first change records it. */
+export const UNCREATED: LibraryState = {
+  name: "",
+  description: "",
+  translations: {},
+  status: "active",
+};
+
+/** Whether an id was ever a built-in of this type, retired or changed included. */
+export async function libraryIdTaken(
+  db: D1Database,
+  type: LibraryType,
+  id: string
+): Promise<boolean> {
+  const d = drizzle(db);
+  const [item, change] = await Promise.all([
+    d
+      .select({ id: libraryItems.id })
+      .from(libraryItems)
+      .where(and(eq(libraryItems.type, type), eq(libraryItems.id, id)))
+      .get(),
+    d
+      .select({ id: libraryChanges.id })
+      .from(libraryChanges)
+      .where(and(eq(libraryChanges.item_type, type), eq(libraryChanges.item_id, id)))
+      .get(),
+  ]);
+  return item !== undefined || change !== undefined;
+}
+
+const uniqueViolation = (e: unknown): boolean =>
+  e instanceof Error &&
+  `${e.message} ${e.cause instanceof Error ? e.cause.message : ""}`.includes(
+    "UNIQUE constraint failed"
+  );
+
+/**
+ * Adds a built-in last in its type and logs its creation in one batch, so it never goes live
+ * without its history; null when the id is already taken.
+ */
+export async function createLibraryEntry(
+  db: D1Database,
+  userId: string,
+  entry: { type: "exercise" | "workout"; id: string; spec: CreatedSpec } & LibraryState
+): Promise<LibraryEntry | null> {
+  const d = drizzle(db);
+  const now = new Date().toISOString();
+  const last = d
+    .select({ next: sql<number>`coalesce(max(${libraryItems.position}), -1) + 1` })
+    .from(libraryItems)
+    .where(eq(libraryItems.type, entry.type));
+  const row = {
+    type: entry.type,
+    id: entry.id,
+    status: entry.status,
+    name: entry.name,
+    description: entry.description || null,
+    translations: JSON.stringify(entry.translations),
+    spec: JSON.stringify(entry.spec),
+    updated_at: now,
+    updated_by: userId,
+  };
+  try {
+    const [inserted] = await d.batch([
+      d
+        .insert(libraryItems)
+        .values({ ...row, position: sql`(${last})` })
+        .returning(),
+      d.insert(libraryChanges).values({
+        id: crypto.randomUUID(),
+        item_type: entry.type,
+        item_id: entry.id,
+        changed_by: userId,
+        changed_at: now,
+        before_json: JSON.stringify(UNCREATED),
+        after_json: JSON.stringify({
+          name: entry.name,
+          description: entry.description,
+          translations: entry.translations,
+          status: entry.status,
+        }),
+      }),
+    ]);
+    return inserted[0] === undefined ? null : entryOf(inserted[0]);
+  } catch (e) {
+    if (uniqueViolation(e)) return null;
+    throw e;
+  }
 }
 
 export type LibraryChange = {

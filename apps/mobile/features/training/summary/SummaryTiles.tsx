@@ -2,11 +2,12 @@ import React from "react";
 import { Text, View } from "react-native";
 import { colors, radius } from "@sendtally/design/tokens";
 import type { Stat } from "@sendtally/features/activities";
+import { Label } from "../components/Label";
 import { type } from "../type";
 
 export type SummaryTilesProps = { stats: readonly Stat[] };
 
-/** The headline numbers side by side: value over label. */
+/** The headline numbers side by side: label over value. */
 export function SummaryTiles({ stats }: SummaryTilesProps): React.ReactElement {
   return (
     <View style={{ flexDirection: "row", gap: 6 }}>
@@ -22,15 +23,15 @@ export function SummaryTiles({ stats }: SummaryTilesProps): React.ReactElement {
             backgroundColor: colors.surfaceSoft,
           }}
         >
+          <Label small color={colors.textSecondary}>
+            {s.label}
+          </Label>
           <Text
             style={[type.display, { fontSize: 22, color: colors.gunmetal }]}
             numberOfLines={1}
             adjustsFontSizeToFit
           >
             {s.value}
-          </Text>
-          <Text style={[type.body, { fontSize: 11.5, color: colors.textSecondary }]}>
-            {s.label}
           </Text>
         </View>
       ))}

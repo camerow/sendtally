@@ -1,7 +1,7 @@
 export const settings = {
   "settings.grades": "Grados",
   "settings.gradesBody":
-    "La escala en la que registras. Lo que ya has registrado conserva la escala con la que se introdujo.",
+    "Cada grado se muestra en esta escala, también lo que registraste en otra.",
   "settings.stravaActive":
     "Vinculado a tu cuenta de Strava. Las sesiones que registres pueden publicarse en tu feed como actividades Rock Climbing.",
   "settings.stravaLapsed":
@@ -15,9 +15,9 @@ export const settings = {
   "settings.postSince": "Publicar sesiones registradas desde",
   "settings.postSinceBody": "Todo lo anterior se queda solo en sendtally.",
   "settings.postSinceAny": "Cualquier fecha",
-  "settings.membershipFree": "Registrar es gratis. La suscripción añade las tendencias.",
+  "settings.membershipFree": "Registrar es gratis. La suscripción añade el entrenamiento a medida.",
   "settings.membershipStore": "{plan}, cobrado a través de {store}.",
-  "settings.membershipWeb": "Comprada en sendtally.com. Desbloquea las tendencias aquí también.",
+  "settings.membershipWeb": "Comprada en sendtally.com. Desbloquea tu entrenamiento aquí también.",
   "settings.manageMembership": "Gestionar suscripción",
   "settings.seePlans": "Ver planes",
   "settings.stravaNotConnected": "No conectado",
@@ -25,7 +25,6 @@ export const settings = {
   "settings.stravaReconnectNeeded": "Hay que volver a conectar",
   "settings.relinkStrava": "Volver a vincular Strava",
   "settings.openingStrava": "Abriendo Strava…",
-  "settings.stravaUnreachable": "No se pudo conectar con Strava. Inténtalo de nuevo.",
   "settings.embeddedBundle": "Integrado",
   "settings.yourData": "Tus datos",
   "settings.yourDataBody":

@@ -1,22 +1,22 @@
 import { useGrips } from "@sendtally/features/hang";
+import { WithWeightUnit } from "../data/WithWeightUnit";
+import type { WeightUnit } from "@sendtally/core/hang";
 import { tallyMeasuresOf } from "@sendtally/features/exercises";
 import { useExercises } from "@sendtally/features/statistics";
 import { randomUUID } from "expo-crypto";
 import { router } from "expo-router";
 import React from "react";
-import { Alert, KeyboardAvoidingView, Platform, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
+import { KeyboardAvoider } from "../../../components/KeyboardAvoider";
 import { TextInput } from "../../../components/TextInput";
 import type { ActivityRecord } from "@sendtally/api-client";
 import { colors, fonts, radius } from "@sendtally/design/tokens";
-import { defaultExerciseRestS, type SessionItem, type SetDone } from "@sendtally/core/hang";
+import { defaultExerciseRestS, type SessionItem } from "@sendtally/core/hang";
 import {
   activityFromDraft,
   justLogged,
-  previousSets,
-  useActivities,
   kindLabel,
   useActivityActions,
-  useWeightUnit,
   type ActivityDraft,
   plannedDoses,
   workoutItemsOfDone,
@@ -36,6 +36,7 @@ import { KeypadScrollView } from "../../../components/KeypadScrollView";
 import { Toast } from "../../../components/Toast";
 import { TimeField } from "../../../components/TimeField";
 import { confirmDestructive } from "../../../lib/confirmDestructive";
+import { goBack } from "../../../lib/goBack";
 import { landOnTabRoot } from "../../../lib/landOnTabRoot";
 import { useApi } from "../../../lib/api";
 import { Button } from "../components/Button";
@@ -50,9 +51,11 @@ import { liveRun } from "../../live-session/liveRun";
 import { DoneDetails } from "./DoneDetails";
 import { PartSets } from "./PartSets";
 import { AMBER } from "../components/tints";
+import { openMembershipPage, useLocks } from "../locks";
 import { type } from "../type";
 import { ReadRow } from "./ReadRow";
 import { KindChips } from "./KindChips";
+import { SessionTargetContext } from "../sets/sessionTarget";
 
 export type ActivityFormProps = {
   id: string;
@@ -70,8 +73,10 @@ export type ActivityFormProps = {
   live?: boolean;
   /** Where the review cut a run left open, said in amber under the duration until it is changed. */
   idleEnd?: IdleEnd | null;
-  /** What the workout prescribes, which a set short of its dose reads against. */
+  /** What the workout prescribes this session, which each exercise's head states as its target. */
   planned?: readonly SessionItem[];
+  /** The workout's Target RPE, beside the RPE field. */
+  targetRpe?: number;
   /** A hangboard workout, which saves as a hang session with its setup and no notes or times. */
   hang?: { setup: React.ReactNode; loadKg: number; save: (draft: ActivityDraft) => void };
   /** A mix's fingerboard part, its grips inline in hang mode; it saves with the activity. */
@@ -97,7 +102,12 @@ const reportFailure = (): void => Alert.alert(t("activities.saveFailed"));
  * Log or edit one activity: kind, title, when, how long, how hard, its focus, and a chip per set
  * to tick. A workout's review says how the run went first. Save sits in the header.
  */
-export function ActivityForm({
+export function ActivityForm(props: ActivityFormProps): React.ReactElement {
+  return <WithWeightUnit>{(unit) => <ActivityFormBody {...props} unit={unit} />}</WithWeightUnit>;
+}
+
+function ActivityFormBody({
+  unit,
   id,
   initial,
   logged,
@@ -105,11 +115,12 @@ export function ActivityForm({
   kindSet = false,
   live = false,
   planned = [],
+  targetRpe,
   idleEnd = null,
   hang,
   part,
   gripName = (id) => id,
-}: ActivityFormProps): React.ReactElement {
+}: ActivityFormProps & { unit: WeightUnit }): React.ReactElement {
   const api = useApi();
   const { isGrip } = useGrips(api);
   const actions = useActivityActions(api, reportFailure);
@@ -117,10 +128,10 @@ export function ActivityForm({
   const [removed, setRemoved] = React.useState<{ message: string; undo: () => void } | null>(null);
   const update = (patch: Partial<ActivityDraft>): void => setDraft((d) => ({ ...d, ...patch }));
   const [grips, setGrips] = React.useState(() => part && { done: part.done, setup: part.setup });
-  const unit = useWeightUnit(api);
   const workouts = useWorkoutActions(api, reportFailure);
   const items = workoutItemsOfDone(draft.done);
   const note = idleNote(idleEnd, draft.minutes);
+  const createLocked = useLocks().create;
 
   const saveAsWorkout = (): void => {
     if (items.length === 0) return;
@@ -149,12 +160,12 @@ export function ActivityForm({
     const fingerboard = part && grips && part.body(grips.done, grips.setup);
     const saved = await actions.saveActivity({
       ...activityFromDraft(id, draft),
-      ...(fingerboard !== undefined && { fingerboard }),
+      ...(fingerboard != null && { fingerboard }),
     });
     setSaving(false);
     if (!saved) return;
     if (live) liveRun.clear();
-    if (logged !== null) return router.back();
+    if (logged !== null) return goBack();
     justLogged.tell({ id, name: draft.title.trim() || kindLabel(draft.kind) });
     landOnTabRoot();
   };
@@ -164,7 +175,7 @@ export function ActivityForm({
       body: discardRunBody(liveRun.read()),
       action: t("hang.discard"),
       onConfirm: () => {
-        router.back();
+        goBack();
         liveRun.clear();
       },
     });
@@ -199,18 +210,12 @@ export function ActivityForm({
       />
     </SheetSection>
   );
-  const activities = useActivities(api).state;
   const exercises = useExercises(api).state;
   const measureOf = tallyMeasuresOf(
     exercises.status === "ready" ? exercises.data : [],
     draft.kind,
     isGrip
   );
-  // A lift reads against what the last run lifted wherever the workout sets no weight, as the player does.
-  const previous = (exercise: string): SetDone[] =>
-    draft.kind === "strength" && draft.workoutId !== null && activities.status === "ready"
-      ? previousSets(activities.data, draft.workoutId, exercise)
-      : [];
   const durationField = (
     <TimeField
       label={t("common.duration")}
@@ -221,10 +226,7 @@ export function ActivityForm({
   );
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoider>
       <EditorHeader
         title={
           logged !== null
@@ -233,8 +235,9 @@ export function ActivityForm({
               ? t("activities.logWorkout")
               : t("activities.logActivity")
         }
-        cancelLabel={live ? t("hang.discard") : t("common.cancel")}
-        onCancel={live ? discard : () => router.back()}
+        cancelLabel={logged === null ? t("hang.discard") : t("common.cancel")}
+        cancelDestructive={live}
+        onCancel={live ? discard : () => goBack()}
         onSave={() => void save()}
         saveDisabled={saving}
       />
@@ -319,9 +322,15 @@ export function ActivityForm({
           </>
         )}
 
-        <EffortField value={draft.rpe} onChange={(rpe) => update({ rpe })} />
+        <EffortField
+          value={draft.rpe}
+          {...(targetRpe !== undefined && { target: targetRpe })}
+          onChange={(rpe) => update({ rpe })}
+        />
 
-        {!timed && <FocusField value={draft.focus} onChange={(focus) => update({ focus })} />}
+        {draft.workoutId === null && (
+          <FocusField value={draft.focus} onChange={(focus) => update({ focus })} />
+        )}
 
         {part !== undefined && grips !== undefined && (
           <View style={{ gap: 8 }}>
@@ -341,20 +350,21 @@ export function ActivityForm({
         )}
 
         {draft.done.length > 0 && (
-          <DoneDetails
-            done={draft.done}
-            off={draft.off}
-            planned={doses}
-            unit={unit}
-            color={KIND_LOOK[look].ink}
-            hangs={hang !== undefined}
-            previous={previous}
-            laps={(exercise) => measureOf(exercise) === "laps"}
-            setup={hang?.setup}
-            {...(hang !== undefined && { hangLoadKg: hang.loadKg })}
-            onRemoved={(message, undo) => setRemoved({ message, undo })}
-            onChange={(done, off) => update({ done, off })}
-          />
+          <SessionTargetContext.Provider value={targetRpe ?? null}>
+            <DoneDetails
+              done={draft.done}
+              off={draft.off}
+              planned={doses}
+              unit={unit}
+              kind={draft.kind}
+              hangs={hang !== undefined}
+              measure={measureOf}
+              setup={hang?.setup}
+              {...(hang !== undefined && { hangLoadKg: hang.loadKg })}
+              onRemoved={(message, undo) => setRemoved({ message, undo })}
+              onChange={(done, off) => update({ done, off })}
+            />
+          </SessionTargetContext.Provider>
         )}
 
         {hang === undefined && (
@@ -374,7 +384,12 @@ export function ActivityForm({
         )}
 
         {logged !== null && items.length > 0 && (
-          <Button label={t("workouts.saveAsWorkout")} onPress={saveAsWorkout} variant="link" />
+          <Button
+            label={t("workouts.saveAsWorkout")}
+            onPress={createLocked ? () => openMembershipPage("create") : saveAsWorkout}
+            locked={createLocked}
+            variant="link"
+          />
         )}
       </KeypadScrollView>
       {removed !== null && (
@@ -384,6 +399,6 @@ export function ActivityForm({
           onHide={() => setRemoved(null)}
         />
       )}
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }

@@ -16,7 +16,12 @@ import {
   saveManualSession,
   sessionResponse,
 } from "./sessions";
-import { MAX_PICTURE_BYTES, pictureProblem, type PictureType } from "@sendtally/core/hang";
+import {
+  libraryIdOf,
+  MAX_PICTURE_BYTES,
+  pictureProblem,
+  type PictureType,
+} from "@sendtally/core/hang";
 import { z } from "zod";
 import { auth } from "./auth";
 import type { Env } from "./bindings";
@@ -91,7 +96,8 @@ import { activityOf } from "./lib/activities";
 import { hangHistory } from "./lib/hang";
 import { dedupedWalls, gymBody, gymOf, newGymBody } from "./lib/gyms";
 import { importBody } from "./lib/import";
-import { mirrorStoreEntitlements, resolveEntitlements } from "./lib/entitlements";
+import { onboardingSteps } from "./lib/onboarding";
+import { MembersOnly, mirrorStoreEntitlements, resolveEntitlements } from "./lib/entitlements";
 import {
   climbNoteBody,
   userClimbNoteBody,
@@ -103,12 +109,15 @@ import {
 } from "./lib/manual";
 import { allowedOrigin } from "./lib/origins";
 import { getPostHog, identifyUser } from "./lib/posthog";
+import { importMatch } from "./importMatch";
 import { syncSessionToStrava } from "./lib/posting";
 import * as repo from "./lib/repo";
 import { RevenueCatClient, webhookBody, webhookUserIds } from "./lib/revenuecat";
 import {
+  createdSpec,
   editedMedia,
   editedState,
+  libraryCreateBody,
   libraryEditBody,
   libraryParam,
   mediaEditBody,
@@ -205,15 +214,53 @@ const saveEntry = async (
   return { entry: await entryResponse(c.env, userId, id) };
 };
 
-/** Step 1 answered, by any way out of it; its event and the person property are set once. */
+/** The log question answered: once by an old build's first run, every time by the wizard's H1. */
 const answerFirstRunLog = async (
   c: Context<AppEnv>,
-  existingLog: z.output<typeof firstRunLog>
+  existingLog: z.output<typeof firstRunLog>,
+  inWizard = false
 ): Promise<void> => {
   const userId = c.get("userId");
-  if (!(await repo.reachFirstRunStep(c.env.DB, userId, 2))) return;
+  if (!(await repo.reachFirstRunStep(c.env.DB, userId, 2)) && !inWizard) return;
   await identifyUser(c.env, userId, { existing_log: existingLog });
   await captureEvent(c, "first_run_log_answered", { existing_log: existingLog });
+};
+
+const pathDone = (progress: repo.OnboardingProgress, path: repo.OnboardingPath): boolean =>
+  path === "history" ? progress.sessions : progress.scheduledBlocks;
+
+type OnboardingStep = Exclude<
+  z.output<typeof firstRunBody>,
+  { step: "started" | "log_answered" | "finished" }
+>;
+
+const moveOnboarding = async (c: Context<AppEnv>, form: OnboardingStep): Promise<void> => {
+  const userId = c.get("userId");
+  const db = c.env.DB;
+  if (form.step === "path") {
+    const other = form.path === "history" ? "plan" : "history";
+    const second = pathDone(await repo.onboardingProgress(db, userId), other);
+    await repo.reachFirstRunStep(db, userId, 2);
+    await repo.setOnboardingPath(db, userId, form.path);
+    await identifyUser(c.env, userId, { onboarding_path: form.path });
+    await captureEvent(c, "onboarding_path_chosen", { path: form.path, from: form.from, second });
+  } else if (form.step === "left") {
+    await repo.reachFirstRunStep(db, userId, 3);
+  } else if (form.step === "skipped") {
+    await repo.reachFirstRunStep(db, userId, 3);
+    await repo.setOnboardingPath(db, userId, null);
+    await captureEvent(c, "onboarding_skipped", { path: form.path ?? "none", at: form.at });
+  } else {
+    if (form.next !== "other_path") {
+      await repo.reachFirstRunStep(db, userId, 3);
+      await repo.setOnboardingPath(db, userId, null);
+    }
+    await captureEvent(c, "onboarding_finished", {
+      path: form.path,
+      outcome: form.outcome,
+      next: form.next,
+    });
+  }
 };
 
 const saveGym = async (c: Context<AppEnv>, id: string, form: z.output<typeof gymBody>) => {
@@ -663,6 +710,8 @@ const firstRunLog = z.enum([
 const firstRunBody = z.discriminatedUnion("step", [
   z.object({ step: z.literal("started") }),
   z.object({ step: z.literal("log_answered"), existingLog: firstRunLog }),
+  ...onboardingSteps,
+  // An app build from before the wizard ends first run this way; drop it after the next forced store build.
   z.object({
     step: z.literal("finished"),
     climbingDays: z.number().int().min(0).max(7),
@@ -807,6 +856,7 @@ const app = new Hono<AppEnv>()
         "Content-Type",
         "X-POSTHOG-DISTINCT-ID",
         "X-POSTHOG-SESSION-ID",
+        "X-Sendtally-Client",
       ],
       allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     })(c, next)
@@ -1530,6 +1580,36 @@ const app = new Hono<AppEnv>()
     return c.json({ creations, revisions, duplicates, reports });
   })
 
+  // A new built-in is live for every user at once. Its id comes from its name and is never
+  // reused, so one a built-in ever had is refused.
+  .post(
+    "/v1/moderation/library/:type",
+    zValidator("param", z.object({ type: z.enum(["exercise", "workout"]) }), invalidBody),
+    zValidator("json", libraryCreateBody, invalidBody),
+    async (c) => {
+      const { type } = c.req.valid("param");
+      const body = c.req.valid("json");
+      const library = await repo.library(c.env.DB, c.env.MEDIA_URL);
+      const exerciseIds = new Set(
+        library.exercises.filter((e) => e.status === "active").map((e) => e.id)
+      );
+      const made = createdSpec(type, body.spec, exerciseIds);
+      if ("error" in made) return c.json({ error: made.error }, 400);
+      const id = libraryIdOf(type, body.name, made.spec.kind);
+      if (id === "") return c.json({ error: "the name needs a letter or digit" }, 400);
+      const taken = { error: `The id ${id} is already used by a built-in ${type}.`, id };
+      if (await repo.libraryIdTaken(c.env.DB, type, id)) return c.json(taken, 409);
+      const state = editedState(repo.UNCREATED, { ...body, status: "active" });
+      const entry = await repo.createLibraryEntry(c.env.DB, c.get("userId"), {
+        ...state,
+        type,
+        id,
+        spec: made.spec,
+      });
+      return entry === null ? c.json(taken, 409) : c.json({ entry }, 201);
+    }
+  )
+
   .put(
     "/v1/moderation/library/:type/:id",
     zValidator("param", libraryParam, invalidBody),
@@ -1679,6 +1759,8 @@ const app = new Hono<AppEnv>()
     async (c) => {
       const change = await repo.libraryChange(c.env.DB, c.req.valid("param").id);
       if (change === null) return c.json({ error: "not found" }, 404);
+      if (change.before.name === "")
+        return c.json({ error: "a creation has nothing to restore" }, 400);
       const before = await repo.libraryEntry(c.env.DB, change.type, change.itemId);
       if (before === null) return c.json({ error: "not found" }, 404);
       const { media: restored, ...text } = change.before;
@@ -2023,7 +2105,7 @@ const app = new Hono<AppEnv>()
 
   // A batch of sessions from a CSV.
   .post("/v1/sessions/import", zValidator("json", importBody, invalidBody), async (c) =>
-    c.json(await importSessions(c, c.req.valid("json").sessions), 201)
+    c.json(await importSessions(c, c.req.valid("json").sessions, c.req.valid("json").format), 201)
   )
 
   // Everything the user logged, one row per climb, in the importer's format.
@@ -2148,6 +2230,11 @@ const app = new Hono<AppEnv>()
       role: user?.role ?? "user",
       trainingReminders: repo.trainingRemindersOf(user),
       firstRun: await repo.showsFirstRun(c.env.DB, userId, user),
+      onboarding: {
+        path: user?.onboarding_path ?? null,
+        left: user !== null && user.first_run_step >= 3 && user.onboarding_path !== null,
+        progress: await repo.onboardingProgress(c.env.DB, userId),
+      },
       strava:
         strava === null
           ? null
@@ -2212,7 +2299,10 @@ const app = new Hono<AppEnv>()
       if (await repo.reachFirstRunStep(c.env.DB, userId, 1))
         await captureEvent(c, "first_run_started");
     } else if (form.step === "log_answered") {
-      await answerFirstRunLog(c, form.existingLog);
+      const user = await repo.getUser(c.env.DB, userId);
+      await answerFirstRunLog(c, form.existingLog, user?.onboarding_path != null);
+    } else if (form.step !== "finished") {
+      await moveOnboarding(c, form);
     } else {
       await answerFirstRunLog(c, "skipped");
       if (await repo.reachFirstRunStep(c.env.DB, userId, 3))
@@ -2269,6 +2359,7 @@ const app = new Hono<AppEnv>()
     return c.json({ deleted: true });
   })
 
+  .route("/v1/import", importMatch)
   .route("/v1/hang", hang)
   .route("/v1/activities", activities)
   .route("/v1/plan", plan)
@@ -2279,6 +2370,7 @@ const app = new Hono<AppEnv>()
   .route("/", mcp);
 
 app.onError(async (error, c) => {
+  if (error instanceof MembersOnly) return c.json({ error: error.message, code: error.code }, 403);
   // zValidator throws this for a body it cannot parse at all. Without this the
   // catch-all below would answer 500 and log a false exception for what is a
   // malformed request, and RevenueCat would retry a payload that can never work.
@@ -2365,6 +2457,8 @@ export type {
 } from "./lib/plan";
 export type { LogClimbInput, LogSessionInput } from "./lib/manual";
 export type { ImportBody } from "./lib/import";
+export type { MatchBody } from "./lib/importMatch";
+export type { ColumnMatch } from "@sendtally/core/import";
 
 export { app };
 

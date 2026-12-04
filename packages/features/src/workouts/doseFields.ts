@@ -13,6 +13,7 @@ import {
   type NumberLimits,
   type WeightUnit,
   type WorkoutKind,
+  loadStep,
 } from "@sendtally/core/hang";
 import { tallyMeasureOf } from "../exercises/measure";
 import type { TallyMeasure } from "../exercises/types";
@@ -58,7 +59,7 @@ const FINGERS_FIELDS: Record<GripMeasure, readonly DoseField[]> = {
 /** The dose numbers each kind asks for, in the order they show. */
 export const DOSE_FIELDS_OF: Record<WorkoutKind, readonly DoseField[]> = {
   hangboard: FINGERS_FIELDS.hang,
-  climbing: [count("sets", "workouts.dose.sets"), count("reps", "workouts.dose.reps"), rpe],
+  climbing: [sets, reps, rpe],
   strength: [sets, reps, weight, rpe],
   mobility: [sets, reps, time("onS", "workouts.dose.hold"), rpe],
   other: [
@@ -71,12 +72,20 @@ export const DOSE_FIELDS_OF: Record<WorkoutKind, readonly DoseField[]> = {
 /** The dose numbers each measure asks for, in the order they show. Climbing asks no grade. */
 export const DOSE_FIELDS_BY_MEASURE: Record<Exclude<DoseMeasure, "hang">, readonly DoseField[]> = {
   climbs: [
-    count("sets", "workouts.dose.sets"),
-    { ...count("reps", "workouts.dose.climbs"), placeholder: "workouts.dose.anyClimbs" },
+    sets,
+    {
+      ...count("reps", "workouts.dose.climbs"),
+      placeholder: "workouts.dose.anyClimbs",
+      range: true,
+    },
     rpe,
   ],
-  wallTime: [count("sets", "workouts.dose.sets"), time("onS", "workouts.dose.time"), rpe],
-  laps: [count("sets", "workouts.dose.laps"), count("reps", "workouts.dose.moves"), rpe],
+  wallTime: [sets, time("onS", "workouts.dose.time"), rpe],
+  laps: [
+    { ...count("sets", "workouts.dose.laps"), range: true },
+    count("reps", "workouts.dose.moves"),
+    rpe,
+  ],
   reps: [sets, reps, rpe],
   repsWeight: [sets, reps, weight, rpe],
   seconds: [count("sets", "workouts.dose.sets"), time("onS", "workouts.dose.hold"), rpe],
@@ -175,7 +184,7 @@ export const RANGE_PLACEHOLDER: Record<Ranged, string> = { sets: "3, 3-5", reps:
 
 /** What an empty field reads as: no added weight, its own hint, an example range, else a dash. */
 export function fieldPlaceholder(field: DoseField): string | undefined {
-  if (field.measure === "weight") return t("hang.bodyweight");
+  if (field.measure === "weight") return t("hang.bw");
   if (field.placeholder !== undefined) return t(field.placeholder);
   return field.range === true && isRanged(field.key) ? RANGE_PLACEHOLDER[field.key] : undefined;
 }
@@ -200,7 +209,7 @@ export function withFieldRange(
 /** How a count or weight types on the keypad: weight by 2.5 kg or 5 lb, stepping below zero for assistance. */
 export function fieldLimits(field: DoseField, unit: WeightUnit): NumberLimits {
   if (field.measure === "weight")
-    return { step: unit === "lb" ? 5 : 2.5, decimals: true, min: toUnit(LIMITS.weight[0], unit) };
+    return { step: loadStep("pull", unit), decimals: true, min: toUnit(LIMITS.weight[0], unit) };
   const [min, max] = limitsOf(field);
   return { step: 1, min, max };
 }

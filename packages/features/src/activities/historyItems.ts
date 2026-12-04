@@ -1,9 +1,10 @@
 import type { ActivityRecord, HangSessionRecord } from "@sendtally/api-client";
 import type { CalendarDate, WeightUnit } from "@sendtally/core/hang";
-import { climbsLine, isClimbingSets, wallLine } from "./climbing";
+import { climbsLine, climbsTotal, isClimbingSets, wallTimeText } from "./climbing";
 import { checklistsLine, setText } from "./done";
 import { bestSet, hangGrids, hangTotals } from "./summary";
-import { dayMonth, loadLabel } from "../hang/format";
+import { dayMonth, shortDate } from "../hang/format";
+import { loadLabel } from "../hang/weights";
 import type { HangModel } from "../hang/model";
 import { t } from "../i18n";
 import { exerciseKey, type ExerciseSeries } from "../statistics";
@@ -73,7 +74,13 @@ function exerciseMeta(
     .filter((d) => exerciseKey(d.exercise) === series.key)
     .flatMap((d) => d.sets);
   if (!isClimbingSets(sets)) return setText(best, unit);
-  return sets.some((s) => s.onS !== undefined) ? wallLine(sets) : climbsLine(sets);
+  if (!sets.some((s) => s.onS !== undefined)) return climbsLine(sets);
+  const { climbs, top } = climbsTotal(sets);
+  return [
+    wallTimeText(sets.reduce((n, s) => n + (s.onS ?? 0), 0)),
+    t("common.climbCount", { count: climbs }),
+    ...(top === null ? [] : [t("sessions.topSend", { grade: top })]),
+  ].join(" · ");
 }
 
 /** An exercise's sessions, newest first: the workout it was in and what it did there. */
@@ -92,4 +99,37 @@ export function exerciseItems(
       rpe: activity?.rpe ?? null,
     };
   });
+}
+
+/** "6 climbs · 5 sent · top V6 · 52 min" for a workout that climbed, else how long it took. */
+function workoutMeta(a: ActivityRecord): string {
+  const climbed = a.done.flatMap((d) => d.sets).filter((s) => s.climbs !== undefined);
+  const minutes = t("hang.minutes", { n: a.minutes });
+  return climbed.length === 0 ? minutes : `${climbsLine(climbed)} · ${minutes}`;
+}
+
+/**
+ * Every session of one workout, newest first, each titled by its day: a logged workout with what it
+ * climbed and how long it took, a hangboard one with its load and hangs held.
+ */
+export function workoutHistory(
+  activities: readonly ActivityRecord[],
+  model: Pick<HangModel, "gripName" | "settings" | "data">,
+  workoutId: string,
+  currentId?: string
+): HistoryItem[] {
+  const unit = model.settings.units;
+  const dated = [
+    ...ofWorkout(activities, workoutId).map((a) => ({
+      date: a.date,
+      item: { ...activityItem(a, unit, currentId), meta: workoutMeta(a) },
+    })),
+    ...ofWorkout(model.data.sessions, workoutId).map((s) => ({
+      date: s.date,
+      item: hangItem(s, model, currentId),
+    })),
+  ];
+  return dated
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(({ date, item }) => ({ ...item, name: shortDate(date) }));
 }

@@ -1,6 +1,6 @@
-import { router } from "expo-router";
 import React from "react";
-import { KeyboardAvoidingView, Platform, Text } from "react-native";
+import { Text } from "react-native";
+import { KeyboardAvoider } from "../../../components/KeyboardAvoider";
 import type { HangSessionRecord } from "@sendtally/api-client";
 import { colors } from "@sendtally/design/tokens";
 import { hangEditResult, hangEditSets, shortDate } from "@sendtally/features/hang";
@@ -20,11 +20,11 @@ import { GripPickerSheet } from "../grip-picker/GripPickerSheet";
 import { DoneDetails } from "../activity/DoneDetails";
 import { EditorHeader } from "../components/EditorHeader";
 import { SetupPill } from "../done/SetupPill";
-import { KIND_LOOK } from "@sendtally/features/training";
 import { type } from "../type";
 import { hangCount } from "@sendtally/features/activities";
 import { KeypadScrollView } from "../../../components/KeypadScrollView";
 import { Toast } from "../../../components/Toast";
+import { goBack } from "../../../lib/goBack";
 
 export type HangSessionFormProps = { session: HangSessionRecord };
 
@@ -64,15 +64,12 @@ export function HangSessionForm({ session }: HangSessionFormProps): React.ReactE
       pct: result.pct,
       misses: result.misses,
     });
-    router.back();
+    goBack();
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <EditorHeader title={t("summary.editWorkout")} onCancel={() => router.back()} onSave={save} />
+    <KeyboardAvoider>
+      <EditorHeader title={t("summary.editWorkout")} onCancel={() => goBack()} onSave={save} />
       <KeypadScrollView
         contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 4, paddingBottom: 32, gap: 18 }}
       >
@@ -114,7 +111,6 @@ export function HangSessionForm({ session }: HangSessionFormProps): React.ReactE
           off={sets.off}
           planned={hangSessionItems(session).map((i) => i.dose)}
           unit={unit}
-          color={KIND_LOOK.hangboard.ink}
           hangs
           hangLoadKg={draft.loadKg}
           setup={
@@ -149,6 +145,6 @@ export function HangSessionForm({ session }: HangSessionFormProps): React.ReactE
         onPick={(gripId) => update({ gripId })}
         onClose={() => setPicker(false)}
       />
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }

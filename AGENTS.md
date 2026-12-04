@@ -60,6 +60,7 @@ Current scope: sign up, log sessions via the form, session list and detail, tren
   `pnpm lint` is ESLint, run once at the root rather than per package; the flat config is `eslint.config.js`.
   Agents running checks wrap them in RTK (`rtk err pnpm check-types`, `rtk test pnpm test`): its hook does not rewrite pnpm scripts, and the filters keep only errors and failing tests, with the full output recoverable through `rtk recall`.
 - **Toolchain versions:** pinned in `.prototools` (proto manages Node and Go here; this repo does not use asdf).
+- **Checking a mobile change on a device:** agents use an Expo cloud simulator, which runs on Expo's servers and takes nothing from this machine; the local iOS simulator is for the few cases that need the local API, Maestro or a device language. The steps are in `docs/mobile-cloud-simulator.md`.
 - **Local iOS builds** additionally need Xcode, CocoaPods, and Homebrew `gmp`, which the rbenv ruby CocoaPods runs under links against; a missing `libgmp.10.dylib` kills every `pod` call.
 - **Package scope:** every workspace package is `@sendtally/*` (e.g. `@sendtally/core`, `@sendtally/api`). Never introduce another scope.
 - **`@sendtally/api-client` depends on `@sendtally/api`** for `AppType`, so the dependency arrow runs client -> server and nothing in `api` may import `api-client` or `features` (that closes a cycle turbo rejects).
@@ -110,8 +111,10 @@ Invariants:
 - Grades carry their scale: `v` and `font` are boulders, `yds` and `french` are routes.
   Route grades map to a shared route ladder plus a V-equivalent (both tables in `packages/core/src/grades.ts`), and the effort engine scores every climb through that V-equivalent.
   Display never converts across disciplines, but within one it follows the climber's grade scale preference (`gradeScales`: V or Font, YDS or French).
-  Every grade label goes through `displayGrade` / `sessionGradeLabel` in `packages/features/src/sessions/grades.ts` with those scales; the apps read them from `useDisplayScales()` (a provider at each app root) or, inside a feature hook, `useGradeScalePrefs(api)`.
-  The persisted `top_grade_label` / `top_send_grade_label` columns hold the label in the scale it was logged in and are converted at display time, never rewritten.
+  Every grade a user reads, in a label, chart, picker, accessibility label or assistant tool, goes through `displayGrade`, `sessionGradeLabel`, `climbGradeLabel` or `gradeFormatter` in `packages/features/src/sessions/grades.ts`, or `draftGradeLabel` for a climb in a form; the apps read the scales from `useDisplayScales()` (a provider at each app root) or, inside a feature hook, `useGradeScalePrefs(api)`.
+  A grade is stored in the scale it was logged in and converted at display time, never rewritten: the persisted `top_grade_label` / `top_send_grade_label` columns, and a climb in the edit form, which changes scale only when the user picks a grade again (`withPickedGrade`).
+  Pickers offer the user's scale; only the gym editor shows a gym's own scale, because that is what it edits.
+  The CSV export and the Strava description keep the scale logged.
   A mixed session reports stats for its dominant discipline.
 - Keep the "created by https://sendtally.com" attribution line in activity descriptions (Strava attribution expectations).
 - Legacy `source = "board"` rows are read-only history: never re-scored, never re-posted, never edited.
@@ -139,8 +142,52 @@ Red (watermelon) is only for destructive actions, and those use the `danger` red
 A call to action that is not destructive (Become a member, Create account, Save) uses the blue `azure` Button, never a red fill.
 
 Mobile form standard: a focused input always stays visible when the keyboard comes up.
-Wrap the screen's scroll view in `KeyboardAvoidingView` (`behavior="padding"` on iOS) and give the scroll view `keyboardShouldPersistTaps="handled"`; `GymEditor` and `EntryComposer` are the reference.
+Wrap the screen's scroll view in `KeyboardAvoider` (`apps/mobile/components/KeyboardAvoider.tsx`) and give the scroll view `keyboardShouldPersistTaps="handled"`; `ScreenFrame` already does both, and `GymEditor` and `EntryComposer` are the reference for a screen without it.
+`KeyboardAvoider` pads on Android as well as iOS: Android draws edge to edge, so the window no longer resizes for the keyboard and a screen that avoids it only on iOS leaves the field under the keys.
+ESLint bans importing `KeyboardAvoidingView` anywhere else.
 Design work (Claude-generated or otherwise) targets the token vocabulary; each platform implements idiomatically.
+
+### Screen design rules
+
+These came out of Will's review of the workout screens on 2026-11-19 and apply to every screen on both apps.
+A design or a build that breaks one is not ready for review.
+
+- **One job per screen.**
+  Write the screen's job as one sentence before designing it, and cut or move behind a button whatever does not serve it.
+  A workout's page says what the workout is and starts it; a live run does the current set; a finished workout shows what was done.
+- **History opens from a History button.**
+  Past sessions and trend charts never sit inline on a detail, run or finished screen.
+  A workout has one history view and an exercise has one, and every screen that shows that workout or exercise opens the same view from a History button.
+- **Show this session, resolved.**
+  A workout that alternates or progresses shows only the sets, reps and load of the session about to be done.
+  Never show the rule that produced them ("Alternates: A is 5 x 2"), the other variant, or the next session.
+- **A number carries its metric and its scale.**
+  "Target RPE 8/10" and "RPE 7", never "Target effort" or "effort · aimed 8".
+  One concept has one word in the plan, the run, the review and the finished workout.
+- **Type weight follows importance.**
+  In any row the name is the strongest text, the values come second, and a position (A1, set 3, round 2) is the quietest.
+  A name gets its own line when the row also holds inputs.
+- **What the user is aiming for gets the emphasis.**
+  The session's target (Target RPE, the sets and reps) sits in the hero, in the head of the exercise block above its rows, or directly beside the input, never in a muted line.
+- **Rows of one kind share one column grid.**
+  Every set row on a screen takes its columns from one definition (`SET_COLUMNS` on mobile), so inputs, ticks and trailing controls line up down the screen across cards and workout kinds.
+- **Say it once.**
+  No line that restates what the order or the layout already shows ("Next: Calf raises"), no tile that counts what is listed below ("16 sets"), no usage counter ("Used once").
+- **Selection is explicit and reversible.**
+  Pressing a row outside its inputs and its tick selects it, and pressing it again or anywhere else unselects it; typing in a field or ticking a set does not select.
+  Remove and other secondary row actions show only on the selected row, where Remove takes the place of the row's number or position and nothing else moves.
+  The row's primary control (the tick) holds the trailing edge in every state.
+- **One press moves between inputs.**
+  With the keypad open, pressing another field moves the keypad to that field.
+- **A log is not graded.**
+  A set that differs from its target is recorded as done, in neutral ink, with no warning colour and no "2 of 5 reps" line.
+  Amber and red are for a status that needs the user (a missed day, a failed post), for what blocks a save, and for destructive actions.
+- **The same thing looks the same everywhere.**
+  An exercise has one row anatomy in the workout page, the run, the review and the finished workout, and one component per platform draws it for every workout kind.
+  A kind adds fields to the shared row; it does not get a row component of its own.
+
+The Workout states artifact (https://claude.ai/artifact/J8ec8noddsaU7kXUz33z1H) draws every workout screen under these rules, for each workout kind, as it was and as approved on 2026-11-19.
+Check a change to a workout screen against it, for every kind, before building.
 
 ## Migration order
 
@@ -152,7 +199,7 @@ Design work (Claude-generated or otherwise) targets the token vocabulary; each p
 
 ## Analytics
 
-PostHog is the product analytics tool; Google Analytics only covers marketing-page traffic and mobile install attribution.
+PostHog is the product analytics tool; Google Analytics only covers marketing-page traffic and mobile install attribution, and Meta's SDK in the mobile apps only counts installs from Meta ads.
 Load the `analytics` skill before adding, renaming, or removing an event, an identify call, or a tracking SDK.
 The logbook itself never goes to PostHog - event properties stay counts and enum-ish strings.
 Anything added here has to be reflected in `apps/web/app/routes/privacy.tsx`.
@@ -191,8 +238,16 @@ Store listing copy lives in `apps/mobile/store/listing.md` and should match what
 - Never call `t()` at module scope: the locale is set after modules load on mobile and per request on the web Worker (`AsyncLocalStorage` in `entry.server.tsx`), so a module-level constant freezes to English. Keep module-level data as plain values or keys and resolve the text in a function (`trendRangeLabel(range)`, `memberBenefits()`).
 - Locale is the device language on mobile (`expo-localization`) and `Accept-Language` on the web; the marketing landing is additionally served per locale at `/de`, `/fr`, `/es` from `apps/web/app/landing/copy.<locale>.ts` with hreflang alternates.
   Terms, privacy, support, API error bodies, and the Strava activity description stay English.
-- Moderation tooling (`/app/moderation`, `apps/web/app/moderation/`, `packages/features/src/areas/moderation.ts`) is internal and English only: plain string literals, no `t()`, no catalog keys.
+- Moderation tooling (`/app/admin` and its Library and Areas pages, `apps/web/app/moderation/`, `packages/features/src/areas/moderation.ts`) is internal and English only: plain string literals, no `t()`, no catalog keys.
   It is also never indexed or crawled - the route sets `noindex` and `robots.txt` disallows `/app/`.
+- Grades follow the user's grade scales everywhere; the rule and its functions are under Session flow, Invariants.
+- Weights follow the user's weight unit everywhere.
+  Values are stored in kilograms; the unit comes from `useWeightUnit(api)`, which is null until it loads, or the ready hang model (`model.settings.units`), and a screen that shows or takes a weight waits for it (`WithWeightUnit` on mobile) rather than guess.
+  Every weight a user reads goes through `packages/features/src/hang/weights.ts`: `weightText` ("100 kg"), `hangLoadText` / `hangLoadValue` (added load, "+10 lb", "BW"), `loadLabel` (either, by kind) and `loadChange` ("+2.5 lb", "Same").
+  Inputs convert with `toUnit` / `fromUnit` and step with `bumpLoad`, `loadStep` and `stepOnGrid` in `packages/core/src/hang/loads.ts`, so a typed value reads back as typed and a step lands on the step grid.
+  A default or a sample weight is authored per unit (`defaultPullKg`), never converted from a kilogram literal.
+- ESLint enforces both (the grades-and-weights block in `eslint.config.js`): no `"kg"` / `"lb"` literal (the list is `WEIGHT_UNITS`), no `formatGrade` import and no hand-built `` `V${...}` `` outside the formatter modules.
+  The Log render test on each app sets kg and Font and asserts no "lb" or V grade; keep it passing when a screen changes.
 
 ### Code organization
 
@@ -202,6 +257,8 @@ Store listing copy lives in `apps/mobile/store/listing.md` and should match what
 - Components generic to a feature (used by several of its screens/sections but nowhere else) live in a `components/` directory inside that feature.
 - When a component is used across many features, move it up to the highest relevant directory - the app-level `components/`, or `@sendtally/design` if it belongs to the design system.
 - Tests co-located as `<Component>.test.tsx` / `<module>.test.ts`.
+- Mobile screens leave with `goBack()` from `apps/mobile/lib/goBack.ts`, never `router.back()`: a screen the first-run wizard replaced its way to has nothing under it, and `goBack` lands on Today there.
+  ESLint enforces it.
 
 ### Formatting
 
@@ -255,3 +312,15 @@ Run `wt config approvals add` and review what it lists - an agent must never app
 - Strava access/refresh tokens are AES-GCM encrypted in D1; the key lives in a Worker secret.
 - Account deletion must revoke the Strava token, delete all D1 rows for the user, and delete the Clerk user.
   The one exception is approved Areas contributions (areas, climbs and approved revisions), which stay with the author removed (`created_by` / `submitted_by` / `reviewed_by` set to null) because other users' sessions link to them; `repo.deleteUserData` does both in one batch.
+
+---
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in this repo's GitHub Issues (`camerow/sendtally`), worked with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root, created lazily when a term or decision is resolved. See `docs/agents/domain.md`.

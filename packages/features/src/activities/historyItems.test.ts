@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ActivityRecord, HangSessionRecord } from "@sendtally/api-client";
 import type { HangSettings, SetClimb } from "@sendtally/core/hang";
 import { exerciseSeries } from "../statistics";
-import { activityItem, exerciseItems, hangItem } from "./historyItems";
+import { activityItem, exerciseItems, hangItem, workoutHistory } from "./historyItems";
 
 const climb = (grade: string, sent = true): SetClimb => ({ grade, scale: "v", tries: 1, sent });
 
@@ -34,6 +34,28 @@ describe("exerciseItems", () => {
     const [series] = exerciseSeries([activity]);
     const items = series === undefined ? [] : exerciseItems(series, [activity], "kg");
     expect(items[0]?.meta).toBe("4 climbs · 3 sent · top V5");
+    const wall = {
+      ...activity,
+      done: [
+        {
+          item: 0,
+          exercise: "Capacity boulders",
+          sets: [{ onS: 2700, climbs: [climb("V7", false), climb("V5"), climb("V6")] }],
+        },
+      ],
+    } as unknown as ActivityRecord;
+    const [wallSeries] = exerciseSeries([wall]);
+    expect(
+      wallSeries === undefined ? undefined : exerciseItems(wallSeries, [wall], "kg")[0]?.meta
+    ).toBe("45:00 min · 3 climbs · top V6");
+    const model = {
+      gripName: (id: string): string => id,
+      settings: { units: "kg" } as HangSettings,
+      data: { sessions: [] } as unknown as Parameters<typeof workoutHistory>[1]["data"],
+    };
+    expect(
+      workoutHistory([{ ...wall, workoutId: "w" } as ActivityRecord], model, "w")[0]?.meta
+    ).toBe("3 climbs · 2 sent · top V6 · 60 min");
   });
 });
 
@@ -108,5 +130,39 @@ describe("a workout's History row", () => {
       done: [list],
     } as unknown as ActivityRecord;
     expect(activityItem(activity, "kg").meta).toBe("1 min · Checklist · 3 of 4");
+  });
+});
+
+describe("workoutHistory", () => {
+  it("lists one workout's sessions newest first, each titled by its day", () => {
+    const activity = (id: string, date: string, workoutId: string | null): ActivityRecord =>
+      ({
+        id,
+        date,
+        workoutId,
+        title: "Strength A",
+        minutes: 59,
+        rpe: 7,
+        done: [],
+      }) as unknown as ActivityRecord;
+    const model = {
+      gripName: (id: string): string => id,
+      settings: { units: "kg" } as HangSettings,
+      data: { sessions: [] } as unknown as Parameters<typeof workoutHistory>[1]["data"],
+    };
+    const items = workoutHistory(
+      [
+        activity("a", "2026-11-16", "w"),
+        activity("b", "2026-11-18", "w"),
+        activity("c", "2026-11-17", null),
+      ],
+      model,
+      "w",
+      "b"
+    );
+    expect(items.map((i) => [i.id, i.name, i.meta, i.current])).toEqual([
+      ["b", "Wed, Nov 18", "59 min", true],
+      ["a", "Mon, Nov 16", "59 min", false],
+    ]);
   });
 });

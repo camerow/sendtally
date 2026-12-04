@@ -50,6 +50,10 @@
 
 .editor-bar-cancel {
   justify-self: start;
+  color: var(--bs-gunmetal);
+}
+
+.editor-bar-cancel--danger {
   color: var(--bs-watermelon-ink);
 }
 
@@ -240,6 +244,11 @@
   background: var(--bs-gunmetal-deep);
 }
 
+.detail-add--locked,
+.detail-add--locked:hover {
+  background: var(--surface-soft);
+}
+
 .detail-tiles {
   display: flex;
   gap: 6px;
@@ -268,8 +277,11 @@
 }
 
 .detail-tile-label {
-  font-family: var(--font-sans);
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 10px;
+  letter-spacing: var(--type-label-track);
+  text-transform: uppercase;
   color: var(--text-on-white-secondary);
 }
 
@@ -428,4 +440,11 @@
   .app-shell:has(.rest-strip) .app-content--live .detail-footer {
     bottom: calc(153px + env(safe-area-inset-bottom));
   }
+}
+
+.history-chevron {
+  width: 16px;
+  flex: none;
+  display: inline-flex;
+  color: var(--text-muted);
 }

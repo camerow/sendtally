@@ -5,34 +5,20 @@ import {
   withRpe,
   changeSet,
   cleanDone,
-  doneSummary,
+  checklistsLine,
   exerciseNames,
   keptSets,
   offWithout,
   plannedDoses,
-  exerciseCountText,
   withLineToggled,
   workoutItemsOfDone,
-  setsCountText,
-  shortOf,
   previousSets,
   removeSet,
-  setChip,
   setText,
+  setReadText,
 } from "./done";
 
 describe("done", () => {
-  it("counts the items and sets done, or nothing when none were", () => {
-    expect(
-      doneSummary([
-        { item: 0, exercise: "Squat", sets: [{ reps: 5 }, { reps: 5 }] },
-        { item: 1, exercise: "Plank", sets: [{ onS: 60 }] },
-        { item: 2, exercise: "Dips", sets: [] },
-      ])
-    ).toBe("2 exercises · 3 sets");
-    expect(doneSummary([{ item: 0, exercise: "Dips", sets: [] }])).toBeNull();
-  });
-
   it("describes a set by what it has", () => {
     expect(setText({ reps: 5, weightKg: 100 }, "kg")).toBe("5 × 100 kg");
     expect(setText({ onS: 30 }, "kg")).toBe("30s");
@@ -80,14 +66,6 @@ describe("done", () => {
     expect(previousSets(newestFirst, "w1", "Bench")).toEqual([]);
   });
 
-  it("chips a set without its unit, and an empty or zero weight as reps alone", () => {
-    expect(setChip({ reps: 5, weightKg: 100 }, "kg")).toBe("5 × 100");
-    expect(setChip({ reps: 8 }, "kg")).toBe("8");
-    expect(setChip({ reps: 8, weightKg: 0 }, "kg")).toBe("8");
-    expect(setChip({ onS: 60 }, "kg")).toBe("60s");
-    expect(setChip({ reps: 8, weightKg: 60 }, "kg", 12)).toBe("8-12 × 60");
-  });
-
   it("saves only the sets left ticked, dropping an exercise with every set off", () => {
     const done = [
       { item: 0, exercise: "Pull-up", sets: [{ reps: 8 }, { reps: 8 }] },
@@ -99,18 +77,6 @@ describe("done", () => {
       { item: 2, exercise: "Plank", sets: [] },
     ]);
     expect(offWithout(["0:0", "0:2", "0:3", "1:2"], 0, 2)).toEqual(["0:0", "0:2", "1:2"]);
-  });
-
-  it("reads a set short of its dose as how much of it was done", () => {
-    expect(shortOf({ reps: 4, onS: 10 }, { reps: 6, onS: 10 }, "hangs")).toBe("4 of 6 hangs");
-    expect(shortOf({ reps: 6 }, { reps: 8 })).toBe("6 of 8 reps");
-    expect(shortOf({ reps: 8 }, { reps: 40 }, "laps")).toBe("8 of 40 moves");
-    expect(setsCountText(2)).toBe("2 sets");
-    expect(setsCountText(2, "laps")).toBe("2 laps");
-    expect(setsCountText(1, "laps")).toBe("1 lap");
-    expect(shortOf({ onS: 30 }, { onS: 45 })).toBe("0:30 of 0:45");
-    expect(shortOf({ reps: 8 }, { reps: 8 })).toBeNull();
-    expect(shortOf({ reps: 4 }, undefined)).toBeNull();
   });
 
   it("rates a set 1 to 10 and clears it at zero", () => {
@@ -143,11 +109,11 @@ describe("a finished exercise folded to one line", () => {
       { reps: 5, weightKg: 60 },
       { reps: 5, weightKg: 62.5 },
     ];
-    expect(foldedLine(sets, "kg")).toBe("2 × 5 · 62.5 kg");
+    expect(foldedLine(sets, "kg")).toBe("2 sets × 5 reps · 62.5 kg");
   });
 
   it("reads timed sets by their time, and bare sets by their count", () => {
-    expect(foldedLine([{ onS: 45 }, { onS: 45 }, { onS: 45 }], "kg")).toBe("3 × 45s");
+    expect(foldedLine([{ onS: 45 }, { onS: 45 }, { onS: 45 }], "kg")).toBe("3 sets × 0:45");
     expect(foldedLine([{}], "kg")).toBe("1 set");
   });
 });
@@ -165,16 +131,6 @@ describe("what each logged exercise was asked", () => {
   });
 });
 
-describe("an exercise's count in the review", () => {
-  it("counts its sets, or says it was not started when none is ticked", () => {
-    const d = { item: 1, exercise: "Volume climbing", sets: [{ onS: 600 }, { onS: 600 }] };
-    expect(exerciseCountText(d, [], "sets")).toBe("2 sets");
-    expect(exerciseCountText(d, ["1:0"], "sets")).toBe("2 sets");
-    expect(exerciseCountText(d, ["1:0", "1:1"], "sets")).toBe("Not started");
-    expect(exerciseCountText({ ...d, sets: [] }, [], "laps")).toBe("Not started");
-  });
-});
-
 describe("a checklist in the review", () => {
   const lines = ["Jog", "Arm circles", "Easy boulders"];
   const list = { item: 0, exercise: "Checklist", sets: [], checklist: { lines, checked: [0] } };
@@ -186,17 +142,17 @@ describe("a checklist in the review", () => {
     expect(keptSets(two, [])).toHaveLength(1);
     expect(keptSets(none, [])).toEqual([]);
   });
-  it("says how much of a checklist was ticked in the log row, beside the exercises", () => {
+  it("says how much of a checklist was ticked", () => {
     const squat = { item: 1, exercise: "Back squat", sets: [{ reps: 5 }, { reps: 5 }] };
-    expect(doneSummary([list, squat])).toBe("Checklist · 1 of 3 · 1 exercise · 2 sets");
-    expect(doneSummary([list])).toBe("Checklist · 1 of 3");
+    expect(checklistsLine([list, squat])).toBe("Checklist · 1 of 3");
+    expect(checklistsLine([squat])).toBeNull();
     const cool = {
       item: 2,
       exercise: "Checklist",
       sets: [],
       checklist: { lines: ["Hang", "Stretch"], checked: [0, 1] },
     };
-    expect(doneSummary([list, squat, cool])).toBe("Checklist · 3 of 5 · 1 exercise · 2 sets");
+    expect(checklistsLine([list, squat, cool])).toBe("Checklist · 3 of 5");
   });
   it("runs again as a workout with its checklist whole, beside each exercise's first set", () => {
     const squat = { item: 1, exercise: "Back squat", sets: [{ reps: 5 }, { reps: 5 }] };
@@ -208,5 +164,13 @@ describe("a checklist in the review", () => {
   it("never offers a checklist as an exercise name", () => {
     const squat = { item: 1, exercise: "Back squat", sets: [{ reps: 5 }] };
     expect(exerciseNames([{ done: [list, squat] }])).toEqual(["Back squat"]);
+  });
+});
+
+describe("a set read on the finished workout", () => {
+  it("gives every number its word", () => {
+    expect(setReadText({ reps: 2, weightKg: 100 }, "kg")).toBe("2 reps × 100 kg");
+    expect(setReadText({ reps: 1 }, "kg")).toBe("1 rep");
+    expect(setReadText({ reps: 5, onS: 45, rpe: 8 }, "kg")).toBe("5 reps · 45s");
   });
 });

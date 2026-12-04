@@ -15,6 +15,9 @@ import { importCsv } from "./importCsv";
 import { journal } from "./journal";
 import { logSession } from "./logSession";
 import { onboarding } from "./onboarding";
+import { onboardingHistory } from "./onboardingHistory";
+import { onboardingPlan } from "./onboardingPlan";
+import { onboardingSetup } from "./onboardingSetup";
 import { plan } from "./plan";
 import { projects } from "./projects";
 import { sessionDetail } from "./sessionDetail";
@@ -45,6 +48,9 @@ export const es = {
   ...journal,
   ...logSession,
   ...onboarding,
+  ...onboardingHistory,
+  ...onboardingPlan,
+  ...onboardingSetup,
   ...plan,
   ...projects,
   ...sessionDetail,

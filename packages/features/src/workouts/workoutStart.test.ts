@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { LibraryWorkout } from "./types";
 import { builtInWorkouts } from "./builtIns";
 import { playerRoute, workoutStart } from "./workoutStart";
+import { tallyMeasuresOf } from "../exercises/measure";
 
 const climbing = {
   id: "w-arc",
@@ -17,14 +18,19 @@ const boulders = { exercise: "Limit boulders", dose: { sets: 4, reps: 4, setRest
 const measure = (name: string): "wallTime" | "climbs" => (name === "ARC" ? "wallTime" : "climbs");
 
 describe("starting a climbing workout", () => {
-  it("runs climbing measured in time on the timer, a lap a set with its rest between", () => {
+  it("runs climbing measured in time in the sets player, each lap a set with its clock", () => {
     const run = { link: PLAN, session: 0, items: [arc] };
     const start = workoutStart(climbing, "2026-10-30", run, () => false, measure);
-    expect(start.open).toBe("intervals");
-    expect(start.open === "intervals" && start.run.body).toEqual({
-      rounds: 3,
-      steps: [{ label: "ARC", measure: "time", seconds: 1200, restAfter: 180 }],
-    });
+    expect(start.open === "sets" && start.run.items).toEqual([arc]);
+    const crawls = { exercise: "Crimp crawls", dose: { sets: 1, onS: 60 } };
+    const timed = { link: PLAN, session: 0, items: [crawls] };
+    expect(workoutStart(climbing, "2026-10-30", timed, () => false).open).toBe("sets");
+  });
+
+  it("runs a climbing exercise timed in any workout in the sets player", () => {
+    const other = { ...climbing, kind: "other" } as LibraryWorkout;
+    const run = { link: PLAN, session: 0, items: [arc] };
+    expect(workoutStart(other, "2026-10-30", run, () => false, measure).open).toBe("sets");
   });
 
   it("keeps climbing measured in climbs on the tally", () => {
@@ -58,6 +64,29 @@ describe("starting a climbing workout", () => {
   });
 });
 
+describe("starting an all-timed workout of another kind", () => {
+  it("still plays strength or mobility measured in time in the intervals player", () => {
+    const library = [
+      { name: "Plank", kind: "other", measure: "seconds" },
+      { name: "Pigeon", kind: "mobility", measure: "seconds" },
+      { name: "Lock-offs", kind: "strength", measure: "secondsWeight" },
+    ] as const;
+    for (const kind of ["strength", "mobility"] as const) {
+      const w = { ...climbing, kind } as LibraryWorkout;
+      const items = library.map((e) => ({ exercise: e.name, dose: { sets: 2, onS: 30 } }));
+      const tally = tallyMeasuresOf(library, kind, () => false);
+      const start = workoutStart(
+        w,
+        "2026-10-30",
+        { link: PLAN, session: 0, items },
+        () => false,
+        tally
+      );
+      expect(start.open).toBe("intervals");
+    }
+  });
+});
+
 describe("starting a workout with no exercises", () => {
   it("opens the workout view with no cards, its description the body", () => {
     const warmUp = { ...climbing, id: "w-warm", kind: "other" } as LibraryWorkout;
@@ -87,6 +116,20 @@ describe("starting a workout with a checklist", () => {
   });
 });
 
+describe("starting a routine with no reps or weight", () => {
+  it("runs it in the sets player, a card per exercise", () => {
+    const mobility = { ...climbing, id: "w-hips", kind: "mobility" } as LibraryWorkout;
+    const items = [
+      { exercise: "Pigeon", dose: { sets: 2, onS: 60 } },
+      { exercise: "Cat-cow", dose: { sets: 1 } },
+    ];
+    const run = { link: PLAN, session: 0, items };
+    const start = workoutStart(mobility, "2026-10-30", run, () => false);
+    expect(start.open).toBe("sets");
+    expect(playerRoute(mobility, start, run)?.pathname).toBe("/workout/sets");
+  });
+});
+
 describe("the player a start opens", () => {
   const hangboard = { ...climbing, id: "rep73", kind: "hangboard" } as LibraryWorkout;
   const half = { exercise: "half", dose: { sets: 6 } };
@@ -105,13 +148,18 @@ describe("the player a start opens", () => {
     });
   });
 
-  it("opens a timed workout in the intervals player, and climbs on the tally in the sets player", () => {
+  it("opens a timed workout in the intervals player, and a climbing one in the sets player", () => {
+    const strength = { ...climbing, kind: "strength" } as LibraryWorkout;
+    const plank = {
+      link: PLAN,
+      session: 0,
+      items: [{ exercise: "Plank", dose: { sets: 3, onS: 60 } }],
+    };
+    const start = workoutStart(strength, "2026-10-30", plank, () => false);
+    expect(playerRoute(strength, start, plank)?.pathname).toBe("/workout/intervals");
     const timed = { link: PLAN, session: 0, items: [arc] };
-    const start = workoutStart(climbing, "2026-10-30", timed, () => false, measure);
-    expect(playerRoute(climbing, start, timed)?.pathname).toBe("/workout/intervals");
-    const tally = { link: PLAN, session: 0, items: [boulders] };
-    const sets = workoutStart(climbing, "2026-10-30", tally, () => false, measure);
-    expect(playerRoute(climbing, sets, tally)?.pathname).toBe("/workout/sets");
+    const sets = workoutStart(climbing, "2026-10-30", timed, () => false, measure);
+    expect(playerRoute(climbing, sets, timed)?.pathname).toBe("/workout/sets");
   });
 
   it("opens no player for the live session", () => {

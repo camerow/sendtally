@@ -6,21 +6,18 @@ export {
   browseLibrary,
   copyName,
   doseSummary,
-  exerciseTarget,
   exerciseTargetLine,
-  withTarget,
+  targetText,
   draftOf,
   exerciseName,
   libraryOf,
   libraryShelves,
-  letterName,
   newWorkoutDraft,
-  turnName,
   estimatedMinutes,
   workoutMinutes,
   workoutUsage,
 } from "./library";
-export type { LibrarySearch } from "./library";
+export type { LibrarySearch, TargetKind, TargetText } from "./library";
 export type {
   LibraryShelf,
   LibrarySource,
@@ -46,7 +43,7 @@ export * from "./runParams";
 export * from "./climbRows";
 export * from "./runCards";
 export * from "./setsRun";
-export { usePrescribed } from "./usePrescribed";
+export { useLoggedPrescription, usePrescribed } from "./usePrescribed";
 export * from "./workoutStart";
 export type { Picked } from "./types";
 export { usePlannedRun, type PlannedItem, type PlannedRun } from "./usePlannedRun";
@@ -61,25 +58,22 @@ export { useRun, type RunControls } from "./useRun";
 export * from "./liveRun";
 export * from "./useLiveRun";
 export * from "./useSetsPlayer";
-export * from "./useChecklistPlayer";
 export * from "./holdRow";
 export * from "./startLive";
 export * from "./useTimerPlayers";
 export * from "./hangReview";
-export { bodyHeading, checklistLine, itemDoseText, itemTitle, runItems } from "./checklist";
+export { bodyHeading, checklistLine, itemTitle } from "./checklist";
 export { checklistTitle } from "./checklistTitle";
 export { useLineKeys } from "./useLineKeys";
 export {
   memberSetLabel,
-  nextInRound,
   restPreviewAfter,
   roundOn,
   runGroupsOf,
   supersetHeadAt,
   supersetMembers,
-  supersetName,
-  supersetNextLine,
   supersetRoundTitle,
   supersetRoundsTitle,
   type RunGroup,
 } from "./groups";
+export { useGradePicker, type GradePickerModel } from "./useGradePicker";

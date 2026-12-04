@@ -19,16 +19,19 @@ import {
   useTrainingLog,
 } from "@sendtally/features/training";
 import { Fab } from "../../../components/Fab";
+import { SetupStack } from "../../../components/SetupStack";
 import { Toast } from "../../../components/Toast";
 import { ImportResultToast } from "../../import/ImportResultToast";
 import { useApi } from "../../../lib/api";
 import { openBlock } from "../blocks/openBlock";
 import { Label } from "../components/Label";
 import { useHangData } from "../data/HangDataContext";
+import { openMembershipPage, useLocks } from "../locks";
 import { AddWorkoutsSheet, type Scheduled } from "../planning/AddWorkoutsSheet";
 import { BlockRow } from "../train/BlockRow";
 import { DaySection } from "./DaySection";
 import { openLogged } from "./openLogged";
+import { usePlanSetupCards } from "./setup/usePlanSetupCards";
 import { WeekStrip } from "./WeekStrip";
 
 const weekOffset = (today: CalendarDate, date: CalendarDate): number =>
@@ -49,6 +52,7 @@ export function TodayScreen(): React.ReactElement {
   const asked = useLocalSearchParams<{ date?: string; at?: string; imported?: string }>();
   const { today } = useHangData();
   const { log } = useTrainingLog(useApi());
+  const setupCards = usePlanSetupCards();
   const [offset, setOffset] = React.useState(0);
   const [selected, setSelected] = React.useState<CalendarDate>(today);
   const [adding, setAdding] = React.useState(false);
@@ -56,6 +60,8 @@ export function TodayScreen(): React.ReactElement {
   const scroll = React.useRef<ScrollView>(null);
   const tops = React.useRef(new Map<CalendarDate, number>());
   const [strip, setStrip] = React.useState(0);
+  const [stripTop, setStripTop] = React.useState(0);
+  const [stuck, setStuck] = React.useState(false);
   const [viewport, setViewport] = React.useState(0);
   // The day to hold under the strip as the list lays out, until a drag takes over.
   const target = React.useRef<CalendarDate | null>(today);
@@ -95,20 +101,57 @@ export function TodayScreen(): React.ReactElement {
     if (request !== null) showRef.current(request);
   }, [request, requestKey]);
 
+  const setupShown = setupCards.length > 0 && request === null;
+  React.useEffect(() => {
+    if (!setupShown) return;
+    target.current = null;
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [setupShown]);
+
   const monday = addDays(weekStart(today), offset * 7);
   const days = trainingWeek(log, monday, today);
   const running = blockGroups(log.plan.blocks, today).current;
+  const blockLocked = useLocks().block;
 
   const changeWeek = (next: number): void => {
     setOffset(next);
     setSelected(addDays(addDays(weekStart(today), next * 7), weekday(selected)));
     target.current = null;
   };
+  const weekStrip = (
+    <WeekStrip
+      offset={offset}
+      days={days}
+      selected={selected}
+      onSelect={(date) => {
+        setSelected(date);
+        target.current = date;
+        scrollTo(date, true);
+      }}
+      onOffset={changeWeek}
+    />
+  );
+  const pressableCopyOverStuckStrip = stuck && (
+    <View
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        paddingHorizontal: 18,
+        backgroundColor: colors.white,
+      }}
+    >
+      {weekStrip}
+    </View>
+  );
   return (
     <View style={{ flex: 1 }}>
       <ScrollView
         ref={scroll}
-        stickyHeaderIndices={[1]}
+        stickyHeaderIndices={[2]}
+        scrollEventThrottle={16}
+        onScroll={(e) => setStuck(e.nativeEvent.contentOffset.y > stripTop)}
         onLayout={(e) => setViewport(e.nativeEvent.layout.height)}
         onContentSizeChange={() => {
           if (target.current !== null) scrollTo(target.current, false);
@@ -123,22 +166,21 @@ export function TodayScreen(): React.ReactElement {
           paddingBottom: BOTTOM,
         }}
       >
+        <View style={{ marginHorizontal: -18 }}>
+          <SetupStack cards={setupCards} total={4} />
+        </View>
         <Label color={colors.gunmetal}>{longDate(today)}</Label>
         <View
-          onLayout={(e) => setStrip(e.nativeEvent.layout.height)}
+          onLayout={(e) => {
+            setStrip(e.nativeEvent.layout.height);
+            setStripTop(e.nativeEvent.layout.y);
+          }}
+          pointerEvents={stuck ? "none" : "auto"}
+          accessibilityElementsHidden={stuck}
+          importantForAccessibility={stuck ? "no-hide-descendants" : "auto"}
           style={{ backgroundColor: colors.white }}
         >
-          <WeekStrip
-            offset={offset}
-            days={days}
-            selected={selected}
-            onSelect={(date) => {
-              setSelected(date);
-              target.current = date;
-              scrollTo(date, true);
-            }}
-            onOffset={changeWeek}
-          />
+          {weekStrip}
         </View>
         {running.length > 0 && (
           <View>
@@ -152,6 +194,10 @@ export function TodayScreen(): React.ReactElement {
                 id={b.id}
                 name={b.name}
                 meta={t("plan.workoutCount", { count: blockMembers(log.plan, b).length })}
+                {...(blockLocked && {
+                  locked: true,
+                  onPress: () => openMembershipPage("block"),
+                })}
               />
             ))}
           </View>
@@ -174,6 +220,7 @@ export function TodayScreen(): React.ReactElement {
           </View>
         ))}
       </ScrollView>
+      {pressableCopyOverStuckStrip}
       {scheduled === null && asked.imported === undefined && (
         <Fab label={t("plan.schedule")} onPress={() => setAdding(true)} />
       )}

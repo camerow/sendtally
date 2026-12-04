@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import React from "react";
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
+import { KeyboardAvoider } from "../../components/KeyboardAvoider";
+import { useKeepFocusedAboveKeys } from "../../components/useKeepFocusedAboveKeys";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { ClimbSummary } from "@sendtally/api-client";
 import {
@@ -44,6 +46,7 @@ import { useApi } from "../../lib/api";
 import { Button } from "../training/components/Button";
 import { ResultFields } from "../log-session/ResultFields";
 import { SuggestField } from "./SuggestField";
+import { goBack } from "../../lib/goBack";
 
 type Area = { id: string; name: string };
 
@@ -91,14 +94,7 @@ export function AddClimbScreen(): React.ReactElement {
   const [area, setArea] = React.useState<Area | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
-  const scroll = React.useRef<ScrollView>(null);
-  const revealNotes = (): void => {
-    if (Keyboard.isVisible()) return scroll.current?.scrollToEnd();
-    const shown = Keyboard.addListener("keyboardDidShow", () => {
-      shown.remove();
-      scroll.current?.scrollToEnd();
-    });
-  };
+  const { scrollProps } = useKeepFocusedAboveKeys();
 
   const areaClimbs = useAreaClimbSearch(api, climb.name, area?.id ?? null, true).found;
   const areas = useAreaSearch(api, area === null ? areaText : "", null, {
@@ -197,7 +193,7 @@ export function AddClimbScreen(): React.ReactElement {
           { area: place }
         )
       )
-      .then(() => router.back(), fail);
+      .then(() => goBack(), fail);
   };
 
   const dateRow = (
@@ -228,12 +224,7 @@ export function AddClimbScreen(): React.ReactElement {
           paddingHorizontal: 2,
         }}
       >
-        <Button
-          label={t("common.cancel")}
-          onPress={() => router.back()}
-          variant="danger"
-          height={44}
-        />
+        <Button label={t("common.cancel")} onPress={() => goBack()} variant="danger" height={44} />
         <Text
           accessibilityRole="header"
           numberOfLines={1}
@@ -248,12 +239,9 @@ export function AddClimbScreen(): React.ReactElement {
         </Text>
         <View style={{ minWidth: 80 }} />
       </View>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardAvoider>
         <ScrollView
-          ref={scroll}
+          {...scrollProps}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ gap: 16, padding: 18, paddingTop: 12, paddingBottom: 32 }}
         >
@@ -346,7 +334,6 @@ export function AddClimbScreen(): React.ReactElement {
                 <TextInput
                   value={climb.note}
                   onChangeText={(note) => setClimb({ ...climb, note })}
-                  onFocus={revealNotes}
                   multiline
                   placeholder={t("climbs.notesPlaceholder")}
                   placeholderTextColor={colors.textFaint}
@@ -385,7 +372,7 @@ export function AddClimbScreen(): React.ReactElement {
             disabled={!valid || saving}
           />
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

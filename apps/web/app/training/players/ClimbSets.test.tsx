@@ -24,6 +24,9 @@ HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogEleme
   this.setAttribute("open", "");
 };
 
+vi.mock("../data/HangDataContext", () => ({
+  useHangData: () => ({ model: { settings: { units: "kg" } } }),
+}));
 vi.mock("@clerk/react-router", () => ({ useAuth: () => ({ userId: "u1" }) }));
 vi.mock("../../lib/useAppApi", () => ({
   useAppApi: () => ({
@@ -37,8 +40,10 @@ vi.mock("@sendtally/features/log-session", async (actual) => ({
   ...(await actual<typeof T_logSession>()),
   useLocalSessions: () => ({ save: vi.fn(), remove: vi.fn() }),
 }));
+vi.mock("../../lib/tones", () => ({ playTone: vi.fn() }));
 vi.mock("@sendtally/features/settings", () => ({
   useGradeScalePrefs: () => ({ scales: { boulder: "v", route: "yds" }, ready: true }),
+  useDisplayScales: () => ({ boulder: "v", route: "yds" }),
 }));
 vi.mock("../library/useLibrary", async (actual) => ({
   ...(await actual<typeof T_useLibrary>()),
@@ -59,7 +64,6 @@ vi.mock("@sendtally/features/statistics", async (actual) => ({
 }));
 vi.mock("@sendtally/features/activities", async (actual) => ({
   ...(await actual<typeof T_activities>()),
-  useWeightUnit: () => "kg",
   useActivities: () => ({ state: { status: "ready", data: [] } }),
 }));
 
@@ -69,6 +73,7 @@ const runOf = (exercise: string, dose: WorkoutRun["items"][number]["dose"]): Wor
   date: "2026-11-17",
   workoutId: "w1",
   link: { membershipId: null, week: null, focus: null },
+  session: 0,
   minutes: 60,
   exerciseRestS: 0,
   items: [{ exercise, dose }],
@@ -113,10 +118,17 @@ const texts = (selector: string): string[] =>
 const click = async (label: string): Promise<void> => {
   await act(async () => button(label)!.click());
 };
-const log = async (grade: string, go: "Attempt" | "Sent"): Promise<void> => {
-  await click(grade);
-  await click(go);
+const tick = async (label: string): Promise<void> => {
+  await act(async () => byLabel(label)!.click());
 };
+const add = async (grade: string): Promise<void> => {
+  const chip = [...container.querySelectorAll<HTMLButtonElement>(".climb-picker button")].find(
+    (b) => b.textContent === grade
+  );
+  await act(async () => chip!.click());
+};
+const block = (name: string): Element =>
+  [...container.querySelectorAll(".exercise-block")].find((c) => c.textContent?.includes(name))!;
 const finished = async (): Promise<unknown> => {
   await click("Finish");
   const where = new URL(`http://x${container.querySelector("[data-testid=where]")?.textContent}`);
@@ -124,6 +136,7 @@ const finished = async (): Promise<unknown> => {
 };
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 10, 17, 18, 0) });
   store.clear();
   tally.remove();
   container = document.createElement("div");
@@ -132,6 +145,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   act(() => root.unmount());
   container.remove();
   store.clear();
@@ -139,46 +153,55 @@ afterEach(() => {
 });
 
 describe("Climbing inside the workout", () => {
-  it("logs each climb in its set's row, flips one pressed wrong, and rests in place after the set", async () => {
-    await mount(runOf("4x4s", { sets: 2, reps: 2, setRestS: 240 }));
-    expect(texts(".climb-col").at(-1)).toBe("Climbs · 2 per set");
-    expect(texts(".player-gym")).toEqual(["No gym"]);
-    expect(texts(".climb-note")).toEqual(["2 climbs", "2 climbs"]);
-    await log("V4", "Sent");
-    expect(texts(".climb-note")[0]).toBe("1 of 2 climbs");
-    await click("V4, Sent, tap to mark as attempt");
-    expect(byLabel("V4, Attempt, tap to mark as sent")).not.toBeNull();
-    await click("V4, Attempt, tap to mark as sent");
-    await log("V3", "Attempt");
+  it("adds a row per climb, steps its attempts, ticks it sent, and ends the set at its last climb", async () => {
+    await mount(runOf("4x4s", { sets: 2, reps: 3, setRestS: 240 }));
+    expect(texts(".player-gym")).toEqual(["Select a gym"]);
+    await add("V5");
+    for (let i = 0; i < 2; i++) await click("Increase Climb 1, V5 · Attempts");
+    await tick("Climb 1, V5, Sent");
+    expect(byLabel("Climb 1, V5, Sent")).toHaveProperty("checked", true);
+    await add("V6");
+    await click("Climb 2, V6");
+    await click("Remove V6");
+    expect(byLabel("Climb 2, V6")).toBeNull();
+    expect(document.body.textContent).toContain("4x4s · V6 removed");
+    await click("Undo");
+    expect(byLabel("Climb 2, V6")).not.toBeNull();
+    expect(byLabel("Rest, 4:00 left")).toBeNull();
+    await add("V4");
     expect(byLabel("Rest, 4:00 left")).not.toBeNull();
-    expect(await finished()).toEqual([
-      {
-        item: 0,
-        exercise: "4x4s",
-        sets: [
-          {
-            climbs: [
-              { grade: "V4", scale: "v", tries: 1, sent: true, style: "flash" },
-              { grade: "V3", scale: "v", tries: 1, sent: false },
-            ],
-          },
-        ],
-      },
+    expect(button("End set 1")).toBeUndefined();
+    const done = (await finished()) as { sets: { climbs: unknown[] }[] }[];
+    expect(done[0]?.sets[0]?.climbs).toEqual([
+      { grade: "V5", scale: "v", tries: 3, sent: true, style: "redpoint" },
+      { grade: "V6", scale: "v", tries: 1, sent: false },
+      { grade: "V4", scale: "v", tries: 1, sent: false },
     ]);
   });
 
-  it("takes a typed grade as well as a clicked one", async () => {
+  it("adds a climb from the keyboard: type in the grade field, arrow, Enter", async () => {
     await mount(runOf("4x4s", { sets: 1, reps: 2 }));
-    const input = container.querySelector<HTMLInputElement>(".climb-type")!;
+    const field = container.querySelector<HTMLInputElement>('input[aria-label="Grade"]')!;
+    await act(async () => field.focus());
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "v6");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "v1");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await act(async () =>
-      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
-    );
-    await click("Sent");
-    expect(byLabel("V6, Sent, tap to mark as attempt")).not.toBeNull();
+    const key = (k: string) =>
+      act(async () => field.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })));
+    await key("ArrowDown");
+    await key("Enter");
+    expect(byLabel("Climb 1, V10, Sent")).not.toBeNull();
+    expect(field.value).toBe("");
+  });
+
+  it("names a climb from the selected row's edit control", async () => {
+    await mount(runOf("4x4s", { sets: 1, reps: 2 }));
+    await add("V5");
+    expect(button("Edit climb")?.hidden).toBe(true);
+    await click("Climb 1, V5");
+    await click("Edit climb");
+    expect(document.querySelector("dialog[open]")).not.toBeNull();
   });
 
   it("picks up a run left on the old tally with its climbs where they were", async () => {
@@ -200,31 +223,97 @@ describe("Climbing inside the workout", () => {
       state: { player: "sets", done: [{ item: 0, exercise: "4x4s", sets: [{}, {}] }], ticked: [] },
     });
     await mount(run);
-    expect(byLabel("V7, Sent, tap to mark as attempt")).not.toBeNull();
-    expect(texts(".climb-note")[0]).toBe("1 of 2 climbs");
+    expect(byLabel("Climb 1, V7, Sent")).toHaveProperty("checked", true);
   });
 
-  it("logs a lap Sent, an Attempt lap as far as it got, and takes back a lap with its −", async () => {
+  it("runs a time set's clock only from its own button", async () => {
+    await mount(runOf("ARC", { sets: 2, onS: 60, setRestS: 30 }));
+    await add("V1");
+    expect(byLabel("0:00 of 1:00")).not.toBeNull();
+    await click("Start");
+    expect(button("Pause")).toBeDefined();
+    await click("Pause");
+    expect(button("Start")).toBeDefined();
+  });
+
+  it("ticks a lap at its moves, lowers them for a fall, and takes back a lap with its −", async () => {
     await mount(runOf("Circuit laps", { sets: 2, reps: 40 }));
-    expect(texts(".climb-col").at(-1)).toBe("Moves · 40 a lap");
-    await click("Sent");
-    await click("Attempt");
-    for (let i = 0; i < 3; i++) await click("More moves");
-    expect(texts(".lap-step-value")).toEqual(["3/40"]);
-    await click("Save");
+    await tick("Lap 1");
+    for (let i = 0; i < 3; i++) await click("Lap 2 · Fewer moves");
+    await tick("Lap 2");
     await act(async () =>
       container.querySelector<HTMLButtonElement>("button.player-card--folded")!.click()
     );
-    await click("+ Add lap");
-    expect(button("Remove lap 3")?.className).toBe("set-remove set-remove--run");
-    await click("Remove lap 3");
-    expect(button("Remove lap 3")).toBeUndefined();
-    expect(document.body.textContent).toContain("Circuit laps · Lap 3 removed");
+    await click("Add lap");
+    await click("Add lap");
+    await click("4");
+    await click("Remove lap 4");
+    expect(button("Remove lap 4")).toBeUndefined();
+    expect(document.body.textContent).toContain("Circuit laps · Lap 4 removed");
     await click("Undo");
-    await click("Remove lap 3");
+    await click("4");
+    await click("Remove lap 4");
     expect(await finished()).toEqual([
-      { item: 0, exercise: "Circuit laps", sets: [{ reps: 40 }, { reps: 3 }] },
+      { item: 0, exercise: "Circuit laps", sets: [{ reps: 40 }, { reps: 37 }] },
     ]);
+  });
+
+  it("draws every planned lap's row from the start, and a later lap ticked logs the laps up to it", async () => {
+    await mount(runOf("Circuit laps", { sets: 4, reps: 40 }));
+    expect(texts(".lap-of").filter((x) => x === "of 40 moves")).toHaveLength(4);
+    for (let i = 0; i < 2; i++) await click("Lap 3 · Fewer moves");
+    await click("Lap 2 · Fewer moves");
+    await tick("Lap 3");
+    expect(byLabel("Lap 3")).toHaveProperty("checked", true);
+    expect(byLabel("Lap 4")).toHaveProperty("checked", false);
+    expect(await finished()).toEqual([
+      { item: 0, exercise: "Circuit laps", sets: [{ reps: 40 }, { reps: 39 }, { reps: 38 }] },
+    ]);
+  });
+
+  describe("a timed circuit", () => {
+    const timed = runOf("Circuit laps", { sets: 3, onS: 270 });
+    const advance = (ms: number): void =>
+      act(() => {
+        vi.advanceTimersByTime(ms);
+      });
+    beforeEach(() => {
+      vi.useRealTimers();
+      vi.useFakeTimers({ now: new Date(2026, 10, 17, 18, 0), shouldAdvanceTime: true });
+    });
+
+    it("draws its later laps at 0:00 of their time, each with its tick", async () => {
+      await mount(timed);
+      expect(texts(".climb-line")).toEqual(["0:00 of 4:30", "0:00 of 4:30", "0:00 of 4:30"]);
+      expect(byLabel("Lap 3")).not.toBeNull();
+    });
+
+    it("pauses a lap from its row's play and pause, and runs on from its time", async () => {
+      await mount(timed);
+      await click("Lap 1, Start");
+      advance(20_000);
+      await click("Lap 1, Pause");
+      advance(60_000);
+      expect(texts(".climb-line")[0]).toBe("0:20 of 4:30");
+      await click("Lap 1, Start");
+      advance(10_000);
+      await tick("Lap 1");
+      const done = (await finished()) as { sets: { onS?: number }[] }[];
+      expect(done[0]?.sets).toEqual([{ onS: 30 }]);
+    });
+
+    it("starts a later lap's clock from its own row, ending the running lap at its time", async () => {
+      await mount(timed);
+      await click("Lap 1, Start");
+      advance(40_000);
+      await click("Lap 2, Start");
+      advance(15_000);
+      expect(texts(".climb-line")[0]).toBe("0:40 of 4:30");
+      expect(button("Lap 2, Pause")).toBeDefined();
+      await tick("Lap 2");
+      const done = (await finished()) as { sets: { onS?: number }[] }[];
+      expect(done[0]?.sets).toEqual([{ onS: 40 }, { onS: 15 }]);
+    });
   });
 
   it("finishes a circuit when its last lap still to climb is taken out, and keeps it finished", async () => {
@@ -233,64 +322,54 @@ describe("Climbing inside the workout", () => {
       ...run,
       items: [...run.items, { exercise: "4x4s", dose: { sets: 1, reps: 2 } }],
     });
-    await click("Sent");
-    await click("Sent");
+    await tick("Lap 1");
+    await tick("Lap 2");
+    await click("3");
     await click("Remove lap 3");
     expect(container.querySelector("button.player-card--folded")?.textContent).toContain(
       "Circuit laps"
     );
-    expect(texts(".climb-col").at(-1)).toBe("Climbs · 2 per set");
     await click("Undo");
     expect(container.querySelector("button.player-card--folded")).toBeNull();
-    expect(texts(".lap-value")).toEqual(["40", "40"]);
+    expect(byLabel("Lap 2")).toHaveProperty("checked", true);
   });
 
-  it("never moves the tally from a click in a row; only the card's menu does", async () => {
+  it("moves the picker to a block clicked, and to a set from its line", async () => {
     const two = runOf("4x4s", { sets: 2, reps: 2 });
     await mount({ ...two, items: [...two.items, { exercise: "ARC", dose: { sets: 1, onS: 60 } }] });
-    await log("V4", "Sent");
-    const arc = () =>
-      [...container.querySelectorAll(".player-card")].find((c) => c.textContent?.includes("ARC"))!;
+    await add("V4");
+    await act(async () => (block("ARC") as HTMLElement).click());
+    expect(block("ARC").querySelector(".climb-picker")).not.toBeNull();
+    expect(block("4x4s").querySelector(".climb-picker")).toBeNull();
     await act(async () =>
-      arc().querySelector<HTMLElement>(".climb-row:not(.climb-row--head)")!.click()
+      block("4x4s").querySelector<HTMLButtonElement>('[aria-label="Climb in set 2"]')!.click()
     );
-    expect(arc().querySelector(".climb-picker")).toBeNull();
-    await click("V4, Sent, tap to mark as attempt");
-    expect(byLabel("V4, Attempt, tap to mark as sent")).not.toBeNull();
-  });
-
-  it("offers Climb this now only on a card with climbing still to do", async () => {
-    const one = runOf("4x4s", { sets: 1, reps: 1 });
-    await mount({ ...one, items: [...one.items, { exercise: "ARC", dose: { sets: 1, onS: 60 } }] });
-    await log("V4", "Sent");
-    const card = (name: string) =>
-      [...container.querySelectorAll(".player-card")].find((c) => c.textContent?.includes(name))!;
-    await act(async () => (card("4x4s") as HTMLElement).click());
-    const menuOf = async (name: string): Promise<string[]> => {
+    await add("V3");
+    expect(block("4x4s").textContent).toContain("Done");
+    const menu = async (): Promise<string[]> => {
       await act(async () =>
-        card(name)
+        block("ARC")
           .querySelector<HTMLButtonElement>('[aria-label="More for this exercise"]')!
           .click()
       );
       return [...document.querySelectorAll('[role="menuitem"]')].map((m) => m.textContent ?? "");
     };
-    expect(await menuOf("ARC")).toContain("Climb this now");
-    await click("Climb this now");
-    expect(await menuOf("4x4s")).not.toContain("Climb this now");
+    expect(await menu()).not.toContain("Climb this now");
   });
 
-  it("moves the tally to a card from its menu", async () => {
-    const two = runOf("4x4s", { sets: 1, reps: 2 });
-    await mount({ ...two, items: [...two.items, { exercise: "ARC", dose: { sets: 1, onS: 60 } }] });
-    const arc = [...container.querySelectorAll(".player-card")].find((c) =>
-      c.textContent?.includes("ARC")
-    )!;
+  it("keeps every climb editable and the picker on hand once both exercises are done", async () => {
+    const one = runOf("4x4s", { sets: 1, reps: 1 });
+    await mount({
+      ...one,
+      items: [...one.items, { exercise: "ARC", dose: { sets: 1, reps: 1 } }],
+    });
+    await add("V3");
+    await add("V5");
     await act(async () =>
-      arc.querySelector<HTMLButtonElement>('[aria-label="More for this exercise"]')!.click()
+      container.querySelector<HTMLButtonElement>("button.player-card--folded")!.click()
     );
-    await click("Climb this now");
-    expect(
-      container.querySelector(".climb-row--current")?.closest(".player-card")?.textContent
-    ).toContain("ARC");
+    await click("Increase Climb 1, V3 · Attempts");
+    await add("V4");
+    expect(byLabel("Climb 2, V4")).not.toBeNull();
   });
 });

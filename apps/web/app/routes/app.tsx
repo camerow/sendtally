@@ -7,7 +7,7 @@ import { t } from "@sendtally/features/i18n";
 import { ErrorPage } from "../components/ErrorPage";
 import { Icon, type IconName } from "../components/Icon";
 import { requireApi } from "../lib/api.server";
-import { firstRunDue, firstRunGate, fromFirstRun } from "../first-run/firstRunGate";
+import { firstRunDue, firstRunGate } from "../first-run/firstRunGate";
 import { cloudflareContext } from "../lib/cloudflare-context";
 import { AccountButton } from "../components/AccountButton";
 import { LiveBar } from "../components/LiveBar";
@@ -42,7 +42,7 @@ export const links: LinksFunction = () => [{ rel: "stylesheet", href: appShellSt
 export async function loader(args: LoaderFunctionArgs): Promise<{ apiUrl: string }> {
   const api = await requireApi(args);
   const due = await firstRunDue(() => api.status());
-  const to = firstRunGate(new URL(args.request.url).pathname, due);
+  const to = firstRunGate(new URL(args.request.url), due);
   if (to !== null) throw redirect(to);
   return { apiUrl: args.context.get(cloudflareContext).env.API_URL };
 }
@@ -58,9 +58,9 @@ const NAV_ITEMS: NavItem[] = [
   { label: () => t("statistics.tab"), to: "/app/stats", icon: "insights" },
 ];
 
-const MODERATION_ITEM: NavItem = {
-  label: () => "Moderation",
-  to: "/app/moderation",
+const ADMIN_ITEM: NavItem = {
+  label: () => "Admin",
+  to: "/app/admin",
   icon: "moderation",
 };
 
@@ -70,7 +70,6 @@ const FOCUSED_ROUTES = [
   "/app/log/climbs/new",
   "/app/sessions/live",
   "/app/workout/sets",
-  "/app/workout/checklist",
   "/app/workout/timer",
   "/app/workout/intervals",
 ];
@@ -79,7 +78,6 @@ const FOCUSED_ROUTES = [
 const LIVE_ROUTES = [
   LIVE_PATH,
   "/app/workout/sets",
-  "/app/workout/checklist",
   "/app/workout/timer",
   "/app/workout/intervals",
 ];
@@ -103,7 +101,7 @@ function Shell({ children }: { children: React.ReactNode }): React.ReactElement 
         <a href="/" className="app-logo-link">
           <Logo tone="on-light" size={24} />
         </a>
-        {(moderator ? [...NAV_ITEMS, MODERATION_ITEM] : NAV_ITEMS).map(({ label, to, icon }) => (
+        {(moderator ? [...NAV_ITEMS, ADMIN_ITEM] : NAV_ITEMS).map(({ label, to, icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -173,9 +171,9 @@ function Shell({ children }: { children: React.ReactNode }): React.ReactElement 
 export default function AppLayout(): React.ReactElement {
   const api = useAppApi();
   const { userId } = useAuth();
-  const { pathname, search } = useLocation();
-  // First run and the import it opens draw their own frame, as the phone's are full screens.
-  const bare = pathname === "/app/start" || (pathname === "/app/import" && fromFirstRun(search));
+  const { pathname } = useLocation();
+  // The wizard draws its own frame, as the phone's is a full screen.
+  const bare = pathname === "/app/start";
   return (
     <GradeScalesProvider api={api}>
       <LibraryProvider api={api}>

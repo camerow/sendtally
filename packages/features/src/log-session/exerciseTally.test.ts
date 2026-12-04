@@ -4,14 +4,22 @@ import {
   exerciseSets,
   nextSet,
   setClimbs,
+  setClimbOf,
   setOver,
   startExercise,
+  timeUp,
   wallLeft,
   withClimbFlipped,
+  withClimbTries,
   withExerciseClimb,
   withExerciseDone,
+  withSetClimbAdded,
+  withClimbBack,
+  withSetAdded,
   withSetEnded,
+  withSetPressed,
   withWallStarted,
+  withWallToggled,
   type ExerciseTallyStart,
 } from "./exerciseTally";
 import { newTallyClimb, type TallyGo } from "./tally";
@@ -101,6 +109,48 @@ describe("exercise tally", () => {
     expect(withClimbFlipped(draft, "nope")).toBe(draft);
   });
 
+  it("stores a row per climb: its attempts as tries, its tick as sent, its style by the tries", () => {
+    const v5 = { kind: "grade", scale: "v", grade: "V5" } as const;
+    let draft = withSetClimbAdded(startExercise(null, fourByFours, NOW), v5);
+    draft = withSetClimbAdded(draft, { ...v5, grade: "V6" });
+    const [first, second] = draft.climbs.map((c) => c.key) as [string, string];
+    draft = withClimbFlipped(withClimbTries(draft, first, 3), first);
+    expect(setOver(draft, NOW)).toBe(false);
+    draft = withClimbTries(withClimbTries(draft, second, 2), second, 0);
+    expect(draft.climbs.map(setClimbOf)).toEqual([
+      { grade: "V5", scale: "v", tries: 3, sent: true, style: "redpoint" },
+      { grade: "V6", scale: "v", tries: 1, sent: false },
+    ]);
+    expect(withClimbFlipped(draft, second).climbs[1]).toMatchObject({
+      kind: "send",
+      style: "flash",
+    });
+    expect(draft.climbs.map((c) => [c.item, c.set])).toEqual([
+      [0, 1],
+      [0, 1],
+    ]);
+  });
+
+  it("runs the clock on the wall only from its own button, pausing with the time so far", () => {
+    let draft = withSetClimbAdded(startExercise(null, arc, NOW), {
+      kind: "grade",
+      scale: "v",
+      grade: "V2",
+    });
+    expect(wallLeft(draft.exercise!, at(600))).toBe(1200);
+    expect(timeUp(draft, at(5000))).toBe(false);
+    draft = withWallToggled(draft, NOW);
+    draft = withWallToggled(draft, at(300));
+    expect(draft.exercise?.setStartedAt).toBeUndefined();
+    expect(wallLeft(draft.exercise!, at(900))).toBe(900);
+    draft = withWallToggled(draft, at(1000));
+    expect(wallLeft(draft.exercise!, at(1600))).toBe(300);
+    expect(timeUp(draft, at(1899))).toBe(false);
+    expect(timeUp(draft, at(1900))).toBe(true);
+    expect(exerciseSets(withExerciseDone(draft, at(1100)), 1, 1200, at(2000))[0]?.onS).toBe(400);
+    expect(withSetEnded(draft, at(1100)).draft.exercise).not.toHaveProperty("setOnS");
+  });
+
   it("runs a set with no climb count until Done", () => {
     const limit = { item: 2, name: "Limit bouldering", sets: 1, restS: 0 };
     let draft = startExercise(null, limit, NOW);
@@ -152,5 +202,40 @@ describe("exercise tally", () => {
   it("logs the planned time for a set with no time on the wall kept, as a draft from before did", () => {
     const draft = climb(startExercise(null, arc, NOW), "V1");
     expect(exerciseSets(draft, 1, 1200, at(60)).map((s) => s.onS)).toEqual([1200]);
+  });
+
+  it("sends the grades to an ended set pressed again, never ending the set being climbed", () => {
+    let draft = climb(
+      climb(climb(climb(startExercise(null, fourByFours, NOW), "V4"), "V4"), "V4"),
+      "V4"
+    );
+    draft = withSetEnded(draft, NOW).draft;
+    draft = withSetPressed(draft, 1, NOW).draft;
+    draft = climb(draft, "V5");
+    expect(draft.climbs.map((c) => c.set)).toEqual([1, 1, 1, 1, 1]);
+    expect(setOver(draft, NOW)).toBe(false);
+    expect(withSetPressed(draft, 2, NOW).draft.exercise?.pick).toBeUndefined();
+  });
+
+  it("ends every set before a set to come whose line is pressed, resting after the last", () => {
+    const out = withSetPressed(climb(startExercise(null, fourByFours, NOW), "V4"), 3, NOW);
+    expect(out.draft.exercise).toMatchObject({ set: 3 });
+    expect(out.rest).toEqual({ set: 2, seconds: 240 });
+  });
+
+  it("adds a set past the plan, which the tally goes on to once every set is done", () => {
+    let draft = startExercise(null, { ...fourByFours, sets: 1, climbs: 1 }, NOW);
+    draft = withSetEnded(climb(draft, "V4"), NOW).draft;
+    expect(allSetsDone(draft.exercise!)).toBe(true);
+    const more = withSetAdded(draft);
+    expect(more.exercise).toMatchObject({ set: 2, sets: 2 });
+    expect(more.setsPlanned).toEqual({ 0: 2 });
+  });
+
+  it("puts a removed climb back where it was", () => {
+    const draft = climb(climb(startExercise(null, fourByFours, NOW), "V4"), "V5");
+    const [first, second] = draft.climbs;
+    const back = withClimbBack({ ...draft, climbs: [second!] }, first!, 0);
+    expect(back.climbs.map((c) => c.grade)).toEqual(["V4", "V5"]);
   });
 });

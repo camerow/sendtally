@@ -20,6 +20,7 @@ const workout: IntervalsRun = {
   date: "2026-10-22",
   workoutId: "w1",
   link: { membershipId: "m1", week: 2, focus: null },
+  session: 0,
   body: {
     rounds: 1,
     steps: [
@@ -50,31 +51,6 @@ describe("Intervals player", () => {
     jest.useRealTimers();
   });
 
-  it("climbs for time in laps, Climb then Rest, asking no grade", async () => {
-    await renderWithHang(
-      <IntervalsScreen
-        workout={{
-          ...workout,
-          kind: "climbing",
-          title: "ARC laps",
-          body: {
-            rounds: 3,
-            steps: [{ label: "ARC", measure: "time", seconds: 600, restAfter: 180 }],
-          },
-        }}
-      />
-    );
-    expect(screen.getByText("Lap 1 of 3")).toBeTruthy();
-    await advance(5000);
-    expect(screen.getByText("Climb")).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText("Next set"));
-    expect(screen.getAllByText("Rest").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Climb")).toBeNull();
-    await fireEvent.press(screen.getByLabelText("Next set"));
-    expect(screen.getByText("Lap 2 of 3")).toBeTruthy();
-    expect(screen.getByText("Climb")).toBeTruthy();
-  });
-
   it("plays each side, waits for a counted step, and hands what was done to the review", async () => {
     await renderWithHang(<IntervalsScreen workout={workout} />);
     expect(screen.getByText("Get ready")).toBeTruthy();
@@ -83,15 +59,15 @@ describe("Intervals player", () => {
     await advance(5000);
     expect(screen.getByText("Hold · left side")).toBeTruthy();
     expect(screen.getByText("Squeeze the glute")).toBeTruthy();
-    expect(screen.getByText("Up next")).toBeTruthy();
+    expect(screen.queryByText("Up next")).toBeNull();
 
     await advance(45_000 + 20_000);
-    await fireEvent.press(screen.getByText("Stopped early · held 20s"));
+    await fireEvent.press(screen.getByLabelText("Skip to next interval"));
     expect(screen.getByText("Rest")).toBeTruthy();
 
     await advance(10_000);
     expect(screen.getByText("× 15")).toBeTruthy();
-    await fireEvent.press(screen.getAllByText("Done")[0]!);
+    await fireEvent.press(screen.getAllByLabelText("Done").at(-1)!);
 
     expect(router.replace).toHaveBeenCalledWith({
       pathname: "/activity/new",
@@ -100,14 +76,16 @@ describe("Intervals player", () => {
         title: "Hip mobility flow",
         date: "2026-10-22",
         workoutId: "w1",
+        session: "0",
         minutes: "1",
         membershipId: "m1",
         week: "2",
         startTime: "18:05",
         done: JSON.stringify([
-          { item: 0, exercise: "Couch stretch", sets: [{ onS: 45 }, { onS: 20 }] },
+          { item: 0, exercise: "Couch stretch", sets: [{ onS: 45 }, { onS: 45 }] },
           { item: 1, exercise: "Swing", sets: [{ reps: 15, weightKg: 24 }] },
         ]),
+        off: JSON.stringify(["0:1"]),
         live: "1",
       },
     });

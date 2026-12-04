@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from "@jest/globals";
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import React from "react";
@@ -8,6 +8,10 @@ import { anExercise, renderWithHang, hangData } from "../data/renderWithHang";
 import { ExerciseShelves } from "./ExerciseShelves";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+let mockAccess: boolean | null = null;
+jest.mock("../../billing/useBilling", () => ({
+  useBilling: () => (mockAccess === null ? null : { membership: { access: mockAccess } }),
+}));
 jest.mock("@sendtally/features/activities", () => ({
   ...jest.requireActual<object>("@sendtally/features/activities"),
   useWeightUnit: () => "kg",
@@ -27,6 +31,10 @@ const workout = (id: string, kind: WorkoutRecord["kind"], exercise: string): Wor
 });
 
 describe("exercise shelves", () => {
+  beforeEach(() => {
+    mockAccess = null;
+  });
+
   it("shelves exercises by kind with how many workouts use each, and opens one", async () => {
     await renderWithHang(<ExerciseShelves />, hangData(), {
       exercises: [
@@ -42,7 +50,7 @@ describe("exercise shelves", () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: "/exercise/[id]", params: { id: "e2" } });
   });
 
-  it("fills shelves with unclaimed built-ins after the user's own, and ends each long one in a library row", async () => {
+  it("fills shelves with unclaimed built-ins after the user's own, and heads each long one with See all", async () => {
     await renderWithHang(<ExerciseShelves />, hangData(), {
       exercises: [
         anExercise("e1", "Plank", "strength"),
@@ -52,7 +60,7 @@ describe("exercise shelves", () => {
     for (const kind of ["Fingers", "Climbing", "Strength", "Mobility", "Other"])
       expect(screen.getByText(kind)).toBeTruthy();
     expect(screen.queryByText("Pigeon")).toBeNull();
-    expect(screen.queryByLabelText(/^See all/)).toBeNull();
+    expect(screen.queryByLabelText("See all Other")).toBeNull();
     expect(screen.getAllByText("Not in a workout yet").length).toBeGreaterThan(0);
 
     await fireEvent.press(screen.getByText("Back squat"));
@@ -60,11 +68,12 @@ describe("exercise shelves", () => {
       pathname: "/exercise/[id]",
       params: { id: "backSquat" },
     });
-    await fireEvent.press(
+    expect(
       screen.getByText(
-        `All ${TEST_LIBRARY.exercises.filter((b) => b.spec.kind === "strength").length + 1} exercises`
+        `See all ${TEST_LIBRARY.exercises.filter((b) => b.spec.kind === "strength").length + 1}`
       )
-    );
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("See all Strength"));
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: "/exercise/category",
       params: { kind: "strength" },
@@ -74,5 +83,26 @@ describe("exercise shelves", () => {
       pathname: "/exercise/edit",
       params: { kind: "climbing" },
     });
+  });
+
+  it("locks an exercise the user made past the trial, and leaves one picked from the built-ins open", async () => {
+    mockAccess = false;
+    await renderWithHang(<ExerciseShelves />, hangData(), {
+      exercises: [
+        anExercise("e1", "Zercher carry", "strength"),
+        anExercise("e2", "Back squat", "strength", { builtIn: "backSquat" }),
+      ],
+    });
+    await fireEvent.press(screen.getByLabelText("Zercher carry, members only"));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: "/membership",
+      params: { source: "exercise" },
+    });
+    await fireEvent.press(screen.getByLabelText("Back squat"));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: "/exercise/[id]",
+      params: { id: "e2" },
+    });
+    expect(screen.getByLabelText("New exercise in Strength, members only")).toBeTruthy();
   });
 });

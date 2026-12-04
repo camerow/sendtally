@@ -1,8 +1,8 @@
 import React from "react";
 import { Text, View } from "react-native";
-import { fromUnit, toUnit, type WeightUnit } from "@sendtally/core/hang";
+import { fromUnit, toUnit, type WeightUnit, chartAir } from "@sendtally/core/hang";
 import { colors } from "@sendtally/design/tokens";
-import { shortDate } from "@sendtally/features/hang";
+import { shortDate, weightText } from "@sendtally/features/hang";
 import { t } from "@sendtally/features/i18n";
 import type {
   ExerciseMetric,
@@ -14,13 +14,17 @@ import { Title } from "../components/Title";
 import { Legend } from "../trends/Legend";
 import { SeriesChart } from "../trends/SeriesChart";
 import { type } from "../type";
-import { headlineLabel, loadText, metricText, volumeLine } from "@sendtally/features/exercises";
+import { headlineLabel, metricText, volumeLine } from "@sendtally/features/exercises";
 import type { ExerciseChartMetric } from "./types";
 
 export type ExerciseTrendCardProps = {
   series: ExerciseSeries;
   chart: ExerciseChartMetric;
   unit: WeightUnit;
+  /** The chart's height, SeriesChart's own unless given. */
+  chartHeight?: number;
+  /** The content alone, with no frame and no legend, for a picture set inside another card. */
+  bare?: boolean;
 };
 
 type Point = { session: ExerciseSession; value: number };
@@ -30,7 +34,7 @@ const AIR = {
   seconds: 5,
   reps: 1,
   sends: 1,
-  laps: 1,
+  climbs: 1,
   averageGrade: 1,
   topGrade: 1,
   volume: 2,
@@ -41,6 +45,8 @@ export function ExerciseTrendCard({
   series,
   chart,
   unit,
+  chartHeight,
+  bare = false,
 }: ExerciseTrendCardProps): React.ReactElement {
   const points: Point[] =
     chart === "e1rm"
@@ -48,7 +54,7 @@ export function ExerciseTrendCard({
       : series.sessions.map((s) => ({ session: s, value: s.value }));
   const load = chart === "e1rm" || series.metric === "load";
   const text = (v: number): string =>
-    load ? loadText(v, unit) : metricText(v, series.metric, unit, series.grades);
+    load ? weightText(v, unit) : metricText(v, series.metric, unit, series.grades);
   const shown = (v: number): number => (load ? toUnit(v, unit) : v);
   const fromShown = (v: number): number => (load ? fromUnit(v, unit) : v);
   const latest = points.at(-1);
@@ -56,13 +62,15 @@ export function ExerciseTrendCard({
   const made = latest === undefined ? null : volumeLine(latest.session, series.grades);
   return (
     <View
-      style={{
-        gap: 12,
-        padding: 16,
-        borderRadius: 18,
-        borderWidth: 1,
-        borderColor: colors.lineOnLight,
-      }}
+      style={[
+        { gap: 12 },
+        !bare && {
+          padding: 16,
+          borderRadius: 18,
+          borderWidth: 1,
+          borderColor: colors.lineOnLight,
+        },
+      ]}
     >
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <Label color={colors.gunmetal}>
@@ -80,7 +88,7 @@ export function ExerciseTrendCard({
         <SeriesChart
           values={points.map((p) => shown(p.value))}
           hollow={points.map(() => false)}
-          air={load ? (unit === "lb" ? 4 : 2) : AIR[series.metric]}
+          air={load ? chartAir(unit) : AIR[series.metric]}
           edge={(v) => text(fromShown(v))}
           label={t("statistics.exerciseChart", {
             exercise: series.name,
@@ -88,6 +96,7 @@ export function ExerciseTrendCard({
             to: text(latest.value),
           })}
           seriesKey={`${series.key}:${chart}`}
+          {...(chartHeight !== undefined && { height: chartHeight })}
         />
       )}
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -98,9 +107,11 @@ export function ExerciseTrendCard({
           {t("statistics.exerciseSessions", { count: points.length })}
         </Label>
       </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14 }}>
-        <Legend ring={false} label={t("statistics.legendDone")} />
-      </View>
+      {!bare && (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14 }}>
+          <Legend ring={false} label={t("statistics.legendDone")} />
+        </View>
+      )}
     </View>
   );
 }

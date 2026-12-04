@@ -37,6 +37,7 @@ export const users = sqliteTable("users", {
   training_reminder_time: text("training_reminder_time").notNull().default("08:00"),
   training_reminder_prompt_seen: integer("training_reminder_prompt_seen").notNull().default(0),
   first_run_step: integer("first_run_step").notNull().default(0),
+  onboarding_path: text("onboarding_path", { enum: ["history", "plan"] }),
 });
 
 export const boardConnections = sqliteTable(
@@ -852,4 +853,15 @@ export const libraryChanges = sqliteTable(
     after_json: text("after_json").notNull(),
   },
   (t) => [index("idx_library_changes_item").on(t.item_type, t.item_id, t.changed_at)]
+);
+
+// Column matches asked of Workers AI, per user per UTC day, for the daily limit.
+export const aiUsage = sqliteTable(
+  "ai_usage",
+  {
+    user_id: text("user_id").notNull(),
+    day: text("day").notNull(),
+    count: integer("count").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.user_id, t.day] })]
 );

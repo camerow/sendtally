@@ -2,11 +2,14 @@ import React from "react";
 import { Link } from "react-router";
 import type {
   GradeScalesFeature,
+  OnboardingProgress,
   SettingsVM,
   StravaPostingFeature,
 } from "@sendtally/features/settings";
 import type { MembershipVM } from "@sendtally/features/billing";
 import type { Gym } from "@sendtally/features/gyms";
+import { MenuRow } from "../../components/MenuRow";
+import { membershipPagePath } from "../../training/locks";
 import { GymsSection } from "../../gyms/components/GymsSection";
 import { bodyText, monoMuted, pageTitle, secondaryButton } from "./styles";
 import { t } from "@sendtally/features/i18n";
@@ -34,8 +37,12 @@ export type SettingsViewProps = {
   scales: GradeScalesFeature;
   gyms: Gym[];
   gymsReady: boolean;
-  /** At 375 the tab bar has no room for Moderation, so it is a row here. */
+  /** Null until the status loads, which hides the rows' hints. */
+  onboarding: OnboardingProgress | null;
+  /** At 375 the tab bar has no room for Admin, so it is a row here. */
   moderator?: boolean;
+  /** The plan path makes things: while making is locked its row opens the Membership page. */
+  planLocked: boolean;
 };
 
 export function SettingsView({
@@ -46,7 +53,9 @@ export function SettingsView({
   scales,
   gyms,
   gymsReady,
+  onboarding,
   moderator = false,
+  planLocked,
 }: SettingsViewProps): React.ReactElement {
   return (
     <div style={{ maxWidth: 640, display: "flex", flexDirection: "column", gap: 14 }}>
@@ -105,6 +114,35 @@ export function SettingsView({
       </Section>
 
       <Section>
+        <span style={sectionLabel}>{t("onboarding.setup.section")}</span>
+        <MenuRow
+          icon="climbs"
+          title={t("onboarding.chooser.historyTitle")}
+          hint={
+            onboarding === null
+              ? undefined
+              : onboarding.sessions
+                ? t("onboarding.setup.historyDoneHint")
+                : t("onboarding.setup.historyHint")
+          }
+          to="/app/start?path=history&from=account"
+        />
+        <MenuRow
+          icon="train"
+          title={t("onboarding.chooser.planTitle")}
+          hint={
+            onboarding === null
+              ? undefined
+              : onboarding.scheduledBlocks
+                ? t("common.done")
+                : t("onboarding.setup.notStarted")
+          }
+          to={planLocked ? membershipPagePath("create") : "/app/start?path=plan&from=account"}
+          locked={planLocked}
+        />
+      </Section>
+
+      <Section>
         <span style={sectionLabel}>{t("settings.yourData")}</span>
         <p style={bodyText}>{t("settings.yourDataBody")}</p>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -148,13 +186,13 @@ export function SettingsView({
 
       {moderator && (
         <Link
-          to="/app/moderation"
+          to="/app/admin"
           className="narrow-only"
           style={{ textDecoration: "none", color: "inherit" }}
         >
           <Section>
             <ChevronRow>
-              <span style={sectionLabel}>Moderation</span>
+              <span style={sectionLabel}>Admin</span>
             </ChevronRow>
           </Section>
         </Link>

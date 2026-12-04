@@ -8,8 +8,9 @@ import {
   type Occurrence,
 } from "@sendtally/features/training";
 import type { LibraryWorkout } from "@sendtally/features/workouts";
+import { Lock } from "../../components/Lock";
 import { MoreMenu } from "../../components/MoreMenu";
-import { useHangData } from "../data/HangDataContext";
+import { membershipPagePath } from "../locks";
 import { DayMark } from "./DayMark";
 import { KindCircle } from "./KindCircle";
 import { occurrenceLogLink, occurrencePath } from "./planLinks";
@@ -17,19 +18,20 @@ import { useDayChanges } from "./useDayChanges";
 
 /**
  * A planned workout on a day that is not today's to start: still to come, or missed, crossed on
- * its kind's mark, with ··· to log it, reschedule or skip.
+ * its kind's mark, with ··· to log it, reschedule or skip. Locked, the lock takes the ···'s place.
  */
 export function OccurrenceRow({
   occurrence: o,
   workout,
+  locked = false,
 }: {
   occurrence: Occurrence;
   workout: LibraryWorkout;
+  locked?: boolean;
 }): React.ReactElement {
-  const { model } = useHangData();
   const changes = useDayChanges();
   const missed = o.status === "missed";
-  const meta = occurrenceMeta(o, model.settings.units);
+  const meta = occurrenceMeta(o);
   return (
     <div className="plan-row plan-row--day">
       {missed ? (
@@ -38,9 +40,19 @@ export function OccurrenceRow({
         <DayMark kind={workout.kind} filled={false} />
       )}
       <Link
-        to={occurrencePath(o)}
-        className="plan-row-text plan-row-text--link"
-        aria-label={missed ? `${t("hang.missed")}: ${workout.name}` : undefined}
+        to={locked ? membershipPagePath("plan_day") : occurrencePath(o)}
+        className={
+          locked
+            ? "plan-row-text plan-row-text--link plan-row-text--locked"
+            : "plan-row-text plan-row-text--link"
+        }
+        aria-label={
+          locked
+            ? t("common.membersOnly", { label: workout.name })
+            : missed
+              ? `${t("hang.missed")}: ${workout.name}`
+              : undefined
+        }
       >
         {!missed && (
           <span className="plan-label-small" style={{ color: KIND_LOOK[workout.kind].ink }}>
@@ -48,9 +60,10 @@ export function OccurrenceRow({
           </span>
         )}
         <span className="plan-row-name">{workout.name}</span>
-        {meta !== workout.name && <span className="plan-row-meta">{meta}</span>}
+        {meta !== "" && <span className="plan-row-meta">{meta}</span>}
       </Link>
-      {(o.status === "planned" || missed) && (
+      {locked && <Lock />}
+      {!locked && (o.status === "planned" || missed) && (
         <MoreMenu
           label={t("summary.more")}
           items={changes.items(o, workout.name, missed ? occurrenceLogLink(workout, o) : null)}

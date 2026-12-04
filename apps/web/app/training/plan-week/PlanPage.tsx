@@ -20,15 +20,18 @@ import {
 } from "@sendtally/features/training";
 import { AccountButton } from "../../components/AccountButton";
 import { PageAction } from "../../components/PageAction";
+import { SetupStack } from "../../components/SetupStack";
 import { useAppApi } from "../../lib/useAppApi";
 import { BlockRow } from "../blocks/BlockRow";
 import { useScheduledToast } from "../blocks/useScheduledToast";
 import { useHangData } from "../data/HangDataContext";
+import { membershipPagePath, useLocks } from "../locks";
 import { Icon } from "../../components/Icon";
 import { CalendarMonth } from "../plan-calendar/CalendarMonth";
 import { CALENDAR_PATH } from "../plan-calendar/paths";
 import { AddWorkoutsSheet } from "./AddWorkoutsSheet";
 import { DaySection } from "./DaySection";
+import { usePlanSetupCards } from "./usePlanSetupCards";
 import { WeekStrip } from "./WeekStrip";
 import { useImportResultToast } from "../../import/useImportResultToast";
 
@@ -44,7 +47,9 @@ const UNDER_STRIP = 12;
  */
 export function PlanPage(): React.ReactElement {
   const { today } = useHangData();
-  const { log } = useTrainingLog(useAppApi());
+  const api = useAppApi();
+  const { log } = useTrainingLog(api);
+  const setupCards = usePlanSetupCards(api);
   const [params] = useSearchParams();
   const asked = params.get("date");
   const start = asked !== null && isCalendarDate(asked) ? asked : today;
@@ -68,6 +73,7 @@ export function PlanPage(): React.ReactElement {
   const monday = addDays(weekStart(today), offset * 7);
   const week = trainingWeek(log, monday, today);
   const running = blockGroups(log.plan.blocks, today).current;
+  const blockLocked = useLocks().block;
 
   // The day to hold under the strip while the list fills in, until the user scrolls.
   const page = React.useRef<HTMLDivElement>(null);
@@ -93,6 +99,13 @@ export function PlanPage(): React.ReactElement {
       events.forEach((e) => window.removeEventListener(e, release));
     };
   }, [offset, scrollTo]);
+
+  const setupShown = setupCards.length > 0 && asked === null;
+  React.useEffect(() => {
+    if (!setupShown) return;
+    target.current = null;
+    window.scrollTo({ top: 0 });
+  }, [setupShown]);
 
   const [month, setMonth] = React.useState(() => monthStart(start));
   const show = (date: CalendarDate): void => {
@@ -134,6 +147,7 @@ export function PlanPage(): React.ReactElement {
           </Link>
           <AccountButton />
         </div>
+        <SetupStack cards={setupCards} total={4} />
         <span className="plan-label">{longDate(today)}</span>
         <div className="plan-strip" ref={strip}>
           <WeekStrip
@@ -155,6 +169,7 @@ export function PlanPage(): React.ReactElement {
                 id={b.id}
                 name={b.name}
                 meta={t("plan.workoutCount", { count: blockMembers(log.plan, b).length })}
+                {...(blockLocked && { locked: true, to: membershipPagePath("block") })}
               />
             ))}
           </div>

@@ -22,6 +22,9 @@ const memory = (): RunStorage => {
 const store = liveRunStore(memory(), { remove: () => undefined });
 const playTone = vi.fn();
 
+vi.mock("../../data/HangDataContext", () => ({
+  useHangData: () => ({ model: { settings: { units: "kg" } } }),
+}));
 vi.mock("../../../lib/useAppApi", () => ({ useAppApi: () => ({}) }));
 vi.mock("../../../lib/useLiveRun", () => ({ useLiveRunStore: () => store }));
 vi.mock("../../../lib/tones", () => ({ playTone: (s: string) => playTone(s) }));
@@ -31,7 +34,6 @@ vi.mock("../../library/useLibrary", async (actual) => ({
 }));
 vi.mock("@sendtally/features/activities", async (actual) => ({
   ...(await actual<typeof T_activities>()),
-  useWeightUnit: () => "kg",
 }));
 
 const workout: IntervalsRun = {
@@ -40,6 +42,7 @@ const workout: IntervalsRun = {
   date: "2026-10-22",
   workoutId: "w1",
   link: { membershipId: null, week: null, focus: null },
+  session: 0,
   body: {
     rounds: 2,
     steps: [
@@ -95,12 +98,12 @@ const button = (name: string): HTMLButtonElement => {
 const advance = (ms: number): void => act(() => void vi.advanceTimersByTime(ms));
 
 describe("IntervalsPage", () => {
-  it("counts the step down after Get ready, with the round and what comes next", () => {
+  it("counts the step down after Get ready, with the round and the steps to come", () => {
     expect(container.textContent).toContain(t("hang.phaseReady"));
     advance(5_100);
     expect(container.textContent).toContain("Couch stretch");
     expect(container.textContent).toContain(t("activities.roundOf", { round: 1, rounds: 2 }));
-    expect(container.textContent).toContain(t("activities.upNext"));
+    expect(container.textContent).toContain("Swing");
     expect(playTone).toHaveBeenCalledWith("work");
   });
 

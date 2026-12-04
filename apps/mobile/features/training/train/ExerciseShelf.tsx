@@ -5,7 +5,6 @@ import { colors } from "@sendtally/design/tokens";
 import { kindLabel } from "@sendtally/features/activities";
 import { shelfRows } from "@sendtally/features/exercises";
 import { t } from "@sendtally/features/i18n";
-import { LinkRow } from "../../../components/LinkRow";
 import { CategoryRow } from "../components/CategoryRow";
 import { ShelfHeader } from "../components/ShelfHeader";
 import { SHELF_ROWS } from "../library/LibraryShelf";
@@ -16,6 +15,7 @@ export type ExerciseShelfProps = {
   kind: WorkoutKind;
   cards: readonly ShelfCard[];
   onAdd: () => void;
+  addLocked: boolean;
   onSeeAll: () => void;
 };
 
@@ -24,6 +24,7 @@ export function ExerciseShelf({
   kind,
   cards,
   onAdd,
+  addLocked,
   onSeeAll,
 }: ExerciseShelfProps): React.ReactElement {
   const label = kindLabel(kind);
@@ -32,8 +33,11 @@ export function ExerciseShelf({
       <ShelfHeader
         title={label}
         kind={kind}
+        onSeeAll={cards.length > SHELF_ROWS ? onSeeAll : undefined}
+        count={cards.length}
         addLabel={t("workouts.newExerciseIn", { category: label })}
         onAdd={onAdd}
+        addLocked={addLocked}
       />
       {cards.length === 0 ? (
         <View
@@ -62,12 +66,9 @@ export function ExerciseShelf({
             faded={c.meta === null}
             showKind={false}
             picture={c.picture}
-            onPress={c.open}
+            {...c.press}
           />
         ))
-      )}
-      {cards.length > SHELF_ROWS && (
-        <LinkRow label={t("workouts.allExercises", { n: cards.length })} onPress={onSeeAll} />
       )}
     </View>
   );

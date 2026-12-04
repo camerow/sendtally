@@ -1,6 +1,8 @@
 import { router } from "expo-router";
 import React from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoider } from "../../components/KeyboardAvoider";
+import { useKeepFocusedAboveKeys } from "../../components/useKeepFocusedAboveKeys";
 import { TextInput } from "../../components/TextInput";
 import type { JournalEntry, SendtallyApi, SessionRow } from "@sendtally/api-client";
 import { t } from "@sendtally/features/i18n";
@@ -20,6 +22,7 @@ import { primaryButton, primaryButtonLabel } from "../../lib/styles";
 import { SessionPicker } from "./SessionPicker";
 import { SeverityPicker } from "./SeverityPicker";
 import { TripPreview } from "./TripPreview";
+import { goBack } from "../../lib/goBack";
 
 const label = {
   fontFamily: fonts.monoMedium,
@@ -79,7 +82,7 @@ export function EntryComposer({
   const onSaved = React.useCallback(
     (entry: JournalEntry) => {
       if (editing !== undefined || entry.parent_id !== null) {
-        router.back();
+        goBack();
         return;
       }
       router.replace({ pathname: "/journal/[id]", params: { id: entry.id } });
@@ -94,13 +97,12 @@ export function EntryComposer({
   });
   const spanning = spansDates(draft.kind);
   const update = isUpdateDraft(draft);
+  const { scrollProps } = useKeepFocusedAboveKeys();
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoider>
       <ScrollView
+        {...scrollProps}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 8, paddingBottom: 32, gap: 20 }}
       >
@@ -247,6 +249,6 @@ export function EntryComposer({
           <Text style={primaryButtonLabel}>{saving ? t("common.saving") : saveLabel}</Text>
         </Pressable>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }

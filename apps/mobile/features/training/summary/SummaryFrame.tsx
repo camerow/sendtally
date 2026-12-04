@@ -25,7 +25,7 @@ export type SummaryFrameProps = {
   children: React.ReactNode;
 };
 
-/** What every finished workout shares: Back, Edit and the menu, its kicker, title, its tiles and Strava. */
+/** What every finished workout shares: Back, History, Edit and the menu, its kicker, title, its tiles and Strava. */
 export function SummaryFrame({
   kicker,
   kickerColor,
@@ -51,19 +51,26 @@ export function SummaryFrame({
     else if (state?.kind === "connect") strava.connect();
     else post.run();
   };
-  const remove = deleteRow({
-    title: t("summary.deleteWorkout"),
-    confirm: {
+  const remove = deleteRow(
+    {
+      item: t("summary.deleteWorkout"),
       title: t("workouts.deleteTitle", { name: title }),
       ...(post.state?.kind === "posted" && { body: t("summary.deleteHintStrava") }),
     },
-    onDelete,
-  });
+    onDelete
+  );
 
   return (
     <ScreenFrame
       action={
         <DetailActions
+          {...(target.record.workoutId !== null && {
+            onHistory: () =>
+              router.push({
+                pathname: "/workout/history",
+                params: { id: target.record.workoutId, current: id },
+              }),
+          })}
           onEdit={() => router.push({ pathname: "/activity/[id]/edit", params: { id } })}
           menu={post.state === null ? [remove] : [stravaRow(post.state, onStrava), remove]}
         />

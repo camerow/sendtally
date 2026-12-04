@@ -30,11 +30,14 @@ import { Title } from "../components/Title";
 import { useHangData } from "../data/HangDataContext";
 import { useRunWorkout } from "../library/useLibrary";
 import { usePlanActions } from "../plan/usePlanActions";
+import { LockedPage } from "../components/LockedPage";
+import { useLocks } from "../locks";
 import { type } from "../type";
 import { LoadTable } from "./LoadTable";
 import { LoadSection } from "./LoadSection";
 import { usePlanDraft } from "./usePlanDraft";
 import { WeekDaysGrid } from "./WeekDaysGrid";
+import { goBack } from "../../../lib/goBack";
 
 export type LadderScreenProps = {
   id: string;
@@ -60,7 +63,9 @@ export function LadderScreen({ id, back }: LadderScreenProps): React.ReactElemen
   const { plan } = draft;
   const view = ladderView(plan, log, model, id, turn, today, exercises);
   const library = useRunWorkout(view?.workout.id ?? null);
+  const locked = useLocks().block;
   if (view === null) return null;
+  if (locked) return <LockedPage source="block" />;
   const { membership: m, block, workout: w, turns, items, current, ended, done, lines } = view;
   const loads = items.flatMap((it, i) => (it.checklist === undefined ? [{ it, i }] : []));
   const look = KIND_LOOK[w.kind];
@@ -102,7 +107,7 @@ export function LadderScreen({ id, back }: LadderScreenProps): React.ReactElemen
       action: t("plan.removeAction"),
       onConfirm: () => {
         void actions.deleteMembership(m.id);
-        router.back();
+        goBack();
       },
     });
 
