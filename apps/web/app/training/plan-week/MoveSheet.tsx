@@ -55,6 +55,7 @@ export function MoveSheet({ occurrence: o, name, onClose }: MoveSheetProps): Rea
         min={first}
         max={dated === null ? undefined : blockLastDay(dated)}
         today={today}
+        plansOn={plansOn}
         onPick={(d) => {
           if (canMoveTo(o, d, today, plansOn)) setTo(d);
         }}

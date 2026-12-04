@@ -21,7 +21,8 @@ export type DaySheetProps = {
 
 /**
  * One planned day of a block's week: start it, reschedule or skip it, or log it; Log it moves to
- * the rows when the day can be started or was missed. Its name opens the workout.
+ * the rows when the day can be started or was missed. A missed day still starts, the run done
+ * today. Its name opens the workout.
  */
 export function DaySheet({
   occurrence: o,
@@ -47,7 +48,7 @@ export function DaySheet({
         </span>
       }
       onClose={onClose}
-      {...(!missed && start !== null && { action: { label: start.label, onPress: start.onPress } })}
+      {...(start !== null && { action: { label: start.label, onPress: start.onPress } })}
       {...(!missed &&
         start === null &&
         logIt !== null && {

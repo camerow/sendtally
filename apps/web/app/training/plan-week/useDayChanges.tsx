@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router";
 import { t } from "@sendtally/features/i18n";
-import { isOneOff, type Occurrence } from "@sendtally/features/training";
+import { isOneOff, useBulkSelect, type Occurrence } from "@sendtally/features/training";
 import type { MoreMenuItem } from "../../components/MoreMenu";
 import { usePlanActions } from "../data/usePlanActions";
 import { MoveSheet } from "./MoveSheet";
@@ -10,8 +10,9 @@ import { SkipSheet } from "./SkipSheet";
 type Opened = { kind: "move" | "skip"; occurrence: Occurrence; name: string };
 
 /**
- * A planned run's ··· rows, as mobile lists them: Log it first on a missed day, then Reschedule
- * and Skip, and Remove last for a one-off; with the sheet the first two open.
+ * A planned run's ··· rows, as mobile lists them: Log it first on a missed day, then Reschedule,
+ * Reschedule several on the week list, and Skip, and Remove last for a one-off; with the sheet
+ * Reschedule and Skip open.
  */
 export function useDayChanges(): {
   items: (occurrence: Occurrence, name: string, logIt?: string | null) => MoreMenuItem[];
@@ -19,6 +20,7 @@ export function useDayChanges(): {
 } {
   const navigate = useNavigate();
   const actions = usePlanActions();
+  const bulk = useBulkSelect();
   const [opened, setOpened] = React.useState<Opened | null>(null);
   const close = (): void => setOpened(null);
   return {
@@ -27,6 +29,9 @@ export function useDayChanges(): {
         ? []
         : [{ label: t("workouts.logIt"), onSelect: () => void navigate(logIt) }]),
       { label: t("plan.move"), onSelect: () => setOpened({ kind: "move", occurrence, name }) },
+      ...(bulk.available
+        ? [{ label: t("plan.rescheduleSeveral"), onSelect: () => bulk.start([occurrence]) }]
+        : []),
       { label: t("plan.skip"), onSelect: () => setOpened({ kind: "skip", occurrence, name }) },
       ...(isOneOff(occurrence.membership)
         ? [

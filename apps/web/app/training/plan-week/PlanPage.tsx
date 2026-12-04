@@ -9,13 +9,15 @@ import {
   weekday,
   type CalendarDate,
 } from "@sendtally/core/hang";
-import { Logo } from "@sendtally/design";
-import { longDate } from "@sendtally/features/hang";
+import { Button, Logo } from "@sendtally/design";
+import { longDate, shortDate } from "@sendtally/features/hang";
 import { t } from "@sendtally/features/i18n";
 import {
+  applyBulkMove,
   blockGroups,
   blockMembers,
   trainingWeek,
+  useBulkSelect,
   useTrainingLog,
 } from "@sendtally/features/training";
 import { AccountButton } from "../../components/AccountButton";
@@ -29,7 +31,10 @@ import { membershipPagePath, useLocks } from "../locks";
 import { Icon } from "../../components/Icon";
 import { CalendarMonth } from "../plan-calendar/CalendarMonth";
 import { CALENDAR_PATH } from "../plan-calendar/paths";
+import { useToast } from "../../components/Toast";
+import { usePlanActions } from "../data/usePlanActions";
 import { AddWorkoutsSheet } from "./AddWorkoutsSheet";
+import { BulkMoveSheet } from "./BulkMoveSheet";
 import { DaySection } from "./DaySection";
 import { usePlanSetupCards } from "./usePlanSetupCards";
 import { WeekStrip } from "./WeekStrip";
@@ -57,6 +62,9 @@ export function PlanPage(): React.ReactElement {
   const [selected, setSelected] = React.useState<CalendarDate>(start);
   const [adding, setAdding] = React.useState(false);
   const scheduled = useScheduledToast();
+  const bulk = useBulkSelect();
+  const actions = usePlanActions();
+  const toast = useToast();
   useImportResultToast();
   const strip = React.useRef<HTMLDivElement>(null);
   const days = React.useRef(new Map<CalendarDate, HTMLElement>());
@@ -139,13 +147,27 @@ export function PlanPage(): React.ReactElement {
           <span className="sessions-head-mark">
             <Logo variant="mark" size={22} />
           </span>
-          <h1 className="sessions-title">{t("plan.tab")}</h1>
+          <h1 className="sessions-title">
+            {bulk.active ? t("plan.rescheduleWhich") : t("plan.tab")}
+          </h1>
           <div style={{ flex: 1 }} />
-          <PageAction label={t("plan.schedule")} onPress={() => setAdding(true)} />
-          <Link to={CALENDAR_PATH} className="plan-calendar-link" aria-label={t("calendar.open")}>
-            <Icon name="today" size={22} />
-          </Link>
-          <AccountButton />
+          {bulk.active ? (
+            <Button variant="ghostOnLight" size="sm" onClick={bulk.cancel}>
+              {t("common.cancel")}
+            </Button>
+          ) : (
+            <>
+              <PageAction label={t("plan.schedule")} onPress={() => setAdding(true)} />
+              <Link
+                to={CALENDAR_PATH}
+                className="plan-calendar-link"
+                aria-label={t("calendar.open")}
+              >
+                <Icon name="today" size={22} />
+              </Link>
+              <AccountButton />
+            </>
+          )}
         </div>
         <SetupStack cards={setupCards} total={4} />
         <span className="plan-label">{longDate(today)}</span>
@@ -188,6 +210,32 @@ export function PlanPage(): React.ReactElement {
             <DaySection day={d} />
           </div>
         ))}
+        {bulk.active && (
+          <div className="plan-bulk-bar">
+            <Button
+              variant="azure"
+              disabled={bulk.picked.length === 0}
+              onClick={() => bulk.move(bulk.picked)}
+            >
+              {t("plan.rescheduleN", { n: bulk.picked.length })}
+            </Button>
+          </div>
+        )}
+        {bulk.moving !== null && (
+          <BulkMoveSheet
+            picked={bulk.moving}
+            onClose={bulk.closeMove}
+            onMove={(runs, to) => {
+              const undo = applyBulkMove(actions, runs, to);
+              bulk.cancel();
+              toast.show({
+                message: t("plan.rescheduledTo", { count: runs.length, day: shortDate(to) }),
+                action: { label: t("common.undo"), onPress: undo },
+              });
+              show(to);
+            }}
+          />
+        )}
         {adding && (
           <AddWorkoutsSheet
             flow={{ date: selected, blockId: null }}

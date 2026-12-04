@@ -23,7 +23,7 @@ export type DaySheetProps = {
 
 /**
  * One planned day of a block's week: reschedule or skip it, log it or start it; a missed one is
- * logged from its rows, as it can no longer be started. Its name opens the workout.
+ * logged from its rows and still starts, the run done today. Its name opens the workout.
  */
 export function DaySheet({
   occurrence: o,
@@ -63,8 +63,8 @@ export function DaySheet({
             />
           ))}
         </View>
-        {!missed && (
-          <View style={{ gap: 8 }}>
+        <View style={{ gap: 8 }}>
+          {!missed && (
             <LogItButton
               workout={workout}
               date={o.date}
@@ -72,9 +72,9 @@ export function DaySheet({
               planned={planned}
               height={48}
             />
-            <StartButton workout={workout} date={o.date} planned={planned} height={50} />
-          </View>
-        )}
+          )}
+          <StartButton workout={workout} date={o.date} planned={planned} height={50} />
+        </View>
       </View>
     </HangSheet>
   );

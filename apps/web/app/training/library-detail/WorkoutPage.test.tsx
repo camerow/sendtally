@@ -229,6 +229,27 @@ describe("WorkoutPage", () => {
     expect(button("Start")).toBeDefined();
   });
 
+  it("opened from a missed day, still starts it, for that plan", () => {
+    writes.plan = {
+      ...writes.plan,
+      memberships: [
+        {
+          id: "m1",
+          workoutId: "legs",
+          blockId: null,
+          weekdays: [0, 3],
+          start: "2026-11-01",
+          position: 0,
+        },
+      ],
+    };
+    mount("legs", "?date=2026-11-09&membershipId=m1");
+    expect(container.querySelector(".day-line-missed")?.textContent).toContain("Nov 9");
+    expect(button("Reschedule")).toBeDefined();
+    click(button("Start"));
+    expect(at.path).toBe("/app/workout/sets");
+  });
+
   it("left empty on purpose, has no Exercises row", () => {
     mount("empty");
     expect(container.textContent).not.toContain("Exercises");

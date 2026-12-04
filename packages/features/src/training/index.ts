@@ -53,6 +53,17 @@ export {
   type ScheduleMode,
 } from "./schedule";
 export { canMoveTo, moveCopy, moveOf, moveWeek, plannedOn } from "./moves";
+export {
+  applyBulkMove,
+  bulkMove,
+  canReschedule,
+  runKey,
+  bulkDayRows,
+  type BulkMove,
+  type BulkDayRow,
+  type StayReason,
+} from "./bulkMoves";
+export { BulkSelectProvider, useBulkSelect, type BulkSelect } from "./BulkSelectProvider";
 export { usePlan } from "./usePlan";
 export { usePlanActions, type PlanActions } from "./usePlanActions";
 export {
@@ -121,13 +132,13 @@ export {
 } from "./planGridRows";
 export {
   blockDateRange,
-  blockName,
   blockKicker,
   blockTag,
   currentBlockLine,
   doneOfShort,
   effortText,
 } from "./blockText";
+export { blockName } from "./blockName";
 export { occurrenceMeta, occurrenceTag } from "./occurrenceText";
 export { loggedRowText, type LoggedRowText } from "./loggedRowText";
 export { KIND_LOOK, type KindLook, type MarkShape } from "./kindLook";

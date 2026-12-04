@@ -3,7 +3,12 @@ import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
-import { type Occurrence, occurrenceMeta, plannedItems } from "@sendtally/features/training";
+import {
+  type Occurrence,
+  occurrenceMeta,
+  plannedItems,
+  useBulkSelect,
+} from "@sendtally/features/training";
 import type { LibraryWorkout } from "@sendtally/features/workouts";
 import { Lock } from "../../../components/Lock";
 import { liveRunHref, useLiveRun } from "../../live-session/liveRun";
@@ -38,6 +43,7 @@ export function OccurrenceCard({
   const running = run?.workoutId === workout.id ? run : null;
   const locked = lockedDay && running === null;
   const changes = useDayChanges();
+  const bulk = useBulkSelect();
   const join = (): void => openMembershipPage("plan_day");
   return (
     <View
@@ -72,7 +78,8 @@ export function OccurrenceCard({
                   rows={dayRows(
                     (kind) => changes.open(kind, o, workout.name),
                     undefined,
-                    changes.remove(o)
+                    changes.remove(o),
+                    bulk.available ? () => bulk.start([o]) : undefined
                   )}
                 />
               </View>

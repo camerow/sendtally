@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setLocale } from "../i18n";
-import { bodyHeading, checklistLine, checklistTitle, itemTitle } from "./checklist";
+import { bodyHeading, checklistLine, itemTitle } from "./checklist";
+import { checklistTitle } from "./checklistTitle";
 
 afterEach(() => setLocale("en"));
 
