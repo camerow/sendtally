@@ -12,7 +12,7 @@ import {
 import { useAppApi } from "../../lib/useAppApi";
 import { MonthHead } from "../components/MonthHead";
 import { useHangData } from "../data/HangDataContext";
-import { DayMark } from "../plan-week/DayMark";
+import { DayMarks } from "../plan-week/DayMarks";
 
 function CalendarDay({
   day,
@@ -37,18 +37,7 @@ function CalendarDay({
       onClick={onPick}
     >
       <span className={`calendar-day-number${tone}`}>{Number(day.date.slice(8))}</span>
-      <span className="calendar-day-marks">
-        {plans.map((o) =>
-          o.workout === undefined ? null : (
-            <DayMark
-              key={o.membership.id}
-              kind={o.workout.kind}
-              filled={o.status === "done"}
-              missed={o.status === "missed"}
-            />
-          )
-        )}
-      </span>
+      <DayMarks plans={plans} />
     </button>
   );
 }

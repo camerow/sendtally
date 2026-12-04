@@ -2,7 +2,8 @@ import React from "react";
 import { addDays, monthStart, type Block, type CalendarDate } from "@sendtally/core/hang";
 import { dayTitle } from "@sendtally/features/hang";
 import { t } from "@sendtally/features/i18n";
-import { bandText, calendarDay, monthWeeks } from "@sendtally/features/training";
+import { bandText, calendarDay, monthWeeks, type Occurrence } from "@sendtally/features/training";
+import { DayMarks } from "../plan-week/DayMarks";
 import { MonthHead } from "./MonthHead";
 
 export type MonthCalendarProps = {
@@ -16,6 +17,8 @@ export type MonthCalendarProps = {
   blocks?: readonly Block[];
   /** Days tinted as a run, such as the rest of a block's first week. */
   shaded?: (d: CalendarDate) => boolean;
+  /** What each day already holds, marked under its number as the plan calendar marks it. */
+  plansOn?: (d: CalendarDate) => readonly Occurrence[];
   onPick: (d: CalendarDate) => void;
 };
 
@@ -28,6 +31,7 @@ export function MonthCalendar({
   today,
   blocks,
   shaded,
+  plansOn,
   onPick,
 }: MonthCalendarProps): React.ReactElement {
   const [month, setMonth] = React.useState(() => monthStart(selected));
@@ -60,13 +64,14 @@ export function MonthCalendar({
                   <button
                     key={d}
                     type="button"
-                    className={`month-calendar-day${tone}`}
+                    className={`month-calendar-day${tone}${plansOn === undefined ? "" : " has-marks"}`}
                     disabled={off}
                     aria-pressed={on}
                     aria-label={inBlock ? t("hang.inBlock", { date: dayTitle(d) }) : dayTitle(d)}
                     onClick={() => onPick(d)}
                   >
                     <span>{Number(d.slice(8))}</span>
+                    {plansOn !== undefined && <DayMarks plans={plansOn(d)} />}
                   </button>
                 );
               })}

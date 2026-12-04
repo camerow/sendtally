@@ -10,7 +10,8 @@ import {
 } from "@sendtally/core/hang";
 import { dayTitle, monthTitle, weekdayLetters } from "@sendtally/features/hang";
 import { t } from "@sendtally/features/i18n";
-import { bandText, calendarDay, monthWeeks } from "@sendtally/features/training";
+import { bandText, calendarDay, monthWeeks, type Occurrence } from "@sendtally/features/training";
+import { DayMarks } from "../today/DayMarks";
 import { type } from "../type";
 import { BlockBand } from "./BlockBand";
 import { IconButton } from "./IconButton";
@@ -26,6 +27,8 @@ export type MonthCalendarProps = {
   shaded: (d: CalendarDate) => boolean;
   /** Blocks to band across the weeks they cover, as the plan calendar shows them. */
   blocks?: readonly Block[];
+  /** What each day already holds, marked under its number as the plan calendar marks it. */
+  plansOn?: (d: CalendarDate) => readonly Occurrence[];
   onPick: (d: CalendarDate) => void;
 };
 
@@ -38,6 +41,7 @@ export function MonthCalendar({
   today,
   shaded,
   blocks,
+  plansOn,
   onPick,
 }: MonthCalendarProps): React.ReactElement {
   const [month, setMonth] = React.useState(() => monthStart(selected));
@@ -110,11 +114,19 @@ export function MonthCalendar({
                   accessibilityLabel={
                     inBlock ? t("hang.inBlock", { date: dayTitle(d) }) : dayTitle(d)
                   }
-                  style={{ width: `${100 / 7}%`, height: 42, padding: 1 }}
+                  style={{
+                    width: `${100 / 7}%`,
+                    height: plansOn === undefined ? 42 : 58,
+                    padding: 1,
+                    alignItems: "center",
+                    gap: 3,
+                  }}
                 >
                   <View
                     style={{
-                      flex: 1,
+                      ...(plansOn === undefined
+                        ? { flex: 1, alignSelf: "stretch" as const }
+                        : { width: 34, height: 34 }),
                       borderRadius: 21,
                       alignItems: "center",
                       justifyContent: "center",
@@ -140,6 +152,7 @@ export function MonthCalendar({
                       {Number(d.slice(8))}
                     </Text>
                   </View>
+                  {plansOn !== undefined && <DayMarks plans={plansOn(d)} />}
                 </Pressable>
               );
             })}

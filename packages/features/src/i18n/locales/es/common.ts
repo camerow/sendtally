@@ -30,6 +30,7 @@ export const common = {
   "common.membership": "Suscripción",
   "common.member": "Suscriptor",
   "common.cancel": "Cancelar",
+  "common.undo": "Deshacer",
   "common.less": "Menos",
   "common.more": "Más",
   "common.delete": "Eliminar",

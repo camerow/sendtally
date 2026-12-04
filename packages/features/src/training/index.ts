@@ -53,6 +53,17 @@ export {
   type ScheduleMode,
 } from "./schedule";
 export { canMoveTo, moveCopy, moveOf, moveWeek, plannedOn } from "./moves";
+export {
+  applyBulkMove,
+  bulkMove,
+  canReschedule,
+  runKey,
+  bulkDayRows,
+  type BulkMove,
+  type BulkDayRow,
+  type StayReason,
+} from "./bulkMoves";
+export { BulkSelectProvider, useBulkSelect, type BulkSelect } from "./BulkSelectProvider";
 export { usePlan } from "./usePlan";
 export { usePlanActions, type PlanActions } from "./usePlanActions";
 export {
