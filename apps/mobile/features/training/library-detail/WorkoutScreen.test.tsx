@@ -247,6 +247,22 @@ describe("Other workouts", () => {
     });
   });
 
+  it("opened from a missed run, still starts it", async () => {
+    await renderWithHang(
+      <WorkoutScreen id="legs" run={{ date: "2026-09-28", membershipId: "m1" }} />,
+      hangData(),
+      { workouts: [legs], plan: planned }
+    );
+    expect(screen.getByText("Missed Mon, Sep 28")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Start"));
+    expect(router.replace).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pathname: "/workout/sets",
+        params: expect.objectContaining({ workoutId: "legs", membershipId: "m1" }),
+      })
+    );
+  });
+
   it("opened from a missed run, names its day and logs it on that day", async () => {
     await renderWithHang(
       <WorkoutScreen id="legs" run={{ date: "2026-09-28", membershipId: "m1" }} />,

@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { INSIGHTS_FEATURE } from "../src/features";
+import { INSIGHTS_FEATURE, STORE_ENTITLEMENT } from "../src/features";
 import { testApp, type AuthOverrides } from "./harness";
 
 afterEach(() => {
@@ -10,8 +10,15 @@ afterEach(() => {
 
 const IN_TRIAL = "2026-11-20T00:00:00Z";
 const AFTER_TRIAL = "2027-01-01T00:00:00Z";
+const PAID_UNTIL = "2026-12-20T00:00:00Z";
 
-type Account = { userId: string; signedUp: string; features: string; connector: AuthOverrides };
+type Account = {
+  userId: string;
+  signedUp: string;
+  features: string;
+  connector: AuthOverrides;
+  storeUntil?: string | null;
+};
 
 const lapsed = (userId: string): Account => ({
   userId,
@@ -23,6 +30,10 @@ const member = (userId: string): Account => ({
   ...lapsed(userId),
   features: INSIGHTS_FEATURE,
   connector: { webFeature: async () => true },
+});
+const storeMember = (userId: string, storeUntil: string | null): Account => ({
+  ...lapsed(userId),
+  storeUntil,
 });
 const trial = (userId: string): Account => ({
   ...lapsed(userId),
@@ -153,6 +164,13 @@ async function madeInTrial(account: Account): Promise<void> {
   await env.DB.prepare("INSERT INTO users (id, created_at) VALUES (?, ?)")
     .bind(account.userId, account.signedUp)
     .run();
+  if (account.storeUntil !== undefined) {
+    await env.DB.prepare(
+      "INSERT INTO store_entitlements (user_id, entitlement, store, product_id, expires_at, will_renew, updated_at) VALUES (?, ?, 'app_store', 'member_monthly', ?, 0, ?)"
+    )
+      .bind(account.userId, STORE_ENTITLEMENT, account.storeUntil, IN_TRIAL)
+      .run();
+  }
   for (const [method, path, body] of setup) {
     expect((await call(account, method, path, body)).status, path).toBe(200);
   }
@@ -160,8 +178,10 @@ async function madeInTrial(account: Account): Promise<void> {
 }
 
 describe("membership locks", () => {
-  it("refuses a free account past its trial every way of making or changing its own training", async () => {
-    const account = lapsed("user_locks_lapsed");
+  it.each([
+    ["a free account past its trial", lapsed("user_locks_lapsed")],
+    ["a store membership that has since ended", storeMember("user_locks_store_ended", PAID_UNTIL)],
+  ])("refuses %s every way of making or changing its own training", async (_, account) => {
     await madeInTrial(account);
     for (const [method, path, body] of gated) {
       const res = await call(account, method, path, body);
@@ -172,6 +192,8 @@ describe("membership locks", () => {
 
   it.each([
     ["a member", member("user_locks_member")],
+    ["a store member", storeMember("user_locks_store", "2027-02-01T00:00:00Z")],
+    ["a lifetime store member", storeMember("user_locks_lifetime", null)],
     ["an account inside its trial", trial("user_locks_trial")],
   ])("lets %s make and change all of it", async (_, account) => {
     await madeInTrial(account);
@@ -429,6 +451,7 @@ describe("membership locks through the connector", () => {
 
   it.each([
     ["a web member", member("user_locks_connector_member")],
+    ["a store member", storeMember("user_locks_connector_store", "2027-02-01T00:00:00Z")],
     ["an account inside its trial", trial("user_locks_connector_trial")],
   ])("saves for %s", async (_, account) => {
     await madeInTrial(account);

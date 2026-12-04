@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { persistQueries, type QueryFiles } from "./queryPersister";

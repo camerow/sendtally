@@ -3,8 +3,8 @@ import type { DetailMenuRow } from "../components/types";
 
 /**
  * Reschedule and Skip, as a ··· sheet or the day sheet lists them; a missed day leads with Log
- * it, since it can no longer be started. The week list adds Reschedule several, which picks
- * runs to move together. A one-off can also be removed, last.
+ * it, to record it on the day it was planned. The week list adds Reschedule several, which
+ * picks runs to move together. A one-off can also be removed, last.
  */
 export const dayRows = (
   open: (kind: "move" | "skip") => void,

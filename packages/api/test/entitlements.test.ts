@@ -345,6 +345,25 @@ describe("newlyGranted", () => {
   it("ignores entitlements that are not the membership", () => {
     expect(newlyGranted([], [{ ...row, entitlement: "something_else" }])).toEqual([]);
   });
+
+  it("reports a rejoin after a membership lapsed with nothing renewing it", () => {
+    const prior = { ...row, user_id: "user_x", expires_at: PAST, will_renew: 0, updated_at: "" };
+    expect(newlyGranted([prior], [row])).toEqual([row]);
+  });
+
+  it("stays quiet when a renewal lands after the paid period ended", () => {
+    const prior = { ...row, user_id: "user_x", expires_at: PAST, will_renew: 1, updated_at: "" };
+    expect(newlyGranted([prior], [row])).toEqual([]);
+  });
+
+  it("stays quiet when a cancelled membership is renewed again before it ends", () => {
+    const prior = { ...row, user_id: "user_x", will_renew: 0, updated_at: "" };
+    expect(newlyGranted([prior], [row])).toEqual([]);
+  });
+
+  it("ignores an entitlement that had already ended when it was first seen", () => {
+    expect(newlyGranted([], [{ ...row, expires_at: PAST, will_renew: false }])).toEqual([]);
+  });
 });
 
 describe("trial", () => {

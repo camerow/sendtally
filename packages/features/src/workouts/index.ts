@@ -62,7 +62,8 @@ export * from "./holdRow";
 export * from "./startLive";
 export * from "./useTimerPlayers";
 export * from "./hangReview";
-export { bodyHeading, checklistLine, checklistTitle, itemTitle } from "./checklist";
+export { bodyHeading, checklistLine, itemTitle } from "./checklist";
+export { checklistTitle } from "./checklistTitle";
 export { useLineKeys } from "./useLineKeys";
 export {
   memberSetLabel,

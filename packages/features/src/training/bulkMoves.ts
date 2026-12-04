@@ -1,7 +1,7 @@
 import { blockEnd, isDated, weekday, type CalendarDate } from "@sendtally/core/hang";
 import { shortDate, weekdayShort } from "../hang/format";
 import { t } from "../i18n";
-import { blockName } from "./blockText";
+import { blockName } from "./blockName";
 import { moveOf, plannedOn } from "./moves";
 import type { Occurrence } from "./plan";
 import type { PlanActions } from "./usePlanActions";

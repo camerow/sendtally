@@ -12,7 +12,7 @@ import {
 import { formatNumber, t } from "../i18n";
 import { countText } from "../hang/format";
 import { weightText } from "../hang/weights";
-import { checklistTitle } from "../workouts/checklist";
+import { checklistTitle } from "../workouts/checklistTitle";
 import { targetText } from "../workouts/library";
 import { climbingSetText } from "./climbing";
 
