@@ -34,18 +34,30 @@ export function trialEndsAt(createdAt: string): string {
   return new Date(from + TRIAL_DAYS * DAY_MS).toISOString();
 }
 
+function isLive(expiresAt: string | null, now: Date): boolean {
+  return expiresAt === null || Date.parse(expiresAt) > now.getTime();
+}
+
 /**
- * A renewal, a transfer and a plain refresh all re-send the entitlement the
- * user already had, so only the ones missing a moment ago are a conversion.
+ * A renewal, a transfer and a plain refresh all re-send the entitlement the user
+ * already had, so a conversion is a live one the user did not hold a moment ago:
+ * missing, or lapsed with nothing set to renew it. A renewal that lands after
+ * its period ended was still set to renew, so it stays a renewal.
  */
 export function newlyGranted(
   before: repo.StoreEntitlementRow[],
-  after: StoreEntitlement[]
+  after: StoreEntitlement[],
+  now: Date = new Date()
 ): StoreEntitlement[] {
+  const held = (entitlement: string): boolean =>
+    before.some(
+      (prior) =>
+        prior.entitlement === entitlement &&
+        (prior.will_renew === 1 || isLive(prior.expires_at, now))
+    );
   return after.filter(
     (row) =>
-      row.entitlement === STORE_ENTITLEMENT &&
-      !before.some((prior) => prior.entitlement === row.entitlement)
+      row.entitlement === STORE_ENTITLEMENT && isLive(row.expires_at, now) && !held(row.entitlement)
   );
 }
 
@@ -64,10 +76,6 @@ export async function mirrorStoreEntitlements(
       product_id: row.product_id,
     });
   }
-}
-
-function isLive(expiresAt: string | null, now: Date): boolean {
-  return expiresAt === null || Date.parse(expiresAt) > now.getTime();
 }
 
 export async function resolveEntitlements(
