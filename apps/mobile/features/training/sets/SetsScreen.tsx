@@ -394,6 +394,7 @@ function SetsScreenBody({
                         onFold={() => player.fold(i)}
                         menu={menu(i)}
                         onEdit={setEditing}
+                        onWallTime={(set, onS) => climbs.setWallTime(i, set, onS)}
                       />
                     );
                     return (

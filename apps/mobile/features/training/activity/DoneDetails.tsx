@@ -195,6 +195,15 @@ export function DoneDetails({
             const rows = climbs ? (
               <ClimbSetsEdit
                 sets={d.sets}
+                targetS={dose !== undefined && "sets" in dose ? dose.onS : undefined}
+                onWallTime={(set, onS) => {
+                  const was = d.sets[set];
+                  if (was !== undefined)
+                    onChange(
+                      changeSet(done, d.item, set, { ...was, onS }),
+                      offWithoutKey(off, d.item, set)
+                    );
+                }}
                 picking={at?.item === d.item ? at.set : null}
                 picker={picker}
                 selected={climbSelected?.item === d.item ? climbSelected : null}
