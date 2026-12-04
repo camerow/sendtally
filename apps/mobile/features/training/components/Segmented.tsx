@@ -17,13 +17,13 @@ export type SegmentedProps<T extends string> = {
   value: T;
   onChange: (value: T) => void;
   height?: number;
-  /** A fractional index the underline follows, as a SegmentPager drags it; else it slides on change. */
+  /** A fractional index the pill follows, as a SegmentPager drags it; else it slides on change. */
   progress?: SharedValue<number>;
 };
 
-const LINE = 2;
+const PAD = 4;
 
-/** Tabs on a hairline, the chosen one underlined; the underline slides as the choice changes. */
+/** A soft track with the chosen option lifted onto white. */
 export function Segmented<T extends string>({
   options,
   value,
@@ -40,24 +40,40 @@ export function Segmented<T extends string>({
   const [inner, setInner] = React.useState(0);
   const slot = inner / options.length;
   const width = useSharedValue(0);
-  const underline = useAnimatedStyle(() => ({
-    transform: [{ translateX: at.get() * width.get() }],
-  }));
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: at.get() * width.get() }] }));
 
   return (
     <View
       accessibilityRole="tablist"
       onLayout={(e) => {
-        const next = e.nativeEvent.layout.width;
+        const next = e.nativeEvent.layout.width - PAD * 2;
         setInner(next);
         width.set(next / options.length);
       }}
       style={{
         flexDirection: "row",
-        borderBottomWidth: 1,
-        borderBottomColor: colors.lineOnLight,
+        padding: PAD,
+        borderRadius: 12,
+        backgroundColor: colors.surfaceSoft,
       }}
     >
+      {inner > 0 && (
+        <Animated.View
+          style={[
+            {
+              position: "absolute",
+              top: PAD,
+              left: PAD,
+              width: slot,
+              height,
+              borderRadius: 9,
+              backgroundColor: colors.white,
+              boxShadow: "0 1px 3px rgba(64,63,76,0.18)",
+            },
+            pill,
+          ]}
+        />
+      )}
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -69,10 +85,10 @@ export function Segmented<T extends string>({
             style={{
               flex: 1,
               height,
+              borderRadius: 9,
               alignItems: "center",
               justifyContent: "center",
-              borderBottomWidth: on && inner === 0 ? LINE : 0,
-              borderBottomColor: colors.gunmetal,
+              backgroundColor: on && inner === 0 ? colors.white : undefined,
             }}
           >
             <Text
@@ -87,22 +103,6 @@ export function Segmented<T extends string>({
           </Pressable>
         );
       })}
-      {inner > 0 && (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            {
-              position: "absolute",
-              left: 0,
-              bottom: -1,
-              width: slot,
-              height: LINE,
-              backgroundColor: colors.gunmetal,
-            },
-            underline,
-          ]}
-        />
-      )}
     </View>
   );
 }
