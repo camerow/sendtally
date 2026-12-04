@@ -33,6 +33,7 @@ export type IconName =
   | "up"
   | "moveUp"
   | "moveDown"
+  | "drag"
   | "down"
   | "restart"
   | "remove"
@@ -90,6 +91,7 @@ const SHAPES: Record<IconName, React.ReactElement> = {
   up: <path d="M6 15l6-6 6 6" />,
   moveUp: <path d="M12 19V5M6 11l6-6 6 6" />,
   moveDown: <path d="M12 5v14M6 13l6 6 6-6" />,
+  drag: <path d="M5 9h14M5 15h14" />,
   down: <path d="M6 9l6 6 6-6" />,
   restart: <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4" />,
   remove: <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12h8" />,

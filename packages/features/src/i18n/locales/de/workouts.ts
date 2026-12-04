@@ -160,6 +160,7 @@ export const workouts = {
   "workouts.checklistLineHint": "Zeile eingeben, Return fügt die nächste hinzu",
   "workouts.checklistOf": "{done} von {total}",
   "workouts.checklistLine": "Zeile {n}",
+  "workouts.moveLine": "Zeile {n} verschieben",
   "workouts.inThisWorkout": "In diesem Workout",
   "workouts.supersetRound": "Supersatz · Runde {n} von {total}",
   "workouts.supersetRounds_one": "Supersatz · {count} Runde",

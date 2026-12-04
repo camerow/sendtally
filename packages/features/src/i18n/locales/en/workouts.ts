@@ -159,6 +159,7 @@ export const workouts = {
   "workouts.checklistLineHint": "Type a line, return adds the next",
   "workouts.checklistOf": "{done} of {total}",
   "workouts.checklistLine": "Line {n}",
+  "workouts.moveLine": "Move line {n}",
   "workouts.inThisWorkout": "In this workout",
   "workouts.supersetRound": "Superset · Round {n} of {total}",
   "workouts.supersetRounds_one": "Superset · {count} round",

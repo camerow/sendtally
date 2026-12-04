@@ -1685,6 +1685,34 @@
   gap: 8px;
 }
 
+.checklist-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.checklist-line.is-shifting {
+  transition: transform 150ms ease;
+}
+
+.checklist-line.is-held {
+  position: relative;
+  z-index: 1;
+}
+
+.checklist-line.is-held .form-input {
+  box-shadow: 0 6px 16px rgba(64, 63, 76, 0.18);
+}
+
+.checklist-line-drag {
+  touch-action: none;
+  cursor: grab;
+}
+
+.checklist-line.is-held .checklist-line-drag {
+  cursor: grabbing;
+}
+
 .checklist-line-n {
   width: 22px;
   flex: none;

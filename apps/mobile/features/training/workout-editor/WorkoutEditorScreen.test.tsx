@@ -4,6 +4,8 @@ import { randomUUID } from "expo-crypto";
 import { router } from "expo-router";
 import React from "react";
 import { Alert, StyleSheet } from "react-native";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import type { WorkoutRecord } from "@sendtally/api-client";
 import type * as Workouts from "@sendtally/features/workouts";
 import { aHang, anExercise, hangData, readingOrder, renderWithHang } from "../data/renderWithHang";
@@ -213,6 +215,43 @@ describe("Workout editor", () => {
       exercise: "Checklist",
       checklist: { lines: ["Jog 5 min", "Arm circles x20"] },
     });
+  });
+
+  it("drags a checklist line to a new place, or moves it a place from a screen reader", async () => {
+    jest.mocked(randomUUID).mockReturnValueOnce("c1").mockReturnValue("w-new");
+    await renderWithHang(<WorkoutEditorScreen kind="strength" />, hangData(), world);
+    await pick("Back squat");
+    await fireEvent.press(screen.getByText("Add checklist"));
+    for (const [n, text] of ["Jog", "Hang", "Stretch"].entries()) {
+      await fireEvent.changeText(screen.getByLabelText(`Line ${n + 1}`), text);
+      if (n < 2) await fireEvent(screen.getByLabelText(`Line ${n + 1}`), "submitEditing");
+    }
+    const values = (): unknown[] =>
+      [1, 2, 3].map((n) => screen.getByLabelText(`Line ${n}`).props.value);
+
+    await fireEvent(screen.getByLabelText("Move line 3"), "accessibilityAction", {
+      nativeEvent: { actionName: "moveUp" },
+    });
+    expect(values()).toEqual(["Jog", "Stretch", "Hang"]);
+
+    for (const n of [1, 2, 3]) {
+      await fireEvent(screen.getByTestId(`checklist-line-${n}`), "layout", {
+        nativeEvent: { layout: { x: 0, y: (n - 1) * 52, width: 300, height: 44 } },
+      });
+    }
+    await act(async () => {
+      fireGestureHandler(getByGestureTestId("checklist-line-drag-1"), [
+        { state: State.BEGAN, translationY: 0 },
+        { state: State.ACTIVE, translationY: 60 },
+        { state: State.ACTIVE, translationY: 120 },
+        { state: State.END, translationY: 120 },
+      ]);
+    });
+    expect(values()).toEqual(["Stretch", "Hang", "Jog"]);
+
+    await fireEvent.press(screen.getByText("Save"));
+    const [, saved] = mockWorkouts.saveWorkout.mock.calls[0] as [string, Workouts.WorkoutDraft];
+    expect(saved.items[1]?.checklist).toEqual({ lines: ["Stretch", "Hang", "Jog"] });
   });
 
   it("starts on General and saves the focus picked, saying what it means", async () => {

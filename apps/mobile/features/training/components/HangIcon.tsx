@@ -5,6 +5,7 @@ export type HangIconName =
   | "back"
   | "moveUp"
   | "moveDown"
+  | "drag"
   | "forward"
   | "down"
   | "up"
@@ -36,6 +37,7 @@ const PATHS: Record<Exclude<HangIconName, keyof typeof FILLED>, string> = {
   down: "M6 9l6 6 6-6",
   moveUp: "M12 19V5M6 11l6-6 6 6",
   moveDown: "M12 5v14M6 13l6 6 6-6",
+  drag: "M5 9h14M5 15h14",
   up: "M6 15l6-6 6 6",
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",

@@ -221,6 +221,53 @@ describe("WorkoutEditorPage", () => {
     });
   });
 
+  it("drags a checklist line to a new place, or moves it a place with the arrow keys", () => {
+    mount(<WorkoutEditorPage id="legs" />);
+    click(
+      [...container.querySelectorAll("button")].find((b) =>
+        b.textContent?.includes("Add checklist")
+      )
+    );
+    const line = (n: number): HTMLInputElement =>
+      container.querySelector<HTMLInputElement>(`[aria-label="Line ${n}"]`)!;
+    const handle = (n: number): HTMLElement =>
+      container.querySelector<HTMLElement>(`[aria-label="Move line ${n}"]`)!;
+    type(line(1), "Jog");
+    act(() => {
+      line(1).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    type(line(2), "Hang");
+    act(() => {
+      line(2).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    type(line(3), "Stretch");
+
+    act(() => {
+      handle(3).dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    });
+    expect([1, 2, 3].map((n) => line(n).value)).toEqual(["Jog", "Stretch", "Hang"]);
+    expect(document.activeElement).toBe(handle(2));
+
+    const rows = [...container.querySelectorAll<HTMLElement>(".checklist-lines > *")];
+    rows.forEach((row, i) => {
+      Object.defineProperty(row, "offsetTop", { configurable: true, value: i * 54 });
+      Object.defineProperty(row, "offsetHeight", { configurable: true, value: 44 });
+    });
+    const pointer = (type: string, clientY: number): void => {
+      act(() => {
+        handle(1).dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, clientY }));
+      });
+    };
+    handle(1).setPointerCapture = vi.fn();
+    pointer("pointerdown", 10);
+    pointer("pointermove", 130);
+    pointer("pointerup", 130);
+    expect([1, 2, 3].map((n) => line(n).value)).toEqual(["Stretch", "Hang", "Jog"]);
+
+    click(container.querySelector(".editor-bar-save"));
+    expect(saved().items.at(-1)?.checklist).toEqual({ lines: ["Stretch", "Hang", "Jog"] });
+  });
+
   it("makes a superset from the gap below an exercise, sets its rounds, and takes a member out", () => {
     mount(<WorkoutEditorPage id="push" />);
     click(
