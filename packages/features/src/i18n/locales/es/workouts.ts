@@ -160,6 +160,7 @@ export const workouts = {
   "workouts.checklistLineHint": "Escribe una línea, Intro añade la siguiente",
   "workouts.checklistOf": "{done} de {total}",
   "workouts.checklistLine": "Línea {n}",
+  "workouts.moveLine": "Mover la línea {n}",
   "workouts.inThisWorkout": "En este entreno",
   "workouts.supersetRound": "Superserie · Ronda {n} de {total}",
   "workouts.supersetRounds_one": "Superserie · {count} ronda",

@@ -17,6 +17,7 @@ import {
   withChecklistAdded,
   withChecklistLines,
   withLineAfter,
+  withLineMoved,
   withLineTyped,
   withAddedToGroup,
   withGroupSet,
@@ -234,6 +235,13 @@ describe("typing a checklist's lines", () => {
     const full = { ...list, checklist: { lines: Array.from({ length: 30 }, (_, i) => `L${i}`) } };
     expect(withLineAfter(full, 29)).toBe(full);
     expect(withLineTyped(list, 0, "x".repeat(130)).checklist?.lines[0]).toHaveLength(120);
+  });
+  it("moves a line to a new place, the lines between closing up", () => {
+    const three = { ...list, checklist: { lines: ["Jog", "Hang", "Stretch"] } };
+    expect(withLineMoved(three, 0, 2).checklist?.lines).toEqual(["Hang", "Stretch", "Jog"]);
+    expect(withLineMoved(three, 2, 0).checklist?.lines).toEqual(["Stretch", "Jog", "Hang"]);
+    expect(withLineMoved(three, 1, 1)).toBe(three);
+    expect(withLineMoved(three, 1, 3)).toBe(three);
   });
 });
 
