@@ -1,15 +1,22 @@
 # Security updates only: open-pull-requests-limit 0 turns off version-update
-# pull requests, leaving the ones raised from Dependabot alerts.
+# pull requests, leaving the ones raised from Dependabot alerts. Each ecosystem
+# groups its security updates into one pull request, so a batch of alerts
+# arrives as one lockfile change instead of one conflicting PR per package.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 0
     commit-message:
       prefix: chore
       include: scope
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
     ignore:
       # Expo pins these to the SDK; `expo install --fix` owns their versions.
       - dependency-name: expo
@@ -28,11 +35,16 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 0
     commit-message:
       prefix: chore
       include: scope
+    groups:
+      actions-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
 
   - package-ecosystem: gomod
     directory: /tools/cli-go
@@ -42,3 +54,8 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    groups:
+      go-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
