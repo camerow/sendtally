@@ -1,4 +1,13 @@
 export const workouts = {
+  "workouts.fitTitle": "How these fit together",
+  "workouts.fitBlocks":
+    "A training block is a scheduled group of workouts. It's a mesocycle or training plan for you to follow for a period of time.",
+  "workouts.fitWorkouts":
+    "A workout is a group of exercises with built-in tracking, timers and protocols. You can start these individually or schedule them on their own or in a block.",
+  "workouts.fitExercises":
+    "These are the building blocks of a workout. Use the existing library or build your own. These get tracked over time so you can see your progress.",
+  "workouts.fitIntoBlock": "Workouts go into a block",
+  "workouts.fitIntoWorkout": "Exercises go into a workout",
   "workouts.workoutLibrary": "Workout library",
   "workouts.exerciseLibrary": "Exercise library",
   "workouts.saveAsWorkout": "Save as workout",

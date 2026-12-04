@@ -6,21 +6,14 @@ import { HangDataProvider } from "../data/HangDataProvider";
 import { WorkoutLibrary } from "../library/WorkoutLibrary";
 import { BlocksList } from "./BlocksList";
 import { ExerciseShelves } from "./ExerciseShelves";
-
-export type LibraryPart = "blocks" | "workouts" | "exercises";
-
-const title = (part: LibraryPart): string =>
-  part === "blocks"
-    ? t("plan.trainingBlocks")
-    : part === "workouts"
-      ? t("workouts.workoutLibrary")
-      : t("workouts.exerciseLibrary");
+import { libraryTitle } from "./libraryTitle";
+import type { LibraryPart } from "./types";
 
 /** The list behind one Library card, back to Train. */
 export function LibraryPage({ part }: { part: LibraryPart }): React.ReactElement {
   return (
     <ScreenFrame backLabel={t("training.train")}>
-      <Title size={34}>{title(part)}</Title>
+      <Title size={34}>{libraryTitle(part)}</Title>
       {part === "workouts" ? (
         <WorkoutLibrary />
       ) : (

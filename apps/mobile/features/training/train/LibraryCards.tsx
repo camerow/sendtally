@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import React from "react";
-import { View } from "react-native";
+import { Pressable, Text, View } from "react-native";
+import { colors } from "@sendtally/design/tokens";
 import { exerciseShelves } from "@sendtally/features/exercises";
 import { t } from "@sendtally/features/i18n";
 import { useExercises } from "@sendtally/features/statistics";
@@ -14,6 +15,9 @@ import {
 import { useApi } from "../../../lib/api";
 import { useHangData } from "../data/HangDataContext";
 import { useLibrary } from "../library/useLibrary";
+import { press } from "../../../lib/press";
+import { type } from "../type";
+import { FitTogetherSheet } from "./FitTogetherSheet";
 import { LibraryCard } from "./LibraryCard";
 
 /** Train > Library: blocks, workouts and exercises as three cards, each opening its own list. */
@@ -34,6 +38,7 @@ export function LibraryCards(): React.ReactElement {
           0
         )
       : null;
+  const [explaining, setExplaining] = React.useState(false);
   const blockLines = [
     ...(running === undefined ? [] : [blockName(running), blockKicker(running, today)]),
     ...(running === undefined && upcoming[0] !== undefined ? [blockName(upcoming[0])] : []),
@@ -42,24 +47,40 @@ export function LibraryCards(): React.ReactElement {
   return (
     <View style={{ gap: 12 }}>
       <LibraryCard
-        title={t("plan.trainingBlocks")}
+        part="blocks"
         lines={blockLines.length > 0 ? blockLines : [t("plan.empty")]}
         onPress={() => router.push("/train/blocks")}
       />
       <LibraryCard
-        title={t("workouts.workoutLibrary")}
+        part="workouts"
         lines={
           library.status === "ready" ? [t("plan.workoutCount", { count: workouts.length })] : []
         }
         onPress={() => router.push("/train/workouts")}
       />
       <LibraryCard
-        title={t("workouts.exerciseLibrary")}
+        part="exercises"
         lines={
           exerciseCount === null ? [] : [t("activities.exerciseCount", { count: exerciseCount })]
         }
         onPress={() => router.push("/train/exercises")}
       />
+      <Pressable
+        onPress={() => setExplaining(true)}
+        accessibilityRole="button"
+        style={press({
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          minHeight: 44,
+          paddingHorizontal: 4,
+        })}
+      >
+        <Text style={[type.bodyBold, { fontSize: 14, color: colors.azureInk }]}>
+          {t("workouts.fitTitle")}
+        </Text>
+      </Pressable>
+      <FitTogetherSheet visible={explaining} onClose={() => setExplaining(false)} />
     </View>
   );
 }

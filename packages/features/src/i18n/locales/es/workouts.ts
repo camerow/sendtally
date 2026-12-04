@@ -1,4 +1,13 @@
 export const workouts = {
+  "workouts.fitTitle": "Cómo encaja todo",
+  "workouts.fitBlocks":
+    "Un bloque de entrenamiento es un grupo de entrenos programados. Es un mesociclo o plan de entrenamiento para seguir durante un tiempo.",
+  "workouts.fitWorkouts":
+    "Un entreno es un grupo de ejercicios con registro, temporizadores y protocolos integrados. Puedes empezarlos sueltos o programarlos por separado o en un bloque.",
+  "workouts.fitExercises":
+    "Son las piezas de un entreno. Usa la biblioteca existente o crea los tuyos. Se registran a lo largo del tiempo para que veas tu progreso.",
+  "workouts.fitIntoBlock": "Los entrenos van en un bloque",
+  "workouts.fitIntoWorkout": "Los ejercicios van en un entreno",
   "workouts.workoutLibrary": "Biblioteca de entrenamientos",
   "workouts.exerciseLibrary": "Biblioteca de ejercicios",
   "workouts.saveAsWorkout": "Guardar como entreno",
