@@ -7,8 +7,10 @@ import {
   loggedRowText,
   type TrainingDay,
   loggedKey,
+  useBulkSelect,
 } from "@sendtally/features/training";
 import { useDisplayScales } from "@sendtally/features/settings";
+import { Icon } from "../../components/Icon";
 import { DashedPanel } from "../components/DashedPanel";
 import { useHangData } from "../data/HangDataContext";
 import { useLibrary, workoutIn } from "../library/useLibrary";
@@ -36,11 +38,24 @@ export function DaySection({
   const scales = useDisplayScales();
   const workoutOf = workoutIn(useLibrary());
   const locks = useLocks();
+  const bulk = useBulkSelect();
   const empty = day.logged.length === 0 && day.plans.length === 0;
+  const missed = day.plans.filter((o) => {
+    const w = workoutOf(o.membership.workoutId);
+    return o.status === "missed" && w !== undefined && !locks.day(o.membership, w);
+  });
   const head = day.isToday ? (
     <h2 className="plan-day-title">{t("training.today")}</h2>
   ) : (
-    <h2 className="plan-label plan-label--muted plan-day-line">{dayTitle(day.date)}</h2>
+    <div className="plan-day-line plan-day-line--row">
+      <h2 className="plan-label plan-label--muted">{dayTitle(day.date)}</h2>
+      {bulk.available && !bulk.active && missed.length > 0 && (
+        <button type="button" className="plan-missed-move" onClick={() => bulk.start(missed)}>
+          <Icon name="today" size={15} strokeWidth={2} />
+          {t("plan.rescheduleN", { n: missed.length })}
+        </button>
+      )}
+    </div>
   );
   if (heading && empty) return head;
   return (
@@ -68,7 +83,7 @@ export function DaySection({
         const locked = locks.day(o.membership, w);
         if (o.status === "skipped")
           return <SkippedRow key={o.membership.id} occurrence={o} workout={w} locked={locked} />;
-        return day.isToday && o.status === "planned" ? (
+        return day.isToday && o.status === "planned" && !bulk.active ? (
           <OccurrenceCard key={o.membership.id} occurrence={o} workout={w} locked={locked} />
         ) : (
           <OccurrenceRow key={o.membership.id} occurrence={o} workout={w} locked={locked} />

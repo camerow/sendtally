@@ -1044,3 +1044,138 @@ button.grid-cell:hover {
 .plan-card-start:hover {
   background: var(--bs-azure-ink-press);
 }
+
+.plan-day-line--row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.plan-missed-move {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(194, 124, 14, 0.14);
+  color: #7a4e07;
+  font: 600 13px var(--font-sans);
+  cursor: pointer;
+}
+
+.plan-missed-move:hover {
+  background: rgba(194, 124, 14, 0.22);
+}
+
+.plan-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.plan-pick-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  border: 1.5px solid var(--line-on-light-strong);
+  color: var(--bs-white);
+}
+
+.plan-pick-box--on {
+  border: 0;
+  background: var(--bs-azure-ink);
+}
+
+.plan-bulk-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 0 16px;
+  border-top: 1px solid var(--line-on-light);
+  background: var(--bs-white);
+}
+
+.bulk-move-day {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.bulk-move-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bulk-move-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+}
+
+.bulk-move-mark {
+  display: flex;
+  justify-content: center;
+  width: 20px;
+}
+
+.bulk-move-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--bs-gunmetal);
+}
+
+.bulk-move-name--quiet {
+  color: var(--text-on-white-secondary);
+}
+
+.bulk-move-note {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-on-white-secondary);
+}
+
+.bulk-move-stays {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #7a4e07;
+}
+
+.bulk-move-stays svg {
+  flex: none;
+  margin-top: 2px;
+  color: #c27c0e;
+}

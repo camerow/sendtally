@@ -3,11 +3,13 @@ import { Pressable, Text, View } from "react-native";
 import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
 import {
+  canReschedule,
   type Occurrence,
   KIND_LOOK,
   occurrenceMeta,
   occurrenceTag,
   plannedItems,
+  useBulkSelect,
 } from "@sendtally/features/training";
 import type { LibraryWorkout } from "@sendtally/features/workouts";
 import { Lock } from "../../../components/Lock";
@@ -20,6 +22,7 @@ import { logLibraryWorkout } from "../library-detail/startLibraryWorkout";
 import { openMembershipPage } from "../locks";
 import { type } from "../type";
 import { openOccurrence } from "./openOccurrence";
+import { PickTick } from "./PickTick";
 import { DayMark } from "./DayMark";
 import { KindCircle } from "./KindCircle";
 
@@ -43,6 +46,8 @@ export function OccurrenceRow({
   const missed = status === "missed";
   const changes = useDayChanges();
   const [menu, setMenu] = React.useState(false);
+  const bulk = useBulkSelect();
+  const pickable = bulk.active && !locked && canReschedule(occurrence);
   const planned = plannedItems(occurrence);
   const tag = occurrenceTag(t("hang.planned"), occurrence);
   const meta = occurrenceMeta(occurrence);
@@ -66,11 +71,13 @@ export function OccurrenceRow({
       )}
       <Pressable
         onPress={() =>
-          locked
-            ? openMembershipPage("plan_day")
-            : missed
-              ? setMenu(true)
-              : openOccurrence(occurrence)
+          pickable
+            ? bulk.toggle(occurrence)
+            : locked
+              ? openMembershipPage("plan_day")
+              : missed
+                ? setMenu(true)
+                : openOccurrence(occurrence)
         }
         accessibilityRole="button"
         accessibilityLabel={
@@ -100,14 +107,22 @@ export function OccurrenceRow({
         )}
       </Pressable>
       {locked && <Lock />}
-      {!locked && (status === "planned" || missed) && (
+      {pickable && (
+        <PickTick
+          name={workout.name}
+          picked={bulk.isPicked(occurrence)}
+          onPress={() => bulk.toggle(occurrence)}
+        />
+      )}
+      {!locked && !bulk.active && (status === "planned" || missed) && (
         <DetailMenu
           open={menu}
           onOpenChange={setMenu}
           rows={dayRows(
             (kind) => changes.open(kind, occurrence, workout.name),
             missed ? () => logLibraryWorkout(workout, occurrence.date, planned) : undefined,
-            changes.remove(occurrence)
+            changes.remove(occurrence),
+            bulk.available ? () => bulk.start([occurrence]) : undefined
           )}
         />
       )}

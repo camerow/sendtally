@@ -96,6 +96,18 @@ export const plan = {
     "Verschiebt nur diese Woche. Woche {next} bleibt am {days}, und die Last bleibt die von Woche {n}, wohin es auch fällt.",
   "plan.moveCopy": "Verschiebt nur diese Woche. Nächste Woche bleibt am {days}.",
   "plan.moveTo": "Auf {day} verschieben",
+  "plan.rescheduleSeveral": "Mehrere verschieben",
+  "plan.rescheduleWhich": "Was verschieben?",
+  "plan.rescheduleN": "{n} verschieben",
+  "plan.rescheduleNTo": "{n} auf {day} verschieben",
+  "plan.fromDay": "Von {day}",
+  "plan.staysTaken": "{name} ist schon am {day} geplant und bleibt deshalb am {from}.",
+  "plan.staysBlock":
+    "{name} kann nicht über das Ende von {block} hinaus und bleibt deshalb am {from}.",
+  "plan.bulkMoveCopy":
+    "Verschiebt nur diese Tage. Spätere Wochen behalten ihre Tage, und jede Last bleibt die der geplanten Woche.",
+  "plan.rescheduledTo_one": "{count} Workout auf {day} verschoben",
+  "plan.rescheduledTo_other": "{count} Workouts auf {day} verschoben",
   "plan.skipTitle": "Auslassen?",
   "plan.skipBody": "Es zählt nicht als verpasst, und das nächste behält dieselbe Last.",
   "plan.skipWhy": "Warum, wenn du magst",

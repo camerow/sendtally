@@ -13,18 +13,24 @@ import { colors } from "@sendtally/design/tokens";
 import { longDate } from "@sendtally/features/hang";
 import { t } from "@sendtally/features/i18n";
 import {
+  applyBulkMove,
   blockGroups,
   blockMembers,
   trainingWeek,
+  useBulkSelect,
   useTrainingLog,
 } from "@sendtally/features/training";
+import { shortDate } from "@sendtally/features/hang";
 import { Fab } from "../../../components/Fab";
 import { SetupStack } from "../../../components/SetupStack";
 import { Toast } from "../../../components/Toast";
 import { ImportResultToast } from "../../import/ImportResultToast";
 import { useApi } from "../../../lib/api";
 import { openBlock } from "../blocks/openBlock";
+import { Button } from "../components/Button";
 import { Label } from "../components/Label";
+import { BulkMoveSheet } from "../plan-days/BulkMoveSheet";
+import { usePlanActions } from "../plan/usePlanActions";
 import { useHangData } from "../data/HangDataContext";
 import { openMembershipPage, useLocks } from "../locks";
 import { AddWorkoutsSheet, type Scheduled } from "../planning/AddWorkoutsSheet";
@@ -57,6 +63,10 @@ export function TodayScreen(): React.ReactElement {
   const [selected, setSelected] = React.useState<CalendarDate>(today);
   const [adding, setAdding] = React.useState(false);
   const [scheduled, setScheduled] = React.useState<Scheduled | null>(null);
+  const bulk = useBulkSelect();
+  const actions = usePlanActions();
+  const [moving, setMoving] = React.useState(false);
+  const [moved, setMoved] = React.useState<{ message: string; undo: () => void } | null>(null);
   const scroll = React.useRef<ScrollView>(null);
   const tops = React.useRef(new Map<CalendarDate, number>());
   const [strip, setStrip] = React.useState(0);
@@ -221,8 +231,53 @@ export function TodayScreen(): React.ReactElement {
         ))}
       </ScrollView>
       {pressableCopyOverStuckStrip}
-      {scheduled === null && asked.imported === undefined && (
-        <Fab label={t("plan.schedule")} onPress={() => setAdding(true)} />
+      {bulk.active ? (
+        <View
+          style={{
+            paddingHorizontal: 18,
+            paddingTop: 12,
+            paddingBottom: 16,
+            borderTopWidth: 1,
+            borderTopColor: colors.lineOnLight,
+            backgroundColor: colors.white,
+          }}
+        >
+          <Button
+            label={t("plan.rescheduleN", { n: bulk.picked.length })}
+            disabled={bulk.picked.length === 0}
+            onPress={() => setMoving(true)}
+            variant="primary"
+            height={54}
+          />
+        </View>
+      ) : (
+        scheduled === null &&
+        moved === null &&
+        asked.imported === undefined && (
+          <Fab label={t("plan.schedule")} onPress={() => setAdding(true)} />
+        )
+      )}
+      {moving && (
+        <BulkMoveSheet
+          picked={bulk.picked}
+          onClose={() => setMoving(false)}
+          onMove={(runs, to) => {
+            const undo = applyBulkMove(actions, runs, to);
+            bulk.cancel();
+            setMoved({
+              message: t("plan.rescheduledTo", { count: runs.length, day: shortDate(to) }),
+              undo,
+            });
+            show(to);
+          }}
+        />
+      )}
+      {moved !== null && (
+        <Toast
+          message={moved.message}
+          action={{ label: t("common.undo"), onPress: moved.undo }}
+          onHide={() => setMoved(null)}
+        />
       )}
       <AddWorkoutsSheet
         flow={{ date: selected, blockId: null }}
@@ -243,7 +298,7 @@ export function TodayScreen(): React.ReactElement {
           onHide={() => setScheduled(null)}
         />
       )}
-      {scheduled === null && <ImportResultToast />}
+      {scheduled === null && moved === null && <ImportResultToast />}
     </View>
   );
 }
