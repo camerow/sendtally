@@ -96,12 +96,16 @@ describe("Plan day", () => {
     });
   });
 
-  it("shows a past day's workout as missed, and logs it on that day from its sheet", async () => {
+  it("shows a past day's workout as missed, opening it to start and logging it from its ···", async () => {
     await renderWithHang(<PlanDayScreen date="2026-09-28" />, hangData(), world);
     expect(screen.getByText("Monday")).toBeTruthy();
-    expect(screen.getByLabelText("Missed: Gym, legs")).toBeTruthy();
     expect(screen.queryByText("Start")).toBeNull();
-    await fireEvent.press(screen.getByText("Gym, legs"));
+    await fireEvent.press(screen.getByLabelText("Missed: Gym, legs"));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/workout/[id]",
+      params: { id: "legs", date: "2026-09-28", membershipId: "m1" },
+    });
+    await fireEvent.press(screen.getByLabelText("More"));
     await fireEvent.press(screen.getByText("Log it"));
     expect(router.push).toHaveBeenCalledWith(
       expect.objectContaining({ params: expect.objectContaining({ date: "2026-09-28" }) })
