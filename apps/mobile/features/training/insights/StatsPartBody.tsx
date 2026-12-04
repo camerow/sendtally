@@ -48,9 +48,9 @@ export function StatsPartBody({
         {state.message}
       </Text>
     );
-  if (state.data.sessions === 0) return <DashedPanel body={t("statistics.empty")} />;
   if (part === "workload")
     return <WorkloadCard workload={state.data.workload} weeks={weeks} onWeeks={setWeeks} />;
+  if (state.data.sessions === 0) return <DashedPanel body={t("statistics.empty")} />;
   if (part === "load") return <LoadCard key={range} load={state.data.load} />;
   if (part === "exercises") return <ExerciseGroups groups={state.data.exercises} />;
   if (part === "sessions")
