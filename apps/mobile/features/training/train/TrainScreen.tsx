@@ -9,7 +9,7 @@ import { Sheet } from "../../../components/Sheet";
 import { MenuRow } from "../../live-session/MenuRow";
 import { TabPages } from "../../../components/TabPages";
 import { StatsScreen } from "../../stats/StatsScreen";
-import { Title } from "../components/Title";
+import { Label } from "../components/Label";
 import { TodayScreen } from "../today/TodayScreen";
 import { HangDataProvider } from "../data/HangDataProvider";
 import { openExerciseEditor } from "../exercises/openExerciseEditor";
@@ -41,10 +41,15 @@ function Shelf({
 }): React.ReactElement {
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ minHeight: 44, justifyContent: "center" }}>
-        <Title size={30} color={colors.gunmetal}>
-          {title}
-        </Title>
+      <View
+        style={{
+          minHeight: 36,
+          justifyContent: "center",
+          borderBottomWidth: 1,
+          borderBottomColor: colors.lineOnLight,
+        }}
+      >
+        <Label color={colors.textSecondary}>{title}</Label>
       </View>
       {children}
     </View>
@@ -127,9 +132,11 @@ export function TrainScreen({
         onChange={setPage}
         renderPage={(p) =>
           p === "week" ? (
-            <HangDataProvider>
-              <TodayScreen />
-            </HangDataProvider>
+            <View style={{ flex: 1, paddingTop: 12 }}>
+              <HangDataProvider>
+                <TodayScreen />
+              </HangDataProvider>
+            </View>
           ) : p === "library" ? (
             <Library />
           ) : (

@@ -194,7 +194,9 @@ export function SessionsLog({
                 }}
               >
                 <Text style={{ ...emptyBody, color: colors.textSecondary }}>
-                  {t("sessions.nothingMatches")}
+                  {scope === "projects" && !logFilterActive(filter)
+                    ? `${t("projects.emptyBefore")} ${t("projects.emptyLink")} ${t("projects.emptyAfter")}`
+                    : t("sessions.nothingMatches")}
                 </Text>
               </View>
             ) : null
@@ -228,7 +230,7 @@ export function SessionsLog({
           onClose={() => setFiltersOpen(false)}
         />
       )}
-      {!fresh && scope !== "projects" && <LogFab />}
+      {!fresh && <LogFab />}
     </>
   );
   if (!framed) return <View style={{ flex: 1 }}>{body}</View>;
