@@ -348,7 +348,7 @@ describe("Today", () => {
       workouts: [bouldering],
     });
     await fireEvent.press(screen.getByLabelText(/^Monday.*0 done, 1 planned$/));
-    await fireEvent.press(screen.getByLabelText("Missed: Bouldering"));
+    await fireEvent.press(screen.getAllByLabelText("More").at(0)!);
     await fireEvent.press(screen.getByText("Log it"));
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: "/session/new",
