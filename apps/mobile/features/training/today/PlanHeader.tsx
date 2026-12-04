@@ -10,8 +10,8 @@ import { press } from "../../../lib/press";
 import { IconButton } from "../components/IconButton";
 import { type } from "../type";
 
-/** Plan with its calendar and account, or while runs are picked to reschedule, Cancel. */
-export function PlanHeader(): React.ReactElement {
+/** The tab's title with the calendar and account, or while runs are picked to reschedule, Cancel. */
+export function PlanHeader({ title }: { title: string }): React.ReactElement {
   const bulk = useBulkSelect();
   return bulk.active ? (
     <ScreenHeader
@@ -31,7 +31,7 @@ export function PlanHeader(): React.ReactElement {
     />
   ) : (
     <ScreenHeader
-      title={t("plan.tab")}
+      title={title}
       right={
         <>
           <IconButton

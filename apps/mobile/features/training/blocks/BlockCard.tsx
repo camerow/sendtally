@@ -30,7 +30,8 @@ export function BlockCard({ block, members, workout, press }: BlockCardProps): R
   const exercises = useExerciseList(useApi());
   const rows = planGridRows(members, workout, model, {
     exercises,
-    open: (m) => (press.locked === true ? press.onPress() : openMembership(m, t("training.train"))),
+    open: (m) =>
+      press.locked === true ? press.onPress() : openMembership(m, t("statistics.training")),
   });
   return (
     <PlanCard

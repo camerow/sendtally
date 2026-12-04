@@ -1,20 +1,8 @@
+import { Redirect, useLocalSearchParams } from "expo-router";
 import React from "react";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { colors } from "@sendtally/design/tokens";
-import { BulkSelectProvider } from "@sendtally/features/training";
-import { HangDataProvider } from "../../features/training/data/HangDataProvider";
-import { PlanHeader } from "../../features/training/today/PlanHeader";
-import { TodayScreen } from "../../features/training/today/TodayScreen";
 
+/** The old Plan tab: the Week segment of Train, keeping a link's day. */
 export default function Plan(): React.ReactElement {
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={["top"]}>
-      <BulkSelectProvider>
-        <PlanHeader />
-        <HangDataProvider>
-          <TodayScreen />
-        </HangDataProvider>
-      </BulkSelectProvider>
-    </SafeAreaView>
-  );
+  const params = useLocalSearchParams<{ date?: string; at?: string; imported?: string }>();
+  return <Redirect href={{ pathname: "/(tabs)/train", params: { ...params, view: "week" } }} />;
 }

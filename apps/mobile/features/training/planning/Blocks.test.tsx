@@ -95,7 +95,7 @@ const discard = async (): Promise<void> => {
 describe("blocks", () => {
   it("makes a new block as an untitled four-week template and opens it at once to name", async () => {
     const NewBlock = (): React.ReactElement => {
-      const make = useNewBlock("Train");
+      const make = useNewBlock("Training");
       return <Text onPress={make}>New block</Text>;
     };
     await renderWithHang(<NewBlock />);
@@ -110,7 +110,7 @@ describe("blocks", () => {
     });
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/plan/block/[id]",
-      params: { id: "b-new", fresh: "1", back: "Train" },
+      params: { id: "b-new", fresh: "1", back: "Training" },
     });
   });
 
@@ -337,7 +337,7 @@ describe("block card", () => {
     await fireEvent.press(screen.getAllByLabelText("Back squat")[0]!);
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/plan/membership/[id]",
-      params: { id: "m1", back: "Train" },
+      params: { id: "m1", back: "Training" },
     });
   });
 });
@@ -552,7 +552,7 @@ describe("plan again", () => {
     await fireEvent.press(screen.getByLabelText("Open Summer base"));
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/plan/block/[id]",
-      params: { id: "b0", back: "Train" },
+      params: { id: "b0", back: "Training" },
     });
   });
 

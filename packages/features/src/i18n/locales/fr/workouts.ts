@@ -1,4 +1,15 @@
 export const workouts = {
+  "workouts.fitTitle": "Comment tout s'assemble",
+  "workouts.fitBlocks":
+    "Un bloc d'entraînement est un groupe de séances planifiées. C'est un mésocycle ou un plan d'entraînement à suivre pendant une période.",
+  "workouts.fitWorkouts":
+    "Une séance est un groupe d'exercices avec suivi, minuteurs et protocoles intégrés. Tu peux les lancer une par une ou les planifier seules ou dans un bloc.",
+  "workouts.fitExercises":
+    "Ce sont les briques d'une séance. Utilise la bibliothèque existante ou crée les tiens. Ils sont suivis dans le temps pour que tu voies ta progression.",
+  "workouts.fitIntoBlock": "Les séances vont dans un bloc",
+  "workouts.fitIntoWorkout": "Les exercices vont dans une séance",
+  "workouts.workoutLibrary": "Bibliothèque de séances",
+  "workouts.exerciseLibrary": "Bibliothèque d'exercices",
   "workouts.saveAsWorkout": "Enregistrer comme séance",
   "workouts.logIt": "Noter",
   "workouts.about": "À propos de cette séance",

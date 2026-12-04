@@ -16,12 +16,13 @@ import {
   logFilterFromParams,
   type LogContext,
   type LogFilter,
+  type LogItem,
   type LogOption,
 } from "@sendtally/features/journal";
 import { useClimbs } from "@sendtally/features/climbs";
 import { useGradeScalePrefs } from "@sendtally/features/settings";
 import { sessionTagOptions } from "@sendtally/features/sessions";
-import { statsYears } from "@sendtally/features/trends";
+import { statsYears, type TrendRange } from "@sendtally/features/trends";
 import { t } from "@sendtally/features/i18n";
 import { queries, useQueryPair } from "@sendtally/features/query";
 import { colors, fonts } from "@sendtally/design/tokens";
@@ -38,7 +39,32 @@ import { maybeAskForReview } from "../../lib/review";
 import { useGyms } from "@sendtally/features/gyms";
 import { useTrainingLog } from "@sendtally/features/training";
 
-export function SessionsLog({ link = null }: { link?: string | null }): React.ReactElement {
+export type LogScope = "all" | "climbing" | "projects" | "training";
+
+const asksForTraining = (f: LogFilter): boolean =>
+  f.show.includes("training") ||
+  f.workout !== null ||
+  f.block !== null ||
+  f.exercise !== null ||
+  f.categories.length > 0 ||
+  f.foci.length > 0;
+
+const onClimbSide = (item: LogItem): boolean => item.type === "session" || item.type === "entry";
+
+export function SessionsLog({
+  link = null,
+  scope = "all",
+  framed = true,
+  when = "all",
+}: {
+  link?: string | null;
+  /** Climbing leaves training rows to Training, which lists only them; Projects shows only project climbs. */
+  scope?: LogScope;
+  /** Off inside a tab's segment, which draws its own header. */
+  framed?: boolean;
+  /** The range the log opens narrowed to. */
+  when?: TrendRange;
+}): React.ReactElement {
   const api = useApi();
   const log = useQueryPair(queries.sessions(api), queries.entries(api));
   const [sessionLog, entries] = log.state.status === "ready" ? log.state.data : [null, null];
@@ -75,7 +101,7 @@ export function SessionsLog({ link = null }: { link?: string | null }): React.Re
     }),
     [climbData, sessionLog, training.plan.memberships, gyms.gyms, scales]
   );
-  const [filter, setFilter] = React.useState<LogFilter>(NO_LOG_FILTER);
+  const [filter, setFilter] = React.useState<LogFilter>({ ...NO_LOG_FILTER, when });
   const [searching, setSearching] = React.useState(false);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [linked, setLinked] = React.useState<string | null>(null);
@@ -86,10 +112,22 @@ export function SessionsLog({ link = null }: { link?: string | null }): React.Re
   React.useEffect(() => {
     if (link !== null) router.setParams({ workout: undefined, status: undefined });
   }, [link]);
-  const view = React.useMemo(
-    () => (items === null ? null : filterLog(items, filter, ctx)),
-    [items, filter, ctx]
+  const trained = React.useMemo(
+    () => (scope === "training" ? (items?.filter((item) => !onClimbSide(item)) ?? null) : items),
+    [items, scope]
   );
+  const view = React.useMemo(() => {
+    if (trained === null) return null;
+    const shown =
+      scope === "all" || scope === "training" || asksForTraining(filter)
+        ? trained
+        : trained.filter(onClimbSide);
+    return filterLog(
+      shown,
+      scope === "projects" ? { ...filter, outcome: "projects" } : filter,
+      ctx
+    );
+  }, [trained, filter, ctx, scope]);
   const choices = React.useMemo(
     (): FilterChoices => ({
       years: statsYears({
@@ -97,13 +135,13 @@ export function SessionsLog({ link = null }: { link?: string | null }): React.Re
         hangSessions: hangSessions ?? [],
         activities: activities ?? [],
       }),
-      tags: sessionTagOptions(items ?? []),
-      places: logPlaceOptions(items ?? [], ctx),
-      exercises: logExerciseOptions(items ?? [], ctx),
+      tags: sessionTagOptions(trained ?? []),
+      places: logPlaceOptions(trained ?? [], ctx),
+      exercises: logExerciseOptions(trained ?? [], ctx),
       blocks: training.plan.blocks.map((b) => ({ key: b.id, name: b.name })),
-      workouts: logWorkoutOptions(items ?? [], ctx, (id) => training.workout(id)?.name ?? null),
+      workouts: logWorkoutOptions(trained ?? [], ctx, (id) => training.workout(id)?.name ?? null),
     }),
-    [sessions, hangSessions, activities, items, ctx, training]
+    [sessions, hangSessions, activities, trained, ctx, training]
   );
   const pills = React.useMemo(() => {
     const named = (options: readonly LogOption[], key: string): string =>
@@ -116,7 +154,7 @@ export function SessionsLog({ link = null }: { link?: string | null }): React.Re
       workout: (key) => named(choices.workouts, key),
     });
   }, [filter, choices]);
-  const fresh = items !== null && items.length === 0;
+  const fresh = scope !== "training" && items !== null && items.length === 0;
   const nothing =
     view !== null &&
     (view.kind === "dated" ? view.items.length === 0 : view.log.groups.length === 0);
@@ -126,9 +164,8 @@ export function SessionsLog({ link = null }: { link?: string | null }): React.Re
     if (sessionCount !== undefined) void maybeAskForReview(sessionCount);
   }, [sessionCount]);
 
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={["top"]}>
-      <ScreenHeader title={t("journal.log")} right={<AccountButton />} />
+  const body = (
+    <>
       {error !== null && (
         <Text
           style={{
@@ -167,7 +204,9 @@ export function SessionsLog({ link = null }: { link?: string | null }): React.Re
                 }}
               >
                 <Text style={{ ...emptyBody, color: colors.textSecondary }}>
-                  {t("sessions.nothingMatches")}
+                  {scope === "projects" && !logFilterActive(filter)
+                    ? `${t("projects.emptyBefore")} ${t("projects.emptyLink")} ${t("projects.emptyAfter")}`
+                    : t("sessions.nothingMatches")}
                 </Text>
               </View>
             ) : null
@@ -187,10 +226,11 @@ export function SessionsLog({ link = null }: { link?: string | null }): React.Re
           onRefresh={() => Promise.all([log.reload(), climbs.reload()]).then(() => undefined)}
         />
       )}
-      {items !== null && (
+      {trained !== null && (
         <FilterSheet
           visible={filtersOpen}
-          items={items}
+          items={trained}
+          only={scope === "training" ? "training" : undefined}
           ctx={ctx}
           choices={choices}
           filter={filter}
@@ -201,7 +241,14 @@ export function SessionsLog({ link = null }: { link?: string | null }): React.Re
           onClose={() => setFiltersOpen(false)}
         />
       )}
-      {!fresh && <LogFab />}
+      {!fresh && scope !== "training" && <LogFab />}
+    </>
+  );
+  if (!framed) return <View style={{ flex: 1 }}>{body}</View>;
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={["top"]}>
+      <ScreenHeader title={t("journal.log")} right={<AccountButton />} />
+      {body}
     </SafeAreaView>
   );
 }

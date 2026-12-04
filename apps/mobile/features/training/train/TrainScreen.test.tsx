@@ -35,7 +35,7 @@ describe("Train", () => {
   it("keeps Create past the trial, each of its rows locked and opening Membership", async () => {
     await render(
       <QueryClientProvider client={new QueryClient()}>
-        <TrainScreen />
+        <TrainScreen requested="library" />
       </QueryClientProvider>
     );
     await fireEvent.press(screen.getByText("Create"));

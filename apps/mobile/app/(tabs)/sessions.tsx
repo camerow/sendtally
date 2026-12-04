@@ -1,12 +1,16 @@
-import { useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams } from "expo-router";
 import React from "react";
-import { SessionsLog } from "../../features/sessions/SessionsLog";
 
+/** The old Log tab: the Climb tab, a projects link landing on Projects. */
 export default function Log(): React.ReactElement {
   const { workout, status } = useLocalSearchParams<{ workout?: string; status?: string }>();
-  const link = new URLSearchParams({
-    ...(workout === undefined ? {} : { workout }),
-    ...(status === undefined ? {} : { status }),
-  }).toString();
-  return <SessionsLog link={link === "" ? null : link} />;
+  const params =
+    status === "projects"
+      ? { view: "projects" }
+      : {
+          view: "log",
+          ...(workout === undefined ? {} : { workout }),
+          ...(status === undefined ? {} : { status }),
+        };
+  return <Redirect href={{ pathname: "/(tabs)/climb", params }} />;
 }

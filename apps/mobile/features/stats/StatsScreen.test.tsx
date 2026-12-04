@@ -2,8 +2,6 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import { Text as MockText } from "react-native";
-import type * as LogSession from "@sendtally/features/log-session";
-import { statsSegmentStorage } from "../../lib/statsSegmentStorage";
 import { StatsScreen } from "./StatsScreen";
 
 const mockToday = `${new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10)}T00:00:00.000Z`;
@@ -43,22 +41,6 @@ jest.mock("@sendtally/features/query", () => ({
     },
   }),
 }));
-jest.mock("../../lib/statsSegmentStorage", () => {
-  let value: string | null = null;
-  return {
-    statsSegmentStorage: jest
-      .requireActual<typeof LogSession>("@sendtally/features/log-session")
-      .draftStorage({
-        read: () => value,
-        write: (next) => {
-          value = next;
-        },
-        remove: () => {
-          value = null;
-        },
-      }),
-  };
-});
 jest.mock("../../../../packages/features/src/gyms/useGyms", () => ({
   useGyms: () => ({ state: { status: "ready", data: [] } }),
 }));
@@ -89,18 +71,17 @@ jest.mock("../../../../packages/features/src/climbs/useClimbs", () => ({
 jest.mock("../training/data/HangDataProvider", () => ({
   HangDataProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
-jest.mock("../training/insights/TrainingInsights", () => ({
-  TrainingInsights: ({ range }: { range: string }) => <MockText>Training over {range}</MockText>,
+jest.mock("../training/insights/StatsCards", () => ({
+  StatsCards: ({ range }: { range: string }) => <MockText>Training over {range}</MockText>,
 }));
 
 describe("Stats", () => {
   beforeEach(() => {
-    statsSegmentStorage.remove();
     mockClimbs = mockDefaultClimbs;
   });
 
   it("opens on Climbing: the pyramid, then the average send in the climber's scale, then the days", async () => {
-    await render(<StatsScreen />);
+    await render(<StatsScreen side="climbing" />);
     expect(screen.getByText("Sends by grade")).toBeTruthy();
     expect(screen.getByLabelText("6C avg send")).toBeTruthy();
     expect(screen.getByLabelText("3 sends")).toBeTruthy();
@@ -112,30 +93,14 @@ describe("Stats", () => {
     mockClimbs = [
       ...Array.from({ length: 999 }, (_, i) => mockClimb(5, i < 998 ? "send" : "attempt")),
     ];
-    await render(<StatsScreen />);
+    await render(<StatsScreen side="climbing" />);
     const count = screen.getByText("998/999");
     expect(count.props.numberOfLines).toBe(1);
     expect(count.props.style).not.toHaveProperty("width");
   });
 
-  it("keeps the range across segments and remembers the segment on the device", async () => {
-    await render(<StatsScreen />);
-    await fireEvent.press(screen.getByLabelText("3M"));
-    await fireEvent.press(screen.getByText("Training"));
-    expect(screen.getByText("Training over 3m")).toBeTruthy();
-    expect(screen.queryByText("Sends by grade")).toBeNull();
-    expect(statsSegmentStorage.read()).toBe("training");
-  });
-
-  it("opens on the segment last shown", async () => {
-    statsSegmentStorage.write("training");
-    await render(<StatsScreen />);
-    expect(screen.getByText("Training over all")).toBeTruthy();
-  });
-
   it("offers All, then a chip per year with sessions newest first, then the trailing ranges", async () => {
-    statsSegmentStorage.write("training");
-    await render(<StatsScreen />);
+    await render(<StatsScreen side="training" />);
     const chips = screen.getAllByRole("button").map((b) => b.props.accessibilityLabel as string);
     expect(chips.slice(chips.indexOf("All"), chips.indexOf("7D") + 1)).toEqual([
       "All",
@@ -152,10 +117,9 @@ describe("Stats", () => {
     expect(screen.getByText("Training over y2025")).toBeTruthy();
   });
 
-  it("opens on All with every range open, and no lock on any", async () => {
-    statsSegmentStorage.write("training");
-    await render(<StatsScreen />);
-    expect(screen.getByText("Training over all")).toBeTruthy();
+  it("opens training on the last 7 days with every range open, and no lock on any", async () => {
+    await render(<StatsScreen side="training" />);
+    expect(screen.getByText("Training over 7d")).toBeTruthy();
     expect(screen.queryByLabelText(/members only/)).toBeNull();
     await fireEvent.press(screen.getByLabelText("1Y"));
     expect(screen.getByText("Training over 1y")).toBeTruthy();

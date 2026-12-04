@@ -1,55 +1,29 @@
 import React from "react";
-import { ScrollView, View } from "react-native";
-import { useSharedValue } from "react-native-reanimated";
-import { t } from "@sendtally/features/i18n";
-import { queries, useQuery } from "@sendtally/features/query";
-import { statsYears, type TrendRange } from "@sendtally/features/trends";
-import { useApi } from "../../lib/api";
+import { ScrollView } from "react-native";
+import type { TrendRange } from "@sendtally/features/trends";
 import { RangeChips } from "../../components/RangeChips";
 import { ClimbingInsights } from "../climbs/ClimbingInsights";
-import { Segmented } from "../training/components/Segmented";
-import { SegmentPager } from "../../components/SegmentPager";
 import { HangDataProvider } from "../training/data/HangDataProvider";
-import { TrainingInsights } from "../training/insights/TrainingInsights";
-import { useStatsSegment } from "./statsSegment";
+import { StatsCards } from "../training/insights/StatsCards";
+import type { StatsSegment } from "./statsSegment";
+import { useStatsYears } from "./useStatsYears";
 
-/** Climbing and Training over one range: the segment stays on the device, the range on the tab. */
-export function StatsScreen(): React.ReactElement {
-  const [segment, setSegment] = useStatsSegment();
-  const [range, setRange] = React.useState<TrendRange>("all");
-  const { state } = useQuery(queries.sessionsWithClimbs(useApi()));
-  const years = React.useMemo(
-    () => (state.status === "ready" ? statsYears(state.data) : []),
-    [state]
-  );
-  const segments = [
-    { value: "climbing" as const, label: t("statistics.climbing") },
-    { value: "training" as const, label: t("statistics.training") },
-  ];
-  const progress = useSharedValue(segment === "climbing" ? 0 : 1);
+/** One half's numbers over a range, as the Stats segment of the Climb or Train tab. */
+export function StatsScreen({ side }: { side: StatsSegment }): React.ReactElement {
+  const [range, setRange] = React.useState<TrendRange>(side === "training" ? "7d" : "all");
+  const years = useStatsYears();
   return (
-    <View style={{ flex: 1 }}>
-      <View style={{ gap: 14, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 14 }}>
-        <Segmented value={segment} onChange={setSegment} options={segments} progress={progress} />
-        <RangeChips shown={range} onPick={setRange} years={years} />
-      </View>
-      <SegmentPager
-        options={segments}
-        value={segment}
-        onChange={setSegment}
-        progress={progress}
-        renderPage={(page) => (
-          <ScrollView contentContainerStyle={{ gap: 14, paddingHorizontal: 18, paddingBottom: 32 }}>
-            {page === "climbing" ? (
-              <ClimbingInsights range={range} />
-            ) : (
-              <HangDataProvider>
-                <TrainingInsights range={range} />
-              </HangDataProvider>
-            )}
-          </ScrollView>
-        )}
-      />
-    </View>
+    <ScrollView
+      contentContainerStyle={{ gap: 14, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 32 }}
+    >
+      <RangeChips shown={range} onPick={setRange} years={years} />
+      {side === "climbing" ? (
+        <ClimbingInsights range={range} />
+      ) : (
+        <HangDataProvider>
+          <StatsCards range={range} />
+        </HangDataProvider>
+      )}
+    </ScrollView>
   );
 }

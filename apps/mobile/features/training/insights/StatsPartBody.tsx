@@ -23,9 +23,16 @@ import { LoadCard } from "./LoadCard";
 import { TrainedMix } from "./TrainedMix";
 import { WorkoutsDone } from "./WorkoutsDone";
 import { WorkloadCard } from "./WorkloadCard";
+import type { StatsPart } from "./types";
 
-/** How hard and how often, what was trained, the block running, and every exercise's trend. */
-export function TrainingInsights({ range }: { range: TrendRange }): React.ReactElement {
+/** One part of training stats in full, as the page behind its card. */
+export function StatsPartBody({
+  part,
+  range,
+}: {
+  part: StatsPart;
+  range: TrendRange;
+}): React.ReactElement {
   const api = useApi();
   const { model } = useHangData();
   const [weeks, setWeeks] = useWorkloadWeeks(workloadWeeksStorage);
@@ -41,16 +48,23 @@ export function TrainingInsights({ range }: { range: TrendRange }): React.ReactE
         {state.message}
       </Text>
     );
+  if (part === "workload")
+    return <WorkloadCard workload={state.data.workload} weeks={weeks} onWeeks={setWeeks} />;
   if (state.data.sessions === 0) return <DashedPanel body={t("statistics.empty")} />;
+  if (part === "load") return <LoadCard key={range} load={state.data.load} />;
+  if (part === "exercises") return <ExerciseGroups groups={state.data.exercises} />;
+  if (part === "sessions")
+    return (
+      <>
+        <Text style={[type.mono, { fontSize: 12.5, color: colors.textSecondary }]}>
+          {state.data.line}
+        </Text>
+        <InsightsChart points={state.data.points} />
+      </>
+    );
   const picked = mixRows(state.data, by).find((r) => r.key === pick) ?? null;
   return (
     <>
-      <Text style={[type.mono, { fontSize: 12.5, color: colors.textSecondary }]}>
-        {state.data.line}
-      </Text>
-      <InsightsChart points={state.data.points} />
-      <WorkloadCard workload={state.data.workload} weeks={weeks} onWeeks={setWeeks} />
-      <LoadCard key={range} load={state.data.load} />
       <TrainedMix
         trained={state.data.trained}
         byFocus={state.data.byFocus}
@@ -69,7 +83,6 @@ export function TrainingInsights({ range }: { range: TrendRange }): React.ReactE
         picked={picked?.name ?? null}
         onClear={() => setPick(null)}
       />
-      <ExerciseGroups groups={state.data.exercises} />
     </>
   );
 }

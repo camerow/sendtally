@@ -15,6 +15,24 @@ import { useApi } from "../../lib/api";
 
 const SELECTED_RULE_HEIGHT = 3;
 
+const SHOWN = ["train", "climb"];
+
+type TabState = React.ComponentProps<typeof BottomTabBar>["state"];
+
+/** Only the tabs in the bar, so VoiceOver counts two, not the old routes that redirect. */
+function shownTabs(state: TabState): TabState {
+  const routes = state.routes.filter((r) => SHOWN.includes(r.name));
+  const focused = state.routes[state.index]?.name;
+  return {
+    ...state,
+    routes,
+    index: Math.max(
+      0,
+      routes.findIndex((r) => r.name === focused)
+    ),
+  };
+}
+
 function tabIcon(name: IconName): (props: { focused: boolean }) => React.ReactElement {
   return function TabIcon({ focused }) {
     return (
@@ -62,7 +80,7 @@ function SignedInTabs(): React.ReactElement | null {
           <JustLoggedToast />
           <LiveBar />
           <RestStrip />
-          <BottomTabBar {...props} />
+          <BottomTabBar {...props} state={shownTabs(props.state)} />
         </View>
       )}
       screenOptions={{
@@ -86,21 +104,16 @@ function SignedInTabs(): React.ReactElement | null {
       }}
     >
       <Tabs.Screen
-        name="today"
-        options={{ tabBarLabel: t("plan.tab"), tabBarIcon: tabIcon("today") }}
-      />
-      <Tabs.Screen
-        name="sessions"
-        options={{ tabBarLabel: t("journal.log"), tabBarIcon: tabIcon("sessions") }}
-      />
-      <Tabs.Screen
         name="train"
-        options={{ tabBarLabel: t("training.train"), tabBarIcon: tabIcon("train") }}
+        options={{ tabBarLabel: t("statistics.training"), tabBarIcon: tabIcon("train") }}
       />
       <Tabs.Screen
-        name="stats"
-        options={{ tabBarLabel: t("statistics.tab"), tabBarIcon: tabIcon("insights") }}
+        name="climb"
+        options={{ tabBarLabel: t("statistics.climbing"), tabBarIcon: tabIcon("climb") }}
       />
+      <Tabs.Screen name="today" options={{ href: null }} />
+      <Tabs.Screen name="sessions" options={{ href: null }} />
+      <Tabs.Screen name="stats" options={{ href: null }} />
     </Tabs>
   );
 }

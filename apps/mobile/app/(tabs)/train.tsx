@@ -3,16 +3,18 @@ import React from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
-import { AccountButton } from "../../components/AccountButton";
-import { ScreenHeader } from "../../components/ScreenHeader";
+import { BulkSelectProvider } from "@sendtally/features/training";
+import { PlanHeader } from "../../features/training/today/PlanHeader";
 import { TrainScreen } from "../../features/training/train/TrainScreen";
 
 export default function Train(): React.ReactElement {
   const { view } = useLocalSearchParams<{ view?: string }>();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={["top"]}>
-      <ScreenHeader title={t("training.train")} right={<AccountButton />} />
-      <TrainScreen requested={view ?? null} />
+      <BulkSelectProvider>
+        <PlanHeader title={t("statistics.training")} />
+        <TrainScreen requested={view ?? null} />
+      </BulkSelectProvider>
     </SafeAreaView>
   );
 }

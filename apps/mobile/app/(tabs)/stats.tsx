@@ -1,20 +1,18 @@
-import { useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams } from "expo-router";
 import React from "react";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { colors } from "@sendtally/design/tokens";
-import { t } from "@sendtally/features/i18n";
-import { AccountButton } from "../../components/AccountButton";
-import { ScreenHeader } from "../../components/ScreenHeader";
-import { StatsScreen } from "../../features/stats/StatsScreen";
-import { useStatsSegmentParam } from "../../features/stats/statsSegment";
+import { useStatsSegment } from "../../features/stats/statsSegment";
 
+/** The old Stats tab: the Stats segment of Climb or Train, by the half asked for. */
 export default function Stats(): React.ReactElement {
   const { segment } = useLocalSearchParams<{ segment?: string }>();
-  useStatsSegmentParam(segment);
+  const [stored] = useStatsSegment();
+  const side = segment === "climbing" || segment === "training" ? segment : stored;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={["top"]}>
-      <ScreenHeader title={t("statistics.tab")} right={<AccountButton />} />
-      <StatsScreen />
-    </SafeAreaView>
+    <Redirect
+      href={{
+        pathname: side === "training" ? "/(tabs)/train" : "/(tabs)/climb",
+        params: { view: "stats" },
+      }}
+    />
   );
 }

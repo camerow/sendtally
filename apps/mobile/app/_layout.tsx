@@ -77,6 +77,11 @@ const SIGNED_IN_SCREENS = [
   "grip/[id]",
   "grip/compare",
   "plan/calendar",
+  "train/blocks",
+  "train/workouts",
+  "train/exercises",
+  "train/stats",
+  "train/history",
   "plan/day",
 ];
 
