@@ -95,14 +95,16 @@ describe("Today", () => {
     });
   });
 
-  it("shows a past planned day as missed, to log, reschedule or skip but not start", async () => {
+  it("shows a past planned day as missed, opening the workout to start it there", async () => {
     await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10") });
     await fireEvent.press(screen.getByLabelText(/^Monday.*0 done, 1 planned$/));
-    expect(screen.getByLabelText("Missed: Max hangs")).toBeTruthy();
-    // Only today's card starts; Monday's row is the first Max hangs in the week.
+    // Only today's card starts in the week; Monday's missed row opens its workout for that run.
     expect(screen.getAllByText("Start")).toHaveLength(1);
-    await fireEvent.press(screen.getAllByText("Max hangs")[0]!);
-    expect(screen.getByText("Reschedule")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Missed: Max hangs"));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/workout/[id]",
+      params: { id: "max10", date: "2026-09-28", membershipId: "m1" },
+    });
   });
 
   it("shows a planned workout once it is done in its place, as its logged session", async () => {
