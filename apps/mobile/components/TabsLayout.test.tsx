@@ -18,13 +18,14 @@ jest.mock("expo-router/tabs", () => ({ BottomTabBar: () => null }));
 jest.mock("../features/live-session/LiveBar", () => ({ LiveBar: () => null }));
 
 describe("Tabs", () => {
-  it("are Plan, Log, Train and Stats, in that order", async () => {
+  it("are Climb and Train, in that order, with the old routes kept but out of the bar", async () => {
     await render(<TabsLayout />);
     expect(screen.getAllByText(/: /).map((n) => n.props.children)).toEqual([
-      "today: Plan",
-      "sessions: Log",
+      "climb: Climb",
       "train: Train",
-      "stats: Stats",
+      "today: undefined",
+      "sessions: undefined",
+      "stats: undefined",
     ]);
   });
 
