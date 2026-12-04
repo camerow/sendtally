@@ -8,10 +8,11 @@ import { LogSessionForm } from "./LogSessionForm";
 
 const mockLogSession = jest.fn((_input: LogSessionInput, _fingerprint?: string) => "manual-1");
 const mockReplace = jest.fn();
+let mockParams: Record<string, string> = {};
 
 jest.mock("expo-router", () => ({
   router: { replace: (path: string) => mockReplace(path), back: jest.fn(), push: jest.fn() },
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => mockParams,
 }));
 jest.mock("../../lib/api", () => {
   const api = new Proxy(
@@ -74,6 +75,7 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false 
 afterEach(() => queryClient.clear());
 
 beforeEach(() => {
+  mockParams = {};
   mockLogSession.mockClear();
   mockReplace.mockClear();
 });
@@ -103,6 +105,20 @@ describe("saving a new session", () => {
     expect(mockLogSession.mock.calls[0]![0]).not.toHaveProperty("endTime");
     expect(mockLogSession.mock.calls[0]![0]).toHaveProperty("minutes", null);
     expect(mockReplace).toHaveBeenCalledWith("/session/manual-1");
+  });
+});
+
+describe("logging a planned climbing day", () => {
+  it("saves under the workout's name, on the planned day, against its plan", async () => {
+    mockParams = { membershipId: "m1", week: "2", name: "Skill Climbing", date: "2026-12-01" };
+    await renderForm();
+    await fireEvent.press(saveButton());
+    expect(mockLogSession.mock.calls[0]![0]).toMatchObject({
+      name: "Skill Climbing",
+      date: "2026-12-01",
+      membershipId: "m1",
+      week: 2,
+    });
   });
 });
 

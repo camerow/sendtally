@@ -9,6 +9,7 @@ import { Label } from "../components/Label";
 import { ClimbHeadings } from "./ClimbHeadings";
 import { ClimbRow } from "./ClimbRow";
 import { GradePicker } from "./GradePicker";
+import { SetWallTime } from "./SetWallTime";
 
 /** A climb of a logged set, by where it sits. */
 export type ClimbAt = { set: number; index: number };
@@ -23,9 +24,13 @@ export type ClimbSetsEditProps = {
   onPressSet: (set: number) => void;
   onChange: (at: ClimbAt, climb: SetClimb) => void;
   onRemove: (at: ClimbAt) => void;
+  /** A timed set's planned time on the wall, read after its own. */
+  targetS?: number | undefined;
+  /** A timed set's time on the wall, typed to correct it. */
+  onWallTime: (set: number, onS: number) => void;
 };
 
-/** A logged climbing exercise's sets as the run draws them: a row per climb, the grades under one set. */
+/** A logged climbing exercise's sets as the run draws them: a timed set's time in its line, a row per climb, the grades under one set. */
 export function ClimbSetsEdit({
   sets,
   picking,
@@ -35,22 +40,36 @@ export function ClimbSetsEdit({
   onPressSet,
   onChange,
   onRemove,
+  targetS,
+  onWallTime,
 }: ClimbSetsEditProps): React.ReactElement {
   const headed = sets.findIndex((s) => (s.climbs?.length ?? 0) > 0);
   return (
     <>
       {sets.map((set, s) => (
         <View key={s}>
-          <Pressable
-            onPress={() => onPressSet(s)}
-            accessibilityRole="button"
-            accessibilityLabel={t("workouts.climbInSet", { set: s + 1 })}
-            style={{ minHeight: 40, paddingTop: 6, justifyContent: "center" }}
+          <View
+            style={{ minHeight: 40, paddingTop: 6, flexDirection: "row", alignItems: "center" }}
           >
-            <Label small color={colors.textSecondary}>
-              {t("tally.setLabel", { set: s + 1 })}
-            </Label>
-          </Pressable>
+            <Pressable
+              onPress={() => onPressSet(s)}
+              accessibilityRole="button"
+              accessibilityLabel={t("workouts.climbInSet", { set: s + 1 })}
+              style={{ flex: 1, minHeight: 34, justifyContent: "center" }}
+            >
+              <Label small color={colors.textSecondary}>
+                {t("tally.setLabel", { set: s + 1 })}
+              </Label>
+            </Pressable>
+            {set.onS !== undefined && (
+              <SetWallTime
+                set={s + 1}
+                value={set.onS}
+                targetS={targetS}
+                onChange={(onS) => onWallTime(s, onS)}
+              />
+            )}
+          </View>
           {s === headed && <ClimbHeadings />}
           {(set.climbs ?? []).map((climb, index) => (
             <ClimbRow

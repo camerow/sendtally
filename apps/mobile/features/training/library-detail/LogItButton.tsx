@@ -18,7 +18,10 @@ export type LogItButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Log it, without the timer: the review with every set ticked. None for a workout with nothing in it. */
+/**
+ * Log it, without the timer: the review with every set ticked, or for a climbing workout with
+ * nothing in it the session form for its climbs. None for any other workout with nothing in it.
+ */
 export function LogItButton({
   workout,
   date,
@@ -29,7 +32,7 @@ export function LogItButton({
   style,
 }: LogItButtonProps): React.ReactElement | null {
   const run = usePlannedItems(workout, planned);
-  if (run.items.length === 0) return null;
+  if (run.items.length === 0 && workout.kind !== "climbing") return null;
   return (
     <Button
       label={label}

@@ -19,6 +19,7 @@ import {
   withSetEnded,
   withSetPressed,
   withWallStarted,
+  withWallTime,
   withWallToggled,
   type ExerciseTallyStart,
 } from "./exerciseTally";
@@ -180,6 +181,16 @@ describe("exercise tally", () => {
     draft = climb(withWallStarted(draft, at(1500)), "V2");
     draft = withExerciseDone(draft, at(1520));
     expect(exerciseSets(draft, 1, 600, at(1600)).map((s) => s.onS)).toEqual([1200, 20]);
+  });
+
+  it("logs an ended set's typed time in place of its clock's, planned or run", () => {
+    let draft = climb(withWallStarted(startExercise(null, arc, NOW), NOW), "V1");
+    draft = withSetEnded(draft, at(1200)).draft;
+    draft = climb(draft, "V2");
+    draft = withWallTime(withWallTime(draft, 1, 1, 900), 1, 1, 1500);
+    draft = withWallTime(withExerciseDone(draft, at(1300)), 1, 2, 700);
+    expect(exerciseSets(draft, 1, 1200, at(1400)).map((s) => s.onS)).toEqual([1500, 700]);
+    expect(draft.wallTimes?.filter((w) => w.set === 1)).toHaveLength(1);
   });
 
   it("logs a set still on the wall when the run finishes with its time so far", () => {

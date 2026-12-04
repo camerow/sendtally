@@ -326,6 +326,40 @@ describe("Today", () => {
     });
   });
 
+  it("logs a planned climbing day with no items in the session form, for its climbs, on its day", async () => {
+    await renderWithHang(<TodayScreen />, hangData(), {
+      plan: plan("bouldering", [1]),
+      workouts: [bouldering],
+    });
+    await fireEvent.press(screen.getByText("Log it"));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: "/session/new",
+      params: expect.objectContaining({
+        membershipId: "m1",
+        name: "Bouldering",
+        date: "2026-09-29",
+      }),
+    });
+  });
+
+  it("logs a missed climbing day with no items from its ··· in the session form, on the day missed", async () => {
+    await renderWithHang(<TodayScreen />, hangData(), {
+      plan: plan("bouldering", [0]),
+      workouts: [bouldering],
+    });
+    await fireEvent.press(screen.getByLabelText(/^Monday.*0 done, 1 planned$/));
+    await fireEvent.press(screen.getByLabelText("Missed: Bouldering"));
+    await fireEvent.press(screen.getByText("Log it"));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: "/session/new",
+      params: expect.objectContaining({
+        membershipId: "m1",
+        name: "Bouldering",
+        date: "2026-09-28",
+      }),
+    });
+  });
+
   it("plays a built-in climbing workout's sets", async () => {
     await renderWithHang(<TodayScreen />, hangData(), { plan: plan("climb-limit") });
     await fireEvent.press(screen.getByText("Start"));

@@ -1,3 +1,4 @@
+import { isCalendarDate } from "@sendtally/core/hang";
 import {
   FONT_GRADES,
   FRENCH_GRADES,
@@ -130,6 +131,19 @@ export function emptySessionDraft(now: Date, prefs: GradePrefs): LogSessionDraft
     notes: "",
     rpe: null,
     climbs: [newClimb("climb-1", prefs.boulder)],
+  };
+}
+
+/** A planned climbing day logged in the form: named after its workout and on the day it was planned. */
+export function withSessionPrefill(
+  draft: LogSessionDraft,
+  { name, date }: { name?: string | undefined; date?: string | undefined }
+): LogSessionDraft {
+  const named = name?.trim() ?? "";
+  return {
+    ...draft,
+    ...(named !== "" && { name: named }),
+    ...(date !== undefined && isCalendarDate(date) && { date }),
   };
 }
 

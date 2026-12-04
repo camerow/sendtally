@@ -16,6 +16,7 @@ import {
   withSetClimbAdded,
   withSetEnded,
   withWallStarted,
+  withWallTime,
   withWallToggled,
 } from "./exerciseTally";
 import { tallyDraft, type TallyChoice, type TallyGo } from "./tally";
@@ -93,6 +94,8 @@ export type Tally = {
   remove: (key: string) => void;
   /** Starts or pauses the set's time on the wall. */
   toggleWall: () => void;
+  /** An ended set of an item, its time on the wall typed to correct it. */
+  setWallTime: (item: number, set: number, onS: number) => void;
 };
 
 /**
@@ -268,6 +271,9 @@ export function useTally({
     },
     toggleWall: () => {
       if (draft !== null) live.replace(withWallToggled(draft, new Date()));
+    },
+    setWallTime: (item, set, onS) => {
+      if (draft !== null) live.replace(withWallTime(draft, item, set, onS));
     },
   };
 }

@@ -341,6 +341,20 @@ describe("Climbing inside the workout", () => {
     expect(done[0]?.sets[0]).toMatchObject({ onS: 60 });
   });
 
+  it("types an ended time set's time in its line, and logs the time typed", async () => {
+    const arc = runOf("ARC", { sets: 2, onS: 60, setRestS: 30 });
+    await renderWithHang(<SetsScreen run={arc} />, hangData(), {
+      exercises: [anExercise("e2", "ARC", "climbing", { measure: "seconds" })],
+    });
+    await add("V1");
+    await fireEvent.press(screen.getByLabelText("Start"));
+    await advance(61_000);
+    await fireEvent.press(screen.getByLabelText("Set 1 · Time"));
+    for (const key of ["1", "3", "0", "Done"]) await fireEvent.press(screen.getByLabelText(key));
+    const done = (await finished()) as { sets: { onS?: number }[] }[];
+    expect(done[0]?.sets[0]).toMatchObject({ onS: 90 });
+  });
+
   it("keeps a set with no target open until the next set's line, and adds to an ended set from its line", async () => {
     const open = runOf("Limit bouldering", { sets: 2 });
     await renderWithHang(<SetsScreen run={open} />, hangData());

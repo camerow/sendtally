@@ -9,6 +9,7 @@ import {
   draftSummary,
   durationMinutes,
   emptySessionDraft,
+  withSessionPrefill,
   gradeOptions,
   newClimb,
   nextClimbKey,
@@ -354,6 +355,21 @@ describe("emptySessionDraft", () => {
     expect(d.endTime).toBe("");
     expect(d.climbs).toHaveLength(1);
     expect(d.rpe).toBeNull();
+  });
+});
+
+describe("withSessionPrefill", () => {
+  const empty = emptySessionDraft(new Date(2026, 11, 4, 9, 0), DEFAULT_GRADE_PREFS);
+
+  it("names the session after its workout and dates it on the planned day", () => {
+    const d = withSessionPrefill(empty, { name: " Skill Climbing ", date: "2026-12-01" });
+    expect(d.name).toBe("Skill Climbing");
+    expect(d.date).toBe("2026-12-01");
+  });
+
+  it("keeps today and no name when the params carry neither, or a date that is not one", () => {
+    expect(withSessionPrefill(empty, {})).toEqual(empty);
+    expect(withSessionPrefill(empty, { name: " ", date: "2026-02-30" })).toEqual(empty);
   });
 });
 
