@@ -31,8 +31,9 @@ export type OccurrenceRowProps = {
 };
 
 /**
- * A planned workout on a day that is not today's to start: still to come, or missed, crossed
- * on its kind's mark, which the card and its ··· open the sheet to log, reschedule or skip.
+ * A planned workout on a day that is not today's: still to come, or missed, crossed on its kind's
+ * mark. The card opens the workout, where a missed one still starts; its ··· logs, reschedules
+ * or skips it.
  */
 export function OccurrenceRow({
   occurrence,
@@ -65,13 +66,7 @@ export function OccurrenceRow({
         <DayMark kind={workout.kind} filled={false} />
       )}
       <Pressable
-        onPress={() =>
-          locked
-            ? openMembershipPage("plan_day")
-            : missed
-              ? setMenu(true)
-              : openOccurrence(occurrence)
-        }
+        onPress={() => (locked ? openMembershipPage("plan_day") : openOccurrence(occurrence))}
         accessibilityRole="button"
         accessibilityLabel={
           locked

@@ -94,21 +94,22 @@ function Detail({ workout, grip, adding, run }: DetailProps): React.ReactElement
       style={{ flex: 1 }}
     />
   );
-  const start = missed ? null : run !== undefined ? (
-    <StartButton workout={workout} date={run.date} planned={planned} ownPage height={54} />
-  ) : hang === undefined ? (
-    <StartButton workout={workout} date={today} ownPage height={54} />
-  ) : (
-    <Button
-      label={t("hang.start")}
-      onPress={() =>
-        startWorkout(workout.name, workout.id, gripId, session, undefined, router.replace)
-      }
-      variant="primary"
-      height={54}
-      icon="play"
-    />
-  );
+  const start =
+    run !== undefined ? (
+      <StartButton workout={workout} date={run.date} planned={planned} ownPage height={54} />
+    ) : hang === undefined ? (
+      <StartButton workout={workout} date={today} ownPage height={54} />
+    ) : (
+      <Button
+        label={t("hang.start")}
+        onPress={() =>
+          startWorkout(workout.name, workout.id, gripId, session, undefined, router.replace)
+        }
+        variant="primary"
+        height={54}
+        icon="play"
+      />
+    );
   const secondary =
     run === undefined ? (
       <ScheduleFooter workoutId={workout.id}>{logIt}</ScheduleFooter>

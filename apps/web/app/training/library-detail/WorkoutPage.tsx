@@ -119,7 +119,7 @@ function Detail({ workout, session, run }: DetailProps): React.ReactElement {
               </button>
             )}
           </div>
-          {!missed && start !== null && <StartButton start={start} />}
+          {start !== null && <StartButton start={start} />}
         </div>
       }
     >
