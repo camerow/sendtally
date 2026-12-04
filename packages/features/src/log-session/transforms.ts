@@ -20,8 +20,13 @@ import { t } from "../i18n";
 import { displayGrade, type GradeScales } from "../sessions/grades";
 import { isUnscored } from "../sessions/meta";
 import { sameTagName } from "../sessions/tags";
-import { minutesOf as wholeMinutes } from "../activities/draft";
-import { durationLabel, hasEnd, hasStart, sessionMinutes } from "../sessions/years";
+import {
+  durationLabel,
+  hasEnd,
+  hasStart,
+  minutesOf as wholeMinutes,
+  sessionMinutes,
+} from "../sessions/duration";
 import {
   GRADE_SCALE_OPTIONS,
   sendStylesFor,
