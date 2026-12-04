@@ -139,6 +139,17 @@ function wallTimesAt(draft: LogSessionDraft, now: Date): WallTime[] | undefined 
   return [...(draft.wallTimes ?? []), { item: ex.item, set: ex.set, onS: ex.onS - left }];
 }
 
+/** An ended set's time on the wall, typed to correct it, in place of what its clock kept. */
+export function withWallTime(
+  draft: LogSessionDraft,
+  item: number,
+  set: number,
+  onS: number
+): LogSessionDraft {
+  const others = (draft.wallTimes ?? []).filter((w) => w.item !== item || w.set !== set);
+  return { ...draft, wallTimes: [...others, { item, set, onS }] };
+}
+
 /**
  * A set's line pressed: an ended set takes the grades picked, the set being climbed takes them
  * back, and a set still to come ends every set before it, the rest starting after the last.

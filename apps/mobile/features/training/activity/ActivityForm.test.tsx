@@ -495,6 +495,35 @@ describe("Log activity", () => {
     expect(screen.getAllByLabelText("V3")).toHaveLength(1);
   });
 
+  it("corrects a timed climbing set's time in its line, as the run does, and saves it", async () => {
+    const climb = { grade: "V3", scale: "v", tries: 1, sent: true, style: "flash" };
+    const done = [
+      { item: 0, exercise: "Density bouldering", sets: [{ onS: 2700, climbs: [climb] }] },
+    ];
+    const initial = newActivityDraft(
+      { kind: "climbing", workoutId: "w6", done: JSON.stringify(done), off: "[]" },
+      "2026-11-22"
+    );
+    await render(
+      <ActivityForm
+        id="a1"
+        initial={initial}
+        logged={null}
+        planned={[{ exercise: "Density bouldering", dose: { sets: 1, onS: 2700 } }]}
+      />
+    );
+    expect(screen.getByText("of 45:00")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Set 1 · Time"));
+    for (const key of ["4", "0", "0", "0", "Done"])
+      await fireEvent.press(screen.getByLabelText(key));
+    await fireEvent.press(screen.getByText("Save"));
+    expect(mockActions.saveActivity).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        done: [expect.objectContaining({ sets: [{ onS: 2400, climbs: [climb] }] })],
+      })
+    );
+  });
+
   it("edits a logged climbing exercise as the run drew it: attempts, Sent, a grade picked, Add set", async () => {
     const climb = { grade: "V3", scale: "v", tries: 1, sent: true, style: "flash" };
     const done = [{ item: 0, exercise: "Crimp crawls", sets: [{ climbs: [climb] }] }];

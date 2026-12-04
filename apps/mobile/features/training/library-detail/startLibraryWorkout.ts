@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import type { CalendarDate } from "@sendtally/core/hang";
 import type { TallyMeasure } from "@sendtally/features/exercises";
+import { planLinkParams } from "@sendtally/features/training";
 import {
   activityKindOf,
   timerParams,
@@ -46,7 +47,9 @@ export function startLibraryWorkout(
 }
 
 /**
- * Logs a workout without running it: its review, with every set ticked at the planned dose.
+ * Logs a workout without running it: its review, with every set ticked at the planned dose. A
+ * climbing workout with nothing in it, which runs as the live session, logs its climbs in the
+ * session form, on its planned day and linked to its plan.
  * A hangboard workout logs on `gripId` when given, its first item's grip otherwise.
  */
 export function logLibraryWorkout(
@@ -56,6 +59,13 @@ export function logLibraryWorkout(
   gripId?: string
 ): void {
   const kind = activityKindOf(w.kind);
+  if (kind === "climbing" && items.length === 0) {
+    router.push({
+      pathname: "/session/new",
+      params: { ...planLinkParams(link), name: w.name, date },
+    });
+    return;
+  }
   if (kind === null) {
     const grip = gripId ?? items[0]?.exercise ?? "";
     router.push({ pathname: "/workout/done", params: timerParams(w.id, grip, session, link) });

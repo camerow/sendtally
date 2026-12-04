@@ -4,7 +4,6 @@ import type { SessionItem, WeightUnit } from "@sendtally/core/hang";
 import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
 import { setClimbOf, wallLeft, type ClimbDraft, type Tally } from "@sendtally/features/log-session";
-import { elapsedClock } from "@sendtally/features/sessions";
 import { useDisplayScales } from "@sendtally/features/settings";
 import {
   exerciseName,
@@ -23,6 +22,7 @@ import { climbGradeText } from "./ClimbGrade";
 import { ClimbHeadings } from "./ClimbHeadings";
 import { ClimbRow } from "./ClimbRow";
 import { GradePicker } from "./GradePicker";
+import { SetWallTime } from "./SetWallTime";
 import { WallClock } from "./WallClock";
 import { useSessionTarget } from "../sets/sessionTarget";
 
@@ -48,6 +48,8 @@ export type ClimbCardProps = {
   onFold: () => void;
   menu: readonly DetailMenuRow[];
   onEdit: (key: string) => void;
+  /** An ended timed set's time on the wall, typed to correct it. */
+  onWallTime: (set: number, onS: number) => void;
 };
 
 /** A climbing exercise: a row per climb in every set, the grades under the set they go to. */
@@ -68,6 +70,7 @@ export function ClimbCard({
   onFold,
   menu,
   onEdit,
+  onWallTime,
 }: ClimbCardProps): React.ReactElement {
   const sessionRpe = useSessionTarget();
   const restS = item.dose.setRestS ?? 0;
@@ -114,38 +117,40 @@ export function ClimbCard({
           restUnder(row.set - 1) ||
           (i < rows.length - 1 && restS > 0 && <RestPreview seconds={restS} />);
         return [
-          <Pressable
+          <View
             key={`label${row.set}`}
-            onPress={() => onPressSet(row.set)}
-            accessibilityRole="button"
-            accessibilityLabel={t("workouts.climbInSet", { set: row.set })}
-            style={{
-              minHeight: 40,
-              paddingTop: 6,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
+            style={{ minHeight: 40, paddingTop: 6, flexDirection: "row", alignItems: "center" }}
           >
-            <Label small color={colors.textSecondary}>
-              {t("tally.setLabel", { set: row.set })}
-            </Label>
-            {row.state === "done" && (
-              <Text
-                style={[
-                  row.onS === null ? type.body : type.mono,
-                  {
-                    fontSize: 13,
-                    color: row.onS === null ? colors.textMuted : colors.textSecondary,
-                  },
-                ]}
-              >
-                {row.onS === null
-                  ? t("common.done")
-                  : `${elapsedClock(row.onS)} · ${t("common.done")}`}
-              </Text>
+            <Pressable
+              onPress={() => onPressSet(row.set)}
+              accessibilityRole="button"
+              accessibilityLabel={t("workouts.climbInSet", { set: row.set })}
+              style={{
+                flex: 1,
+                minHeight: 34,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <Label small color={colors.textSecondary}>
+                {t("tally.setLabel", { set: row.set })}
+              </Label>
+              {row.state === "done" && row.onS === null && (
+                <Text style={[type.body, { fontSize: 13, color: colors.textMuted }]}>
+                  {t("common.done")}
+                </Text>
+              )}
+            </Pressable>
+            {row.onS !== null && (
+              <SetWallTime
+                set={row.set}
+                value={row.onS}
+                targetS={plan.onS}
+                onChange={(onS) => onWallTime(row.set, onS)}
+              />
             )}
-          </Pressable>,
+          </View>,
           <View key={`climbs${row.set}`}>
             {row.set === headed && <ClimbHeadings />}
             {row.climbs.map((c, n) => (

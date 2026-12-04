@@ -24,6 +24,7 @@ import {
   withGym,
   withLocation,
   withProjectToggled,
+  withSessionPrefill,
   withSuggestedClimb,
   withTypedClimbName,
   type ClimbArea,
@@ -62,6 +63,9 @@ import { keypadFieldLabel } from "../../components/KeypadField";
 import { press, tap } from "../../lib/press";
 import { BackButton } from "../../components/BackButton";
 import { goBack } from "../../lib/goBack";
+
+const firstParam = (v: string | string[] | undefined): string | undefined =>
+  Array.isArray(v) ? v[0] : v;
 
 function LabelText({ children }: { children: React.ReactNode }): React.ReactElement {
   return <Text style={keypadFieldLabel}>{children}</Text>;
@@ -132,10 +136,14 @@ export function LogSessionForm({
   const { scales: gradePrefs, ready: prefsReady } = useGradeScalePrefs(api);
   const [draft, setDraft] = React.useState<LogSessionDraft>(
     () =>
-      editing?.draft ?? {
-        ...emptySessionDraft(new Date(), gradePrefs),
-        ...(plan.membershipId === null ? {} : { plan }),
-      }
+      editing?.draft ??
+      withSessionPrefill(
+        {
+          ...emptySessionDraft(new Date(), gradePrefs),
+          ...(plan.membershipId === null ? {} : { plan }),
+        },
+        { name: firstParam(params.name), date: firstParam(params.date) }
+      )
   );
   const [error, setError] = React.useState<string | null>(null);
   const [durationOpen, setDurationOpen] = React.useState(params.field === "duration");
