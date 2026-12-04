@@ -8,6 +8,7 @@ import { ActivityRow } from "./ActivityRow";
 import { BlockDoneRow } from "./BlockDoneRow";
 import { ClimbingSessionRows } from "./ClimbingSessionRows";
 import { HangRow } from "./HangRow";
+import { LogName } from "./LogName";
 import { openLogItem } from "./openLogItem";
 import type { LogRow } from "./types";
 
@@ -21,6 +22,7 @@ export const LogCell = React.memo(function LogCell({
   item,
   nested,
 }: LogCellProps): React.ReactElement | null {
+  const from = React.useContext(LogName);
   if (item.type === "climb") {
     return (
       <View style={{ paddingHorizontal: 18 }}>
@@ -51,7 +53,7 @@ export const LogCell = React.memo(function LogCell({
     );
   }
   if (item.type === "block") {
-    return <BlockDoneRow recap={item.recap} onPress={() => openLogItem(item)} />;
+    return <BlockDoneRow recap={item.recap} onPress={() => openLogItem(item, from)} />;
   }
   if (item.type === "entry" && item.inside.length > 0) {
     return <TripGroup item={item} onOpen={openLogItem} climbing={nested} />;

@@ -5,6 +5,7 @@ import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
 import type { TrendRange } from "@sendtally/features/trends";
 import { BackButton } from "../../../components/BackButton";
+import { LogName } from "../../sessions/LogName";
 import { SessionsLog } from "../../sessions/SessionsLog";
 import { Title } from "../components/Title";
 
@@ -16,7 +17,9 @@ export function HistoryPage({ from }: { from: TrendRange }): React.ReactElement 
         <BackButton label={t("statistics.training")} />
         <Title size={34}>{t("common.history")}</Title>
       </View>
-      <SessionsLog scope="training" framed={false} when={from} />
+      <LogName.Provider value={t("common.history")}>
+        <SessionsLog scope="training" framed={false} when={from} />
+      </LogName.Provider>
     </SafeAreaView>
   );
 }

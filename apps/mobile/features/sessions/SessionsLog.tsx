@@ -112,20 +112,22 @@ export function SessionsLog({
   React.useEffect(() => {
     if (link !== null) router.setParams({ workout: undefined, status: undefined });
   }, [link]);
+  const trained = React.useMemo(
+    () => (scope === "training" ? (items?.filter((item) => !onClimbSide(item)) ?? null) : items),
+    [items, scope]
+  );
   const view = React.useMemo(() => {
-    if (items === null) return null;
+    if (trained === null) return null;
     const shown =
-      scope === "training"
-        ? items.filter((item) => !onClimbSide(item))
-        : scope === "all" || asksForTraining(filter)
-          ? items
-          : items.filter(onClimbSide);
+      scope === "all" || scope === "training" || asksForTraining(filter)
+        ? trained
+        : trained.filter(onClimbSide);
     return filterLog(
       shown,
       scope === "projects" ? { ...filter, outcome: "projects" } : filter,
       ctx
     );
-  }, [items, filter, ctx, scope]);
+  }, [trained, filter, ctx, scope]);
   const choices = React.useMemo(
     (): FilterChoices => ({
       years: statsYears({
@@ -133,13 +135,13 @@ export function SessionsLog({
         hangSessions: hangSessions ?? [],
         activities: activities ?? [],
       }),
-      tags: sessionTagOptions(items ?? []),
-      places: logPlaceOptions(items ?? [], ctx),
-      exercises: logExerciseOptions(items ?? [], ctx),
+      tags: sessionTagOptions(trained ?? []),
+      places: logPlaceOptions(trained ?? [], ctx),
+      exercises: logExerciseOptions(trained ?? [], ctx),
       blocks: training.plan.blocks.map((b) => ({ key: b.id, name: b.name })),
-      workouts: logWorkoutOptions(items ?? [], ctx, (id) => training.workout(id)?.name ?? null),
+      workouts: logWorkoutOptions(trained ?? [], ctx, (id) => training.workout(id)?.name ?? null),
     }),
-    [sessions, hangSessions, activities, items, ctx, training]
+    [sessions, hangSessions, activities, trained, ctx, training]
   );
   const pills = React.useMemo(() => {
     const named = (options: readonly LogOption[], key: string): string =>
@@ -224,10 +226,11 @@ export function SessionsLog({
           onRefresh={() => Promise.all([log.reload(), climbs.reload()]).then(() => undefined)}
         />
       )}
-      {items !== null && (
+      {trained !== null && (
         <FilterSheet
           visible={filtersOpen}
-          items={items}
+          items={trained}
+          only={scope === "training" ? "training" : undefined}
           ctx={ctx}
           choices={choices}
           filter={filter}

@@ -7,6 +7,7 @@ import {
   LOG_CATEGORIES,
   LOG_DISCIPLINES,
   LOG_ROW_TYPES,
+  type LogRowType,
   outcomeChipLabel,
   filterLog,
   logOutcomeCounts,
@@ -58,6 +59,8 @@ export type FilterChoices = {
 export type FilterSheetProps = {
   visible: boolean;
   items: readonly LogItem[];
+  /** The one kind of row this log holds: no Show choice, and only that kind's filters. */
+  only?: LogRowType;
   ctx: LogContext;
   choices: FilterChoices;
   filter: LogFilter;
@@ -147,6 +150,7 @@ const toggled = <T,>(list: readonly T[], value: T): T[] =>
 export function FilterSheet({
   visible,
   items,
+  only,
   ctx,
   choices,
   filter,
@@ -171,8 +175,8 @@ export function FilterSheet({
     () => (visible ? logOutcomeCounts(items, draft, ctx) : null),
     [visible, items, draft, ctx]
   );
-  const climbs = showsType(draft, "climbing");
-  const training = showsType(draft, "training");
+  const climbs = only === undefined ? showsType(draft, "climbing") : only === "climbing";
+  const training = only === undefined ? showsType(draft, "training") : only === "training";
 
   return (
     <Sheet
@@ -221,18 +225,20 @@ export function FilterSheet({
           </Pressable>
         </View>
 
-        <Field title={t("journal.show")}>
-          <Chips>
-            {LOG_ROW_TYPES.map((type) => (
-              <Chip
-                key={type}
-                label={logRowTypeLabel(type)}
-                active={draft.show.includes(type)}
-                onPress={() => set({ show: toggled(draft.show, type) })}
-              />
-            ))}
-          </Chips>
-        </Field>
+        {only === undefined && (
+          <Field title={t("journal.show")}>
+            <Chips>
+              {LOG_ROW_TYPES.map((type) => (
+                <Chip
+                  key={type}
+                  label={logRowTypeLabel(type)}
+                  active={draft.show.includes(type)}
+                  onPress={() => set({ show: toggled(draft.show, type) })}
+                />
+              ))}
+            </Chips>
+          </Field>
+        )}
         <Field title={t("sessions.when")}>
           <ScrollView
             horizontal
