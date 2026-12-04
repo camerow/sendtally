@@ -1,13 +1,14 @@
 import React from "react";
-import { weekday, type CalendarDate } from "@sendtally/core/hang";
-import { shortDate, weekdayShort } from "@sendtally/features/hang";
+import { type CalendarDate } from "@sendtally/core/hang";
+import { shortDate } from "@sendtally/features/hang";
 import { t } from "@sendtally/features/i18n";
 import {
   bulkMove,
   canReschedule,
-  stayText,
+  bulkDayRows,
   trainingDay,
   useTrainingLog,
+  type BulkDayRow,
   type Occurrence,
 } from "@sendtally/features/training";
 import { Icon } from "../../components/Icon";
@@ -26,7 +27,7 @@ export type BulkMoveSheetProps = {
 
 /**
  * Reschedules the picked runs to one day from today on: the day as it will read, what is there
- * and what lands, and a line for each run that stays where it is.
+ * and what lands, and each run that stays put, warned in its row.
  */
 export function BulkMoveSheet({ picked, onMove, onClose }: BulkMoveSheetProps): React.ReactElement {
   const { today } = useHangData();
@@ -35,19 +36,27 @@ export function BulkMoveSheet({ picked, onMove, onClose }: BulkMoveSheetProps): 
   const plansOn = (d: CalendarDate): Occurrence[] => trainingDay(log, d, today).plans;
   const [to, setTo] = React.useState<CalendarDate>(today);
   const plan = bulkMove(picked, to, plansOn);
-  const there = plansOn(to).filter(canReschedule);
-  const row = (o: Occurrence, note: string, quiet: boolean): React.ReactElement | null => {
+  const rows = bulkDayRows(plan, plansOn(to).filter(canReschedule), to);
+  const row = ({ occurrence: o, note, quiet, warning }: BulkDayRow): React.ReactElement | null => {
     const w = workoutOf(o.membership.workoutId);
     if (w === undefined) return null;
     return (
-      <li key={`${o.membership.id}:${o.date}`} className="bulk-move-row">
-        <span className="bulk-move-mark">
-          <DayMark kind={w.kind} filled={false} />
-        </span>
-        <span className={quiet ? "bulk-move-name bulk-move-name--quiet" : "bulk-move-name"}>
-          {w.name}
-        </span>
-        <span className="bulk-move-note">{note}</span>
+      <li key={`${o.membership.id}:${o.date}`}>
+        <div className="bulk-move-row">
+          <span className="bulk-move-mark">
+            <DayMark kind={w.kind} filled={false} />
+          </span>
+          <span className={quiet ? "bulk-move-name bulk-move-name--quiet" : "bulk-move-name"}>
+            {w.name}
+          </span>
+          {note !== "" && <span className="bulk-move-note">{note}</span>}
+        </div>
+        {warning !== null && (
+          <p className="bulk-move-stays">
+            <Icon name="info" size={14} strokeWidth={2} />
+            <span>{warning}</span>
+          </p>
+        )}
       </li>
     );
   };
@@ -66,24 +75,20 @@ export function BulkMoveSheet({ picked, onMove, onClose }: BulkMoveSheetProps): 
         },
       }}
     >
-      <MonthCalendar selected={to} picked={[to]} min={today} today={today} onPick={setTo} />
-      {(there.length > 0 || plan.moving.length > 0) && (
+      <MonthCalendar
+        selected={to}
+        picked={[to]}
+        min={today}
+        today={today}
+        plansOn={plansOn}
+        onPick={setTo}
+      />
+      {rows.length > 0 && (
         <div className="bulk-move-day">
           <span className="plan-label">{shortDate(to)}</span>
-          <ul className="bulk-move-list">
-            {there.map((o) => row(o, t("hang.planned"), true))}
-            {plan.moving.map((o) =>
-              row(o, t("plan.fromDay", { day: weekdayShort(weekday(o.date)) }), false)
-            )}
-          </ul>
+          <ul className="bulk-move-list">{rows.map(row)}</ul>
         </div>
       )}
-      {plan.staying.map((s) => (
-        <p key={`${s.occurrence.membership.id}:${s.occurrence.date}`} className="bulk-move-stays">
-          <Icon name="info" size={16} strokeWidth={2} />
-          <span>{stayText(s, workoutOf(s.occurrence.membership.workoutId)?.name ?? "", to)}</span>
-        </p>
-      ))}
       <p className="sheet-copy">{t("plan.bulkMoveCopy")}</p>
     </Sheet>
   );

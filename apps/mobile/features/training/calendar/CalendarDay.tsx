@@ -5,7 +5,7 @@ import { dayTitle } from "@sendtally/features/hang";
 import { t } from "@sendtally/features/i18n";
 import type { TrainingDay } from "@sendtally/features/training";
 import { press } from "../../../lib/press";
-import { DayMark } from "../today/DayMark";
+import { DayMarks } from "../today/DayMarks";
 import { type } from "../type";
 
 export type CalendarDayProps = { day: TrainingDay; inMonth: boolean; onPress: () => void };
@@ -55,27 +55,7 @@ export function CalendarDay({ day, inMonth, onPress }: CalendarDayProps): React.
           {Number(day.date.slice(8))}
         </Text>
       </View>
-      <View
-        style={{
-          maxWidth: 40,
-          flexDirection: "row",
-          flexWrap: "wrap",
-          justifyContent: "center",
-          alignItems: "center",
-          gap: 3,
-        }}
-      >
-        {plans.map((o) =>
-          o.workout === undefined ? null : (
-            <DayMark
-              key={o.membership.id}
-              kind={o.workout.kind}
-              filled={o.status === "done"}
-              missed={o.status === "missed"}
-            />
-          )
-        )}
-      </View>
+      <DayMarks plans={plans} />
     </Pressable>
   );
 }

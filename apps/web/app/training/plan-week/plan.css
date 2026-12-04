@@ -436,7 +436,7 @@
   cursor: pointer;
 }
 
-.month-calendar-day > span {
+.month-calendar-day > span:first-child {
   height: 100%;
   display: flex;
   align-items: center;
@@ -448,20 +448,20 @@
   color: var(--bs-gunmetal);
 }
 
-.month-calendar-day:hover:not(:disabled) > span {
+.month-calendar-day:hover:not(:disabled) > span:first-child {
   background: rgba(64, 63, 76, 0.08);
 }
 
-.month-calendar-day.is-today > span {
+.month-calendar-day.is-today > span:first-child {
   background: var(--bs-gold);
 }
 
-.month-calendar-day.is-shaded > span {
+.month-calendar-day.is-shaded > span:first-child {
   background: var(--surface-soft);
 }
 
-.month-calendar-day.is-on > span,
-.month-calendar-day.is-on:hover > span {
+.month-calendar-day.is-on > span:first-child,
+.month-calendar-day.is-on:hover > span:first-child {
   background: var(--bs-gunmetal);
   color: var(--bs-white);
 }
@@ -470,7 +470,7 @@
   cursor: default;
 }
 
-.month-calendar-day:disabled > span {
+.month-calendar-day:disabled > span:first-child {
   opacity: var(--opacity-disabled);
 }
 
@@ -1166,11 +1166,12 @@ button.grid-cell:hover {
 
 .bulk-move-stays {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: flex-start;
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.45;
+  margin: 0 0 4px;
+  padding-left: 32px;
+  font-size: 13px;
+  line-height: 1.4;
   color: #7a4e07;
 }
 
@@ -1178,4 +1179,18 @@ button.grid-cell:hover {
   flex: none;
   margin-top: 2px;
   color: #c27c0e;
+}
+
+.month-calendar-day.has-marks {
+  height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.month-calendar-day.has-marks > span:first-child {
+  width: 34px;
+  height: 34px;
+  flex: none;
 }

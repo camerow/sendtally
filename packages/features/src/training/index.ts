@@ -58,8 +58,9 @@ export {
   bulkMove,
   canReschedule,
   runKey,
-  stayText,
+  bulkDayRows,
   type BulkMove,
+  type BulkDayRow,
   type StayReason,
 } from "./bulkMoves";
 export { BulkSelectProvider, useBulkSelect, type BulkSelect } from "./BulkSelectProvider";

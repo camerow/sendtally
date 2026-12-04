@@ -53,16 +53,62 @@ export function bulkMove(
   return { moving, staying };
 }
 
-/** The line that names a run staying put and why, under the day picked. */
-export function stayText(
-  { occurrence: o, why }: BulkMove["staying"][number],
-  name: string,
+export type BulkDayRow = {
+  occurrence: Occurrence;
+  /** "Planned" for what the day holds, the day it comes from for what lands, empty for a run that stays. */
+  note: string;
+  quiet: boolean;
+  /** Why a picked run cannot land on the day, under the row it collides with or its own. */
+  warning: string | null;
+};
+
+/**
+ * The day box under the calendar: what the day holds, what lands, then the runs that stay put.
+ * A run kept off by its workout warns under the day's row of that workout; one that has no such
+ * row, or is kept off by its block's end, gets a row of its own.
+ */
+export function bulkDayRows(
+  plan: BulkMove,
+  there: readonly Occurrence[],
   to: CalendarDate
-): string {
-  const from = weekdayShort(weekday(o.date));
-  return why === "taken"
-    ? t("plan.staysTaken", { name, day: shortDate(to), from })
-    : t("plan.staysBlock", { name, block: o.block === null ? "" : blockName(o.block), from });
+): BulkDayRow[] {
+  const taken = t("plan.staysTaken", { day: shortDate(to) });
+  const warned = new Set<string>();
+  const own: BulkDayRow[] = [];
+  for (const { occurrence: o, why } of plan.staying) {
+    const holder =
+      why === "taken"
+        ? there.find(
+            (p) => p.membership.workoutId === o.membership.workoutId && !warned.has(runKey(p))
+          )
+        : undefined;
+    if (holder !== undefined) warned.add(runKey(holder));
+    else
+      own.push({
+        occurrence: o,
+        note: "",
+        quiet: true,
+        warning:
+          why === "taken"
+            ? taken
+            : t("plan.staysBlock", { block: o.block === null ? "" : blockName(o.block) }),
+      });
+  }
+  return [
+    ...there.map((o) => ({
+      occurrence: o,
+      note: t("hang.planned"),
+      quiet: true,
+      warning: warned.has(runKey(o)) ? taken : null,
+    })),
+    ...plan.moving.map((o) => ({
+      occurrence: o,
+      note: t("plan.fromDay", { day: weekdayShort(weekday(o.date)) }),
+      quiet: false,
+      warning: null,
+    })),
+    ...own,
+  ];
 }
 
 /**

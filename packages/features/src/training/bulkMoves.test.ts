@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Block, CalendarDate, PlanChange } from "@sendtally/core/hang";
-import { applyBulkMove, bulkMove, runKey } from "./bulkMoves";
+import { applyBulkMove, bulkDayRows, bulkMove, runKey } from "./bulkMoves";
 import type { Occurrence } from "./plan";
 
 const block: Block = {
@@ -69,6 +69,39 @@ describe("bulkMove", () => {
   it("leaves out a run already on the day", () => {
     const plan = bulkMove([hangs], "2026-12-02", () => []);
     expect(plan).toEqual({ moving: [], staying: [] });
+  });
+});
+
+describe("bulkDayRows", () => {
+  const hangs = run("m1", "hangs", "2026-12-02");
+  const boulder = run("m2", "boulder", "2026-12-02");
+  const warnings = (rows: ReturnType<typeof bulkDayRows>) =>
+    rows.map((r) => [r.occurrence.membership.id, r.note, r.warning]);
+
+  it("warns under the day's row of a workout already there", () => {
+    const there = run("m9", "hangs", "2026-12-07", { status: "planned" });
+    const plan = bulkMove([hangs, boulder], "2026-12-07", () => [there]);
+    expect(warnings(bulkDayRows(plan, [there], "2026-12-07"))).toEqual([
+      ["m9", "Planned", "Already on Mon, Dec 7, it cannot be moved here"],
+      ["m2", "From Wed", null],
+    ]);
+  });
+
+  it("gives the second of two picked runs of one workout its own warned row", () => {
+    const again = run("m3", "hangs", "2026-12-01");
+    const plan = bulkMove([hangs, again], "2026-12-03", () => []);
+    expect(warnings(bulkDayRows(plan, [], "2026-12-03"))).toEqual([
+      ["m1", "From Wed", null],
+      ["m3", "", "Already on Thu, Dec 3, it cannot be moved here"],
+    ]);
+  });
+
+  it("gives a run past its block's end its own warned row", () => {
+    const inBlock = run("m4", "pe", "2026-12-02", { block, week: 3 });
+    const plan = bulkMove([inBlock], "2026-12-07", () => []);
+    expect(warnings(bulkDayRows(plan, [], "2026-12-07"))).toEqual([
+      ["m4", "", "Past the end of Finger strength, it cannot be moved here"],
+    ]);
   });
 });
 

@@ -101,9 +101,8 @@ export const plan = {
   "plan.rescheduleN": "{n} verschieben",
   "plan.rescheduleNTo": "{n} auf {day} verschieben",
   "plan.fromDay": "Von {day}",
-  "plan.staysTaken": "{name} ist schon am {day} geplant und bleibt deshalb am {from}.",
-  "plan.staysBlock":
-    "{name} kann nicht über das Ende von {block} hinaus und bleibt deshalb am {from}.",
+  "plan.staysTaken": "Schon am {day} geplant, kann nicht hierher verschoben werden",
+  "plan.staysBlock": "Nach dem Ende von {block}, kann nicht hierher verschoben werden",
   "plan.bulkMoveCopy":
     "Verschiebt nur diese Tage. Spätere Wochen behalten ihre Tage, und jede Last bleibt die der geplanten Woche.",
   "plan.rescheduledTo_one": "{count} Workout auf {day} verschoben",

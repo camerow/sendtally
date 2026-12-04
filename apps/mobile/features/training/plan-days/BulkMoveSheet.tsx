@@ -1,15 +1,16 @@
 import React from "react";
 import { Text, View } from "react-native";
-import { weekday, type CalendarDate } from "@sendtally/core/hang";
+import { type CalendarDate } from "@sendtally/core/hang";
 import { colors } from "@sendtally/design/tokens";
-import { shortDate, weekdayShort } from "@sendtally/features/hang";
+import { shortDate } from "@sendtally/features/hang";
 import { t } from "@sendtally/features/i18n";
 import {
   bulkMove,
   canReschedule,
-  stayText,
+  bulkDayRows,
   trainingDay,
   useTrainingLog,
+  type BulkDayRow,
   type Occurrence,
 } from "@sendtally/features/training";
 import { useApi } from "../../../lib/api";
@@ -35,7 +36,7 @@ export type BulkMoveSheetProps = {
 
 /**
  * Reschedules the picked runs to one day from today on: the day as it will read, what is there
- * and what lands, and a line for each run that stays where it is.
+ * and what lands, and each run that stays put, warned in its row.
  */
 export function BulkMoveSheet({ picked, onMove, onClose }: BulkMoveSheetProps): React.ReactElement {
   const { today } = useHangData();
@@ -46,28 +47,39 @@ export function BulkMoveSheet({ picked, onMove, onClose }: BulkMoveSheetProps): 
   const plansOn = (d: CalendarDate) => trainingDay(log, d, today).plans;
   const [to, setTo] = React.useState<CalendarDate>(today);
   const plan = bulkMove(picked, to, plansOn);
-  const there = plansOn(to).filter(canReschedule);
-  const row = (o: Occurrence, note: string, quiet: boolean): React.ReactElement | null => {
+  const rows = bulkDayRows(plan, plansOn(to).filter(canReschedule), to);
+  const row = ({ occurrence: o, note, quiet, warning }: BulkDayRow): React.ReactElement | null => {
     const w = workout(o.membership.workoutId);
     if (w === undefined) return null;
     return (
-      <View
-        key={`${o.membership.id}:${o.date}`}
-        style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 32 }}
-      >
-        <View style={{ width: 20, alignItems: "center" }}>
-          <DayMark kind={w.kind} filled={false} />
+      <View key={`${o.membership.id}:${o.date}`} style={{ gap: 2 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 32 }}>
+          <View style={{ width: 20, alignItems: "center" }}>
+            <DayMark kind={w.kind} filled={false} />
+          </View>
+          <Text
+            numberOfLines={1}
+            style={[
+              type.bodyBold,
+              { flex: 1, fontSize: 15, color: quiet ? colors.textSecondary : colors.gunmetal },
+            ]}
+          >
+            {w.name}
+          </Text>
+          {note !== "" && (
+            <Text style={[type.mono, { fontSize: 12, color: colors.textSecondary }]}>{note}</Text>
+          )}
         </View>
-        <Text
-          numberOfLines={1}
-          style={[
-            type.bodyBold,
-            { flex: 1, fontSize: 15, color: quiet ? colors.textSecondary : colors.gunmetal },
-          ]}
-        >
-          {w.name}
-        </Text>
-        <Text style={[type.mono, { fontSize: 12, color: colors.textSecondary }]}>{note}</Text>
+        {warning !== null && (
+          <View style={{ flexDirection: "row", gap: 6, alignItems: "flex-start", paddingLeft: 32 }}>
+            <View style={{ paddingTop: 2 }}>
+              <HangIcon name="info" color={STAY_MARK} size={14} strokeWidth={2} />
+            </View>
+            <Text style={[type.body, { flex: 1, fontSize: 13, lineHeight: 18, color: STAY_INK }]}>
+              {warning}
+            </Text>
+          </View>
+        )}
       </View>
     );
   };
@@ -86,32 +98,17 @@ export function BulkMoveSheet({ picked, onMove, onClose }: BulkMoveSheetProps): 
           min={today}
           today={today}
           shaded={() => false}
+          plansOn={plansOn}
           onPick={setTo}
         />
-        {(there.length > 0 || plan.moving.length > 0) && (
+        {rows.length > 0 && (
           <View
             style={{ gap: 6, padding: 14, borderRadius: 14, backgroundColor: colors.surfaceSoft }}
           >
             <Label color={colors.gunmetal}>{shortDate(to)}</Label>
-            {there.map((o) => row(o, t("hang.planned"), true))}
-            {plan.moving.map((o) =>
-              row(o, t("plan.fromDay", { day: weekdayShort(weekday(o.date)) }), false)
-            )}
+            {rows.map(row)}
           </View>
         )}
-        {plan.staying.map((s) => (
-          <View
-            key={`${s.occurrence.membership.id}:${s.occurrence.date}`}
-            style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}
-          >
-            <View style={{ paddingTop: 2 }}>
-              <HangIcon name="info" color={STAY_MARK} size={16} strokeWidth={2} />
-            </View>
-            <Text style={[type.body, { flex: 1, fontSize: 13, lineHeight: 19, color: STAY_INK }]}>
-              {stayText(s, workout(s.occurrence.membership.workoutId)?.name ?? "", to)}
-            </Text>
-          </View>
-        ))}
         <Text style={[type.body, { fontSize: 13, lineHeight: 19, color: colors.textSecondary }]}>
           {t("plan.bulkMoveCopy")}
         </Text>

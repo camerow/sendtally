@@ -100,8 +100,8 @@ export const plan = {
   "plan.rescheduleN": "Reschedule {n}",
   "plan.rescheduleNTo": "Reschedule {n} to {day}",
   "plan.fromDay": "From {day}",
-  "plan.staysTaken": "{name} is already on {day}, so it stays on {from}.",
-  "plan.staysBlock": "{name} can’t go past the end of {block}, so it stays on {from}.",
+  "plan.staysTaken": "Already on {day}, it cannot be moved here",
+  "plan.staysBlock": "Past the end of {block}, it cannot be moved here",
   "plan.bulkMoveCopy":
     "Reschedules these days only. Later weeks keep their days, and each load is the week’s it was planned in.",
   "plan.rescheduledTo_one": "Rescheduled {count} workout to {day}",
