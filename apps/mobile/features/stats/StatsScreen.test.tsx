@@ -117,9 +117,9 @@ describe("Stats", () => {
     expect(screen.getByText("Training over y2025")).toBeTruthy();
   });
 
-  it("opens on All with every range open, and no lock on any", async () => {
+  it("opens training on the last 7 days with every range open, and no lock on any", async () => {
     await render(<StatsScreen side="training" />);
-    expect(screen.getByText("Training over all")).toBeTruthy();
+    expect(screen.getByText("Training over 7d")).toBeTruthy();
     expect(screen.queryByLabelText(/members only/)).toBeNull();
     await fireEvent.press(screen.getByLabelText("1Y"));
     expect(screen.getByText("Training over 1y")).toBeTruthy();

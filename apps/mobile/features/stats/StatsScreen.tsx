@@ -10,7 +10,7 @@ import { useStatsYears } from "./useStatsYears";
 
 /** One half's numbers over a range, as the Stats segment of the Climb or Train tab. */
 export function StatsScreen({ side }: { side: StatsSegment }): React.ReactElement {
-  const [range, setRange] = React.useState<TrendRange>("all");
+  const [range, setRange] = React.useState<TrendRange>(side === "training" ? "7d" : "all");
   const years = useStatsYears();
   return (
     <ScrollView
