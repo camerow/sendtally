@@ -347,7 +347,7 @@ export function SetsPage({ run, end }: { run: WorkoutRun; end: boolean }): React
                 <ClimbCard
                   item={item}
                   plan={player.climbPlan(i)}
-                  rows={climbRows(draft, i, player.climbPlan(i))}
+                  rows={climbRows(draft, i, player.climbPlan(i), climbs.now)}
                   unit={unit}
                   tally={climbs}
                   picking={player.climbAt === i}
@@ -366,6 +366,7 @@ export function SetsPage({ run, end }: { run: WorkoutRun; end: boolean }): React
                   onFold={() => player.fold(i)}
                   menu={menu(i)}
                   onEdit={setEditing}
+                  onWallTime={(set, onS) => climbs.setWallTime(i, set, onS)}
                 />
               ) : player.folded(i) ? (
                 <FoldedSetsCard

@@ -52,19 +52,7 @@ function Moves({
   );
 }
 
-/** A timed lap's time, out of the lap's. */
-function LapTime({ seconds, plan }: { seconds: number; plan: LapPlan }): React.ReactElement {
-  return (
-    <Text style={[type.monoBold, { fontSize: 14, color: colors.gunmetal }]}>
-      {elapsedClock(seconds)}
-      <Text style={[type.mono, { fontSize: 13, color: colors.textSecondary }]}>
-        {` ${t("activities.holdOf", { time: elapsedClock(plan.target) })}`}
-      </Text>
-    </Text>
-  );
-}
-
-/** A logged timed lap's time, typed to correct it, out of the lap's. */
+/** A timed lap's time, typed to correct it, out of the lap's. */
 function Time({
   label,
   value,
@@ -95,8 +83,7 @@ function Time({
 
 /**
  * One lap's value in its row, in the run and the review alike: a moves lap's moves on − and +,
- * a timed lap's time with its clock's start and pause in the run, or which a logged lap in Log
- * workout and Edit workout types to correct.
+ * a timed lap's time typed in its row, with its clock's start and pause beside it in the run.
  */
 export function LapValue({
   label,
@@ -104,7 +91,6 @@ export function LapValue({
   plan,
   onChange,
   clock,
-  timeTyped = false,
 }: {
   label: string;
   value: number;
@@ -113,15 +99,13 @@ export function LapValue({
   onChange: (value: number) => void;
   /** A timed lap's clock in the run, started and paused from its row. */
   clock?: { running: boolean; onToggle: () => void } | undefined;
-  timeTyped?: boolean;
 }): React.ReactElement {
   if (plan.unit !== "seconds")
     return <Moves label={label} value={value} plan={plan} onChange={onChange} />;
-  if (timeTyped) return <Time label={label} value={value} plan={plan} onChange={onChange} />;
   return (
     <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 4 }}>
       <View style={{ flex: 1 }}>
-        <LapTime seconds={value} plan={plan} />
+        <Time label={label} value={value} plan={plan} onChange={onChange} />
       </View>
       {clock !== undefined && (
         <ClockToggle
