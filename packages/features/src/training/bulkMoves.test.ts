@@ -89,7 +89,9 @@ describe("applyBulkMove", () => {
       undoPlanChange: vi.fn((_membershipId: string, _plannedOn: string) => Promise.resolve()),
     };
     const undo = applyBulkMove(actions, [plain, moved], "2026-12-03");
-    expect(actions.savePlanChange.mock.calls.map(([change]) => [change.plannedOn, change.movedTo])).toEqual([
+    expect(
+      actions.savePlanChange.mock.calls.map(([change]) => [change.plannedOn, change.movedTo])
+    ).toEqual([
       ["2026-12-02", "2026-12-03"],
       ["2026-12-01", "2026-12-03"],
     ]);
