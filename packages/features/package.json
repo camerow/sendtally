@@ -48,9 +48,10 @@
   },
   "devDependencies": {
     "@tanstack/react-query": "^5.102.8",
+    "@types/node": "^24.19.4",
     "@types/react": "^19.1.0",
     "react": "^19.1.0",
     "typescript": "^6.0.3",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.11"
   }
 }
