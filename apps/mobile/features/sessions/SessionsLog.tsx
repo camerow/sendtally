@@ -22,7 +22,7 @@ import {
 import { useClimbs } from "@sendtally/features/climbs";
 import { useGradeScalePrefs } from "@sendtally/features/settings";
 import { sessionTagOptions } from "@sendtally/features/sessions";
-import { statsYears } from "@sendtally/features/trends";
+import { statsYears, type TrendRange } from "@sendtally/features/trends";
 import { t } from "@sendtally/features/i18n";
 import { queries, useQueryPair } from "@sendtally/features/query";
 import { colors, fonts } from "@sendtally/design/tokens";
@@ -39,7 +39,7 @@ import { maybeAskForReview } from "../../lib/review";
 import { useGyms } from "@sendtally/features/gyms";
 import { useTrainingLog } from "@sendtally/features/training";
 
-export type LogScope = "all" | "climbing" | "projects";
+export type LogScope = "all" | "climbing" | "projects" | "training";
 
 const asksForTraining = (f: LogFilter): boolean =>
   f.show.includes("training") ||
@@ -55,12 +55,15 @@ export function SessionsLog({
   link = null,
   scope = "all",
   framed = true,
+  when = "all",
 }: {
   link?: string | null;
-  /** Climbing leaves training rows to Train; Projects shows only project climbs. */
+  /** Climbing leaves training rows to Training, which lists only them; Projects shows only project climbs. */
   scope?: LogScope;
   /** Off inside a tab's segment, which draws its own header. */
   framed?: boolean;
+  /** The range the log opens narrowed to. */
+  when?: TrendRange;
 }): React.ReactElement {
   const api = useApi();
   const log = useQueryPair(queries.sessions(api), queries.entries(api));
@@ -98,7 +101,7 @@ export function SessionsLog({
     }),
     [climbData, sessionLog, training.plan.memberships, gyms.gyms, scales]
   );
-  const [filter, setFilter] = React.useState<LogFilter>(NO_LOG_FILTER);
+  const [filter, setFilter] = React.useState<LogFilter>({ ...NO_LOG_FILTER, when });
   const [searching, setSearching] = React.useState(false);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [linked, setLinked] = React.useState<string | null>(null);
@@ -111,7 +114,12 @@ export function SessionsLog({
   }, [link]);
   const view = React.useMemo(() => {
     if (items === null) return null;
-    const shown = scope === "all" || asksForTraining(filter) ? items : items.filter(onClimbSide);
+    const shown =
+      scope === "training"
+        ? items.filter((item) => !onClimbSide(item))
+        : scope === "all" || asksForTraining(filter)
+          ? items
+          : items.filter(onClimbSide);
     return filterLog(
       shown,
       scope === "projects" ? { ...filter, outcome: "projects" } : filter,
@@ -144,7 +152,7 @@ export function SessionsLog({
       workout: (key) => named(choices.workouts, key),
     });
   }, [filter, choices]);
-  const fresh = items !== null && items.length === 0;
+  const fresh = scope !== "training" && items !== null && items.length === 0;
   const nothing =
     view !== null &&
     (view.kind === "dated" ? view.items.length === 0 : view.log.groups.length === 0);
@@ -230,7 +238,7 @@ export function SessionsLog({
           onClose={() => setFiltersOpen(false)}
         />
       )}
-      {!fresh && <LogFab />}
+      {!fresh && scope !== "training" && <LogFab />}
     </>
   );
   if (!framed) return <View style={{ flex: 1 }}>{body}</View>;

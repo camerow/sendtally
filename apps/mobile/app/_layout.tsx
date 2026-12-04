@@ -81,6 +81,7 @@ const SIGNED_IN_SCREENS = [
   "train/workouts",
   "train/exercises",
   "train/stats",
+  "train/history",
   "plan/day",
 ];
 

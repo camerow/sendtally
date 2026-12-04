@@ -50,6 +50,12 @@ export function StatsCards({ range }: { range: TrendRange }): React.ReactElement
   return (
     <View style={{ gap: 10 }}>
       <StatsCard
+        title={t("common.history")}
+        value={formatNumber(state.data.sessions)}
+        metric={`${t("common.sessions")} · ${trendRangeLabel(range)}`}
+        onPress={() => router.push({ pathname: "/train/history", params: { range } })}
+      />
+      <StatsCard
         title={statsPartTitle("workload")}
         value={workload.ratio ?? workload.headline}
         metric={
