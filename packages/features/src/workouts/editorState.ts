@@ -138,6 +138,15 @@ export const withLineAfter = (item: Item, at: number): Item => {
     : withChecklistLines(item, [...lines.slice(0, at + 1), "", ...lines.slice(at + 1)]);
 };
 
+/** The line at `from` taken out and put back in at `to`, the lines between closing up. */
+export const withLineMoved = (item: Item, from: number, to: number): Item => {
+  const lines = linesOf(item);
+  const line = lines[from];
+  if (line === undefined || to < 0 || to >= lines.length || to === from) return item;
+  const rest = lines.filter((_, n) => n !== from);
+  return withChecklistLines(item, [...rest.slice(0, to), line, ...rest.slice(to)]);
+};
+
 /** A checklist's typed lines trimmed, blank ones gone; null when none is left. */
 const savedChecklist = (item: Item): Item | null => {
   if (item.checklist === undefined) return item;

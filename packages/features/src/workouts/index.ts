@@ -65,6 +65,7 @@ export * from "./hangReview";
 export { bodyHeading, checklistLine, itemTitle } from "./checklist";
 export { checklistTitle } from "./checklistTitle";
 export { useLineKeys } from "./useLineKeys";
+export { useRowDrag, type RowDragControls } from "./useRowDrag";
 export {
   memberSetLabel,
   restPreviewAfter,
@@ -77,3 +78,4 @@ export {
   type RunGroup,
 } from "./groups";
 export { useGradePicker, type GradePickerModel } from "./useGradePicker";
+export * from "./lineDrag";
