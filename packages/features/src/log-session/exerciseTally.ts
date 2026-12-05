@@ -68,7 +68,8 @@ export function wallLeft(ex: ExerciseTally, now: Date): number | null {
 }
 
 /** The set's clock started, or paused with its time so far kept. */
-export function withWallToggled(draft: LogSessionDraft, now: Date): LogSessionDraft {
+export function withWallToggled(typed: LogSessionDraft, now: Date): LogSessionDraft {
+  const draft = untyped(typed);
   const ex = draft.exercise;
   if (ex?.onS === undefined || allSetsDone(ex)) return draft;
   if (ex.setStartedAt === undefined)
@@ -78,10 +79,11 @@ export function withWallToggled(draft: LogSessionDraft, now: Date): LogSessionDr
   return { ...draft, exercise: { ...rest, setOnS: spent } };
 }
 
-/** A grade picked in a time set that has not started starts its clock. */
+/** A grade picked in a time set that has not started starts its clock, unless its time was typed. */
 export function withWallStarted(draft: LogSessionDraft, now: Date): LogSessionDraft {
   const ex = draft.exercise;
-  if (ex?.onS === undefined || ex.setStartedAt !== undefined || allSetsDone(ex)) return draft;
+  if (ex?.onS === undefined || ex.setStartedAt !== undefined || allSetsDone(ex) || typedNow(draft))
+    return draft;
   return { ...draft, exercise: { ...ex, setStartedAt: now.toISOString() } };
 }
 
@@ -135,11 +137,28 @@ export function setOver(draft: LogSessionDraft, now: Date): boolean {
 function wallTimesAt(draft: LogSessionDraft, now: Date): WallTime[] | undefined {
   const ex = draft.exercise;
   const left = ex === undefined ? null : wallLeft(ex, now);
-  if (ex?.onS === undefined || !wallRan(ex) || left === null) return draft.wallTimes;
+  if (ex?.onS === undefined || !wallRan(ex) || left === null || typedNow(draft))
+    return draft.wallTimes;
   return [...(draft.wallTimes ?? []), { item: ex.item, set: ex.set, onS: ex.onS - left }];
 }
 
-/** An ended set's time on the wall, typed to correct it, in place of what its clock kept. */
+/** Whether the set being climbed has a time typed, which stands until its clock is touched. */
+const typedNow = (draft: LogSessionDraft): boolean =>
+  draft.wallTimes?.some((w) => w.item === draft.exercise?.item && w.set === draft.exercise.set) ??
+  false;
+
+/** The set being climbed's typed time dropped, when its clock takes over again. */
+const untyped = (draft: LogSessionDraft): LogSessionDraft => {
+  const ex = draft.exercise;
+  if (ex === undefined || !typedNow(draft)) return draft;
+  const wallTimes = (draft.wallTimes ?? []).filter((w) => w.item !== ex.item || w.set !== ex.set);
+  return { ...draft, wallTimes };
+};
+
+/**
+ * Any set's time on the wall, typed in its line, in place of what its clock keeps. Typed on the
+ * set being climbed, its clock pauses at that time, and starting it again goes on from there.
+ */
 export function withWallTime(
   draft: LogSessionDraft,
   item: number,
@@ -147,7 +166,11 @@ export function withWallTime(
   onS: number
 ): LogSessionDraft {
   const others = (draft.wallTimes ?? []).filter((w) => w.item !== item || w.set !== set);
-  return { ...draft, wallTimes: [...others, { item, set, onS }] };
+  const typed = { ...draft, wallTimes: [...others, { item, set, onS }] };
+  const ex = draft.exercise;
+  if (ex?.item !== item || ex.set !== set || ex.onS === undefined) return typed;
+  const { setStartedAt: _paused, ...rest } = ex;
+  return { ...typed, exercise: { ...rest, setOnS: Math.min(onS, ex.onS) } };
 }
 
 /**

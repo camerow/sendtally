@@ -253,7 +253,6 @@ export function DoneDetails({
                       label={label}
                       value={plan.unit === "seconds" ? (set.onS ?? 0) : (set.reps ?? 0)}
                       plan={plan}
-                      timeTyped
                       onChange={(n) =>
                         onChange(
                           changeSet(

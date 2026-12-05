@@ -64,13 +64,20 @@ export function LapsCard({
   const sessionRpe = useSessionTarget();
   const plan = lapPlanOf(at.dose);
   const laps = useLapsTally(draft, item, plan, planned, on, live, rest, now);
-  /** Moves set on the laps not logged yet, from the lap on the wall; the target where none is. */
+  /** Moves or a time typed on the laps not logged yet, from the lap on the wall; its target or clock where none is. */
   const [open, setOpen] = React.useState<readonly (number | undefined)[]>([]);
   const [selected, setSelected] = React.useState<number | null>(null);
   const done = laps.laps.length;
   const toGo = Math.max(0, planned - done);
   const movesAt = (k: number): number => open[k] ?? plan.target;
-  const upTo = (k: number): number[] => Array.from({ length: k }, (_, i) => movesAt(i));
+  const upTo = (k: number): (number | undefined)[] => Array.from({ length: k }, (_, i) => open[i]);
+  const timed = plan.unit === "seconds";
+  const valueAt = (k: number): number =>
+    !timed ? movesAt(k) : (open[k] ?? (k === 0 ? (laps.elapsed ?? 0) : 0));
+  const typeAt = (k: number, n: number): void => {
+    if (timed && k === 0 && laps.running) laps.toggleLap([]);
+    setOpen(Array.from({ length: toGo }, (_, i) => (i === k ? n : open[i])));
+  };
   const without = (k: number): (number | undefined)[] =>
     Array.from({ length: toGo }, (_, i) => open[i]).filter((_, i) => i !== k);
   const label = (n: number): string => t("tally.lapLabel", { lap: n });
@@ -155,16 +162,14 @@ export function LapsCard({
         >
           <LapValue
             label={label(done + k + 1)}
-            value={plan.unit === "seconds" ? (k === 0 ? (laps.elapsed ?? 0) : 0) : movesAt(k)}
+            value={valueAt(k)}
             plan={plan}
-            onChange={(n) =>
-              setOpen(Array.from({ length: toGo }, (_, i) => (i === k ? n : open[i])))
-            }
+            onChange={(n) => typeAt(k, n)}
             clock={{
               running: k === 0 && laps.running,
               onToggle: () => {
                 laps.toggleLap(upTo(k));
-                setOpen(open.slice(k));
+                setOpen([undefined, ...open.slice(k + 1)]);
               },
             }}
           />

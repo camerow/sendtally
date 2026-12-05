@@ -193,6 +193,23 @@ describe("exercise tally", () => {
     expect(draft.wallTimes?.filter((w) => w.set === 1)).toHaveLength(1);
   });
 
+  it("pauses the set being climbed at a time typed in its line, which stands until its clock goes again", () => {
+    let draft = climb(withWallStarted(startExercise(null, arc, NOW), NOW), "V1");
+    draft = withWallTime(draft, 1, 1, 300);
+    expect(draft.exercise?.setStartedAt).toBeUndefined();
+    expect(wallLeft(draft.exercise!, at(500))).toBe(900);
+    draft = climb(withWallStarted(draft, at(500)), "V2");
+    expect(exerciseSets(draft, 1, 1200, at(600)).map((s) => s.onS)).toEqual([300]);
+    draft = withWallToggled(draft, at(600));
+    expect(exerciseSets(draft, 1, 1200, at(660)).map((s) => s.onS)).toEqual([360]);
+  });
+
+  it("keeps a time typed for a set to come once the run reaches it, if its clock never runs", () => {
+    let draft = withWallTime(climb(startExercise(null, arc, NOW), "V1"), 1, 2, 450);
+    draft = climb(withSetEnded(draft, at(10)).draft, "V2");
+    expect(exerciseSets(withExerciseDone(draft, at(20)), 1, 1200, at(30))[1]?.onS).toBe(450);
+  });
+
   it("logs a set still on the wall when the run finishes with its time so far", () => {
     const draft = climb(withWallStarted(startExercise(null, arc, NOW), NOW), "V1");
     expect(exerciseSets(draft, 1, 1200, at(23)).map((s) => s.onS)).toEqual([23]);

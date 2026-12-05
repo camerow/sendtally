@@ -4,6 +4,7 @@ import {
   withExerciseClimb,
   withSetPressed,
   withWallStarted,
+  withWallTime,
 } from "../log-session/exerciseTally";
 import { newTallyClimb, tallyDraft } from "../log-session/tally";
 import type { LogSessionDraft } from "../log-session/types";
@@ -23,14 +24,14 @@ describe("a climbing card's set rows", () => {
     for (const g of ["V5", "V6", "V5", "V6"]) draft = climb(draft, g);
     draft = { ...draft, exercise: { ...draft.exercise!, set: 2 } };
     draft = climb(draft, "V5", "fell");
-    const rows = climbRows(draft, 0, { sets: 3, climbs: 4 });
+    const rows = climbRows(draft, 0, { sets: 3, climbs: 4 }, NOW);
     expect(rows.map((r) => [r.set, r.state, r.picked, r.climbs.map((c) => c.grade)])).toEqual([
       [1, "done", false, ["V5", "V6", "V5", "V6"]],
       [2, "current", true, ["V5"]],
       [3, "waiting", false, []],
     ]);
     const back = withSetPressed(draft, 1, NOW).draft;
-    expect(climbRows(back, 0, { sets: 3 }).map((r) => [r.state, r.picked])).toEqual([
+    expect(climbRows(back, 0, { sets: 3 }, NOW).map((r) => [r.state, r.picked])).toEqual([
       ["done", true],
       ["current", false],
       ["waiting", false],
@@ -41,13 +42,22 @@ describe("a climbing card's set rows", () => {
     const wall = { item: 1, name: "Volume", sets: 2, onS: 600, restS: 180 };
     let draft = climb(withWallStarted(startExercise(null, wall, NOW), NOW), "V4");
     draft = withSetPressed(draft, 2, at(250)).draft;
-    expect(climbRows(draft, 1, { sets: 2, onS: 600 }).map((r) => r.onS)).toEqual([250, null]);
+    expect(climbRows(draft, 1, { sets: 2, onS: 600 }, at(250)).map((r) => r.onS)).toEqual([250, 0]);
+  });
+
+  it("gives every time set a time: the running set its clock's, a set to come none, a typed one its own", () => {
+    const wall = { item: 1, name: "Volume", sets: 3, onS: 600, restS: 180 };
+    let draft = climb(withWallStarted(startExercise(null, wall, NOW), NOW), "V4");
+    draft = withWallTime(draft, 1, 3, 420);
+    expect(climbRows(draft, 1, { sets: 3, onS: 600 }, at(90)).map((r) => r.onS)).toEqual([
+      90, 0, 420,
+    ]);
   });
 
   it("keeps the last set picked once every set is done", () => {
     let draft = startExercise(null, { ...fours, sets: 1, climbs: 1 }, NOW);
     draft = withSetPressed(climb(draft, "V3"), 2, NOW).draft;
-    expect(climbRows(draft, 0, { sets: 1 }).map((r) => [r.state, r.picked])).toEqual([
+    expect(climbRows(draft, 0, { sets: 1 }, NOW).map((r) => [r.state, r.picked])).toEqual([
       ["done", true],
     ]);
   });
@@ -56,7 +66,7 @@ describe("a climbing card's set rows", () => {
     let draft = startExercise(tallyDraft(NOW), fours, NOW);
     draft = climb(climb(draft, "V3"), "V4");
     draft = { ...draft, exercise: undefined };
-    const rows = climbRows(draft, 0, { sets: 2 });
+    const rows = climbRows(draft, 0, { sets: 2 }, NOW);
     expect(rows.map((r) => [r.state, r.picked])).toEqual([
       ["done", false],
       ["waiting", false],

@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import { setKeyOf } from "../activities/done";
-import { climbingSet, nextSet } from "../log-session/exerciseTally";
+import { climbingSet, nextSet, wallLeft } from "../log-session/exerciseTally";
 import type { ClimbDraft, LogSessionDraft } from "../log-session/types";
 
 /** What a climbing item asks of each set: how many, and the climbs or time that end one. */
@@ -13,18 +13,19 @@ export type ClimbRow = {
   state: "done" | "current" | "waiting";
   /** The grades picked go to this set. */
   picked: boolean;
-  /** A time set that ended: its time on the wall. */
+  /** A time set's time on the wall: typed, else its clock's, else the time planned once it ended. */
   onS: number | null;
 };
 
 /**
  * A climbing item's sets as rows: from the tally while it is on this item, else from the climbs
- * it logged, a set climbed counting as done.
+ * it logged, a set climbed counting as done. A time set always has its time, to type over.
  */
 export function climbRows(
   draft: LogSessionDraft | null,
   item: number,
-  plan: ClimbPlan
+  plan: ClimbPlan,
+  now: Date
 ): ClimbRow[] {
   const climbs = (draft?.climbs ?? []).filter((c) => c.item === item);
   const ex = draft?.exercise?.item === item ? draft.exercise : undefined;
@@ -33,6 +34,11 @@ export function climbRows(
   const sets = Math.max(ex?.sets ?? plan.sets, next - 1);
   const wall = (set: number): number | undefined =>
     draft?.wallTimes?.find((w) => w.item === item && w.set === set)?.onS;
+  const clockS = (state: ClimbRow["state"], plannedS: number): number => {
+    if (state === "done") return plannedS;
+    const left = state === "current" && ex !== undefined ? wallLeft(ex, now) : null;
+    return left === null ? 0 : (ex?.onS ?? plannedS) - left;
+  };
   return Array.from({ length: sets }, (_, i) => {
     const set = i + 1;
     const state =
@@ -46,7 +52,7 @@ export function climbRows(
       climbs: climbs.filter((c) => (c.set ?? 1) === set),
       state,
       picked: ex !== undefined && climbingSet(ex) === set,
-      onS: state === "done" && plan.onS !== undefined ? (wall(set) ?? plan.onS) : null,
+      onS: plan.onS === undefined ? null : (wall(set) ?? clockS(state, plan.onS)),
     };
   });
 }

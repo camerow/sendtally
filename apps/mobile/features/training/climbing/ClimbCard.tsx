@@ -23,7 +23,7 @@ import { ClimbHeadings } from "./ClimbHeadings";
 import { ClimbRow } from "./ClimbRow";
 import { GradePicker } from "./GradePicker";
 import { SetWallTime } from "./SetWallTime";
-import { WallClock } from "./WallClock";
+import { ClockToggle } from "./ClockToggle";
 import { useSessionTarget } from "../sets/sessionTarget";
 
 export type ClimbCardProps = {
@@ -48,7 +48,7 @@ export type ClimbCardProps = {
   onFold: () => void;
   menu: readonly DetailMenuRow[];
   onEdit: (key: string) => void;
-  /** An ended timed set's time on the wall, typed to correct it. */
+  /** A timed set's time on the wall, typed in its line. */
   onWallTime: (set: number, onS: number) => void;
 };
 
@@ -103,15 +103,13 @@ export function ClimbCard({
     >
       {rows.flatMap((row, i) => {
         const clock =
-          ex !== undefined && row.state === "current" && plan.onS !== undefined && left !== null ? (
-            <View key="wall" style={{ paddingTop: 8 }}>
-              <WallClock
-                targetS={plan.onS}
-                left={left}
-                running={ex.setStartedAt !== undefined}
-                onToggle={tally.toggleWall}
-              />
-            </View>
+          ex !== undefined && row.state === "current" && left !== null ? (
+            <ClockToggle
+              label={t("tally.setLabel", { set: row.set })}
+              left={left}
+              running={ex.setStartedAt !== undefined}
+              onToggle={tally.toggleWall}
+            />
           ) : null;
         const rest =
           restUnder(row.set - 1) ||
@@ -150,6 +148,7 @@ export function ClimbCard({
                 onChange={(onS) => onWallTime(row.set, onS)}
               />
             )}
+            {clock}
           </View>,
           <View key={`climbs${row.set}`}>
             {row.set === headed && <ClimbHeadings />}
@@ -171,7 +170,6 @@ export function ClimbCard({
             ))}
             {picking && row.picked && <GradePicker tally={tally} />}
           </View>,
-          clock,
           rest === false || rest === null || rest === undefined ? null : (
             <React.Fragment key={`rest${row.set}`}>{rest}</React.Fragment>
           ),
