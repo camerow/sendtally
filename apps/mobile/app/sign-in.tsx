@@ -1,7 +1,7 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Keyboard, Platform, Pressable, Text, View } from "react-native";
 import { KeyboardAvoider } from "../components/KeyboardAvoider";
 import { TextInput } from "../components/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -31,6 +31,7 @@ export default function SignIn(): React.ReactElement | null {
         logConversion("account_created");
         seedNewAccountStatus(queryClient, api);
       }
+      Keyboard.dismiss();
       router.replace("/(tabs)/sessions");
     },
     onFailed: (failure) => capture("sign_in_failed", failure),
