@@ -229,6 +229,11 @@ export function LogSessionForm({
     setEditingKey(climb.key);
   }
 
+  const openClimb = React.useCallback((key: string): void => {
+    setAddedKey(null);
+    setEditingKey(key);
+  }, []);
+
   const isProject = (climb: ClimbDraft): boolean => isFormProject(climb, vocabulary.isProject);
 
   function toggleProject(climb: ClimbDraft): void {
@@ -515,10 +520,7 @@ export function LogSessionForm({
               key={climb.key}
               climb={climb}
               project={isProject(climb)}
-              onPress={() => {
-                setAddedKey(null);
-                setEditingKey(climb.key);
-              }}
+              onPress={openClimb}
             />
           ))}
         </View>
