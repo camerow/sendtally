@@ -184,6 +184,20 @@ describe("each climb's area", () => {
     expect(screen.getAllByText("Add climb")).toHaveLength(1);
   });
 
+  it("adds the next climb from the sheet, keeping the one before", async () => {
+    await renderForm();
+    await fireEvent.press(addClimb());
+    await fireEvent.changeText(screen.getByPlaceholderText(/name/i), "Arete");
+    await fireEvent.press(screen.getByText("Add another"));
+    expect(screen.getByText("3 of 3")).toBeTruthy();
+    await fireEvent.changeText(screen.getByPlaceholderText(/name/i), "Slab");
+    await fireEvent.press(screen.getByText("Save"));
+    await fireEvent.press(saveButton());
+
+    const input = mockLogSession.mock.calls[0]![0];
+    expect(input.climbs.map((c) => c.name)).toEqual([undefined, "Arete", "Slab"]);
+  });
+
   it("leaves the form and sits in the climb sheet, outdoors for every climb", async () => {
     await renderForm();
     await fireEvent.press(screen.getByText("Outdoor"));

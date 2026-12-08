@@ -31,6 +31,7 @@ export const logSession = {
   "logSession.durationOptional": "Duration · optional",
   "logSession.climbsCount": "Climbs · {n}",
   "logSession.addClimb": "Add climb",
+  "logSession.addAnother": "Add another",
   "logSession.tapToEdit": "Tap a climb to edit it",
   "logSession.draftSaved": "Draft saved {time}",
   "logSession.saveFailed": "Could not save the session. Try again.",

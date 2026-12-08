@@ -31,6 +31,7 @@ export const logSession = {
   "logSession.durationOptional": "Duración · opcional",
   "logSession.climbsCount": "Escaladas · {n}",
   "logSession.addClimb": "Añadir",
+  "logSession.addAnother": "Otra",
   "logSession.tapToEdit": "Toca una para editarla",
   "logSession.draftSaved": "Borrador guardado {time}",
   "logSession.saveFailed": "No se pudo guardar la sesión. Inténtalo de nuevo.",

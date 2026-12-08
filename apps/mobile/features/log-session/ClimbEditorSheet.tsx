@@ -68,6 +68,8 @@ export type ClimbEditorSheetProps = {
   onToggleProject: () => void;
   onRemove: () => void;
   onClose: () => void;
+  /** Set while adding: keeps this climb and opens the next one in the same sheet. */
+  onNext?: () => void;
   /** Set for a climb logged from the log, which may belong to another day. */
   date?: { value: string; max: string; onChange: (date: string) => void };
   saving?: boolean;
@@ -364,6 +366,7 @@ export function ClimbEditorSheet({
   onToggleProject,
   onRemove,
   onClose,
+  onNext,
   date,
   saving = false,
 }: ClimbEditorSheetProps): React.ReactElement {
@@ -406,6 +409,15 @@ export function ClimbEditorSheet({
               >
                 <Icon name="trash" color={colors.watermelonInk} size={18} strokeWidth={1.8} />
               </Pressable>
+            )}
+            {onNext !== undefined && (
+              <Button
+                label={t("logSession.addAnother")}
+                onPress={onNext}
+                variant="outline"
+                icon="plus"
+                style={{ flex: 1, paddingHorizontal: 0 }}
+              />
             )}
             <Button
               label={saving ? t("common.saving") : t("common.save")}

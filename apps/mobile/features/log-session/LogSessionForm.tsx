@@ -600,6 +600,7 @@ export function LogSessionForm({
           if (editingClimb !== null) removeClimb(editingClimb.key);
         }}
         onClose={() => setEditingKey(null)}
+        onNext={editingIndex === draft.climbs.length - 1 ? addClimb : undefined}
       />
 
       <AddCragSheet

@@ -31,6 +31,7 @@ export const logSession = {
   "logSession.durationOptional": "Durée · optionnelle",
   "logSession.climbsCount": "Voies · {n}",
   "logSession.addClimb": "Ajouter une voie",
+  "logSession.addAnother": "Une autre",
   "logSession.tapToEdit": "Touche une voie pour la modifier",
   "logSession.draftSaved": "Brouillon enregistré {time}",
   "logSession.saveFailed": "Impossible d'enregistrer la séance. Réessaie.",
