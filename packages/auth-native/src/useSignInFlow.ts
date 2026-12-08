@@ -146,6 +146,27 @@ export function useSignInFlow({ intent, onSignedIn, onFailed }: SignInFlowOption
     setBusy(false);
   }
 
+  // Create account is nearly always a new address, so it signs up first and turns to sign-in
+  // only for an address Clerk already knows: one round trip fewer for a new climber.
+  async function startSignUp(): Promise<boolean> {
+    if (!signUpLoaded) return false;
+    try {
+      await signUp.create({ emailAddress: email });
+    } catch (err) {
+      const code = errorCode(err);
+      if (code === "form_identifier_exists" || code === "session_exists") return false;
+      setError(errorMessage(err));
+      return true;
+    }
+    try {
+      await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
+      setPhase({ name: "code", mode: "sign-up" });
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+    return true;
+  }
+
   async function sendCode(): Promise<void> {
     if (!signInLoaded || !signUpLoaded) return;
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
@@ -154,6 +175,10 @@ export function useSignInFlow({ intent, onSignedIn, onFailed }: SignInFlowOption
     }
     setError(null);
     setBusy(true);
+    if (intent === "sign-up" && (await startSignUp())) {
+      setBusy(false);
+      return;
+    }
     try {
       const attempt = await signIn.create({ identifier: email });
       if (attempt.supportedFirstFactors?.some((f) => f.strategy === "password")) {
@@ -173,18 +198,7 @@ export function useSignInFlow({ intent, onSignedIn, onFailed }: SignInFlowOption
         setBusy(false);
         return;
       }
-      if (intent === "sign-in") {
-        setError(t("auth.noAccount"));
-        setBusy(false);
-        return;
-      }
-      try {
-        await signUp.create({ emailAddress: email });
-        await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
-        setPhase({ name: "code", mode: "sign-up" });
-      } catch (signUpErr) {
-        setError(errorMessage(signUpErr));
-      }
+      setError(t("auth.noAccount"));
     }
     setBusy(false);
   }
