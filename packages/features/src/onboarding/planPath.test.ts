@@ -4,6 +4,7 @@ import {
   CLIMBING,
   EMPTY_PATH,
   placedWorkouts,
+  withClimbingDay,
   seededPath,
   withDay,
   withKnown,
@@ -99,5 +100,18 @@ describe("picking and placing", () => {
   it("leaves a picked workout with no day out of the block", () => {
     const p: PlanPath = { ...EMPTY_PATH, workouts: ["a", "b", "c"], days: { a: [1], b: [] } };
     expect(placedWorkouts(p)).toEqual(["a"]);
+  });
+});
+
+describe("withClimbingDay", () => {
+  it("puts Climbing on the day and takes it off again, picking it first when it was taken out", () => {
+    const picked: PlanPath = { ...EMPTY_PATH, workouts: [CLIMBING, "max10"] };
+    const on = withClimbingDay(picked, 3);
+    expect(on.days[CLIMBING]).toEqual([3]);
+    expect(withClimbingDay(on, 3).days[CLIMBING]).toEqual([]);
+    const out: PlanPath = { ...EMPTY_PATH, workouts: ["max10"] };
+    const back = withClimbingDay(out, 1);
+    expect(back.workouts).toEqual(["max10", CLIMBING]);
+    expect(back.days[CLIMBING]).toEqual([1]);
   });
 });

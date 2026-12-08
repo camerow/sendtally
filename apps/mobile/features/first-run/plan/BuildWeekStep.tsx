@@ -66,6 +66,7 @@ export function BuildWeekStep({
         week={step.week}
         meta={t("onboarding.plan.week.perWeek", { count: step.sessions })}
         empty={t("onboarding.plan.build.tapDays")}
+        onToggle={step.toggleClimbingDay}
       />
       <View style={{ gap: 2 }}>
         <Label color={colors.textSecondary}>{t("workouts.fromLibrary")}</Label>
