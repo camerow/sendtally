@@ -1,6 +1,6 @@
 import { useAuth } from "@clerk/clerk-expo";
 import React from "react";
-import { Alert, Platform } from "react-native";
+import { Alert, AppState, Platform } from "react-native";
 import { SendtallyApi, type TokenProvider } from "@sendtally/api-client";
 import { t } from "@sendtally/features/i18n";
 import { queryOutbox } from "@sendtally/features/outbox";
@@ -35,4 +35,20 @@ export function useApi(): SendtallyApi {
     void outbox.drain();
   }, [getToken]);
   return api;
+}
+
+/**
+ * Clerk mints a session token that lasts a minute and, in the app, renews it only when a request
+ * asks, so the first request after a pause waited on that renewal. Asking every few seconds while
+ * the app is open renews it ahead of time; a token that is still fresh answers from Clerk's cache.
+ */
+export function useTokenKeptFresh(): void {
+  const { isSignedIn, getToken } = useAuth();
+  React.useEffect(() => {
+    if (isSignedIn !== true) return;
+    const id = setInterval(() => {
+      if (AppState.currentState === "active") void getToken().catch(() => undefined);
+    }, 10_000);
+    return () => clearInterval(id);
+  }, [isSignedIn, getToken]);
 }
