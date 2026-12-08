@@ -69,6 +69,10 @@ const advance = async (ms: number): Promise<void> => {
 const add = async (grade: string): Promise<void> => {
   await fireEvent.press(screen.getByLabelText(grade));
 };
+/** What a time field in a row reads, as a screen reader hears it. */
+const timeIn = (label: string): unknown =>
+  screen.getByLabelText(label).props.accessibilityValue?.text;
+
 const finished = async (): Promise<unknown> => {
   await fireEvent.press(screen.getByText("Finish"));
   const href = jest.mocked(router.replace).mock.calls.at(-1)?.[0];
@@ -208,7 +212,12 @@ describe("Climbing inside the workout", () => {
   it("draws a timed circuit's later laps at 0:00 of their time, each with its tick", async () => {
     const timed = runOf("Circuit laps", { sets: 3, onS: 270 });
     await renderWithHang(<SetsScreen run={timed} />, hangData(), { exercises });
-    expect(screen.getAllByText("0:00 of 4:30")).toHaveLength(3);
+    expect(["Lap 1 · Time", "Lap 2 · Time", "Lap 3 · Time"].map(timeIn)).toEqual([
+      "00:00",
+      "00:00",
+      "00:00",
+    ]);
+    expect(screen.getAllByText("of 4:30")).toHaveLength(3);
     expect(screen.getByLabelText("Lap 3")).toBeTruthy();
   });
 
@@ -219,7 +228,7 @@ describe("Climbing inside the workout", () => {
     await advance(20_000);
     await fireEvent.press(screen.getByLabelText("Lap 1, Pause"));
     await advance(60_000);
-    expect(screen.getByText("0:20 of 4:30")).toBeTruthy();
+    expect(timeIn("Lap 1 · Time")).toBe("00:20");
     await fireEvent.press(screen.getByLabelText("Lap 1, Start"));
     await advance(10_000);
     await fireEvent.press(screen.getByLabelText("Lap 1"));
@@ -234,8 +243,8 @@ describe("Climbing inside the workout", () => {
     await advance(40_000);
     await fireEvent.press(screen.getByLabelText("Lap 2, Start"));
     await advance(15_000);
-    expect(screen.getByText("0:40 of 4:30")).toBeTruthy();
-    expect(screen.getByText("0:15 of 4:30")).toBeTruthy();
+    expect(timeIn("Lap 1 · Time")).toBe("00:40");
+    expect(timeIn("Lap 2 · Time")).toBe("00:15");
     expect(screen.getByLabelText("Lap 2, Pause")).toBeTruthy();
     const done = (await finished()) as { sets: { onS?: number }[] }[];
     expect(done[0]?.sets).toEqual([{ onS: 40 }]);
@@ -252,7 +261,7 @@ describe("Climbing inside the workout", () => {
     await renderWithHang(<SetsScreen run={timed} />, hangData(), { exercises });
     await fireEvent.press(screen.getByLabelText("Lap 1"));
     await fireEvent.press(screen.getByLabelText("Climb in set 1"));
-    expect(screen.getByText("4:30 of 4:30")).toBeTruthy();
+    expect(timeIn("Lap 1 · Time")).toBe("04:30");
     expect(screen.queryByLabelText("Lap 1 · Fewer moves")).toBeNull();
   });
 
@@ -263,7 +272,7 @@ describe("Climbing inside the workout", () => {
     });
     await add("V1");
     await fireEvent.press(screen.getByLabelText("Climb 1, V1, Sent"));
-    await fireEvent.press(screen.getByLabelText("Start"));
+    await fireEvent.press(screen.getByLabelText("Set 1, Start"));
     await advance(61_000);
     expect(screen.getByLabelText("Open ARC, 1 climb · 1 sent · top V1")).toBeTruthy();
   });
@@ -281,7 +290,7 @@ describe("Climbing inside the workout", () => {
     await advance(20_000);
     await fireEvent.press(screen.getByLabelText("Climb in set 1"));
     await advance(10_000);
-    expect(screen.getByText("0:30 of 4:30")).toBeTruthy();
+    expect(timeIn("Lap 1 · Time")).toBe("00:30");
     await fireEvent.press(screen.getByLabelText("Lap 1"));
     const done = (await finished()) as { sets: { onS?: number }[] }[];
     expect(done[0]?.sets).toEqual([{ onS: 30 }]);
@@ -299,8 +308,7 @@ describe("Climbing inside the workout", () => {
     await fireEvent.press(screen.getByLabelText("Lap 1, Start"));
     await fireEvent.press(screen.getByLabelText("Climb in set 1"));
     await advance(300_000);
-    expect(screen.queryByText("5:00 of 4:30")).toBeNull();
-    expect(screen.getByText("4:30 of 4:30")).toBeTruthy();
+    expect(timeIn("Lap 1 · Time")).toBe("04:30");
     expect(screen.getByLabelText("Lap 2, Start")).toBeTruthy();
     const done = (await finished()) as { sets: { onS?: number }[] }[];
     expect(done[0]?.sets).toEqual([{ onS: 270 }]);
@@ -327,14 +335,14 @@ describe("Climbing inside the workout", () => {
     });
     await add("V1");
     await advance(30_000);
-    expect(screen.getByText("0:00")).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText("Start"));
+    expect(timeIn("Set 1 · Time")).toBe("00:00:00");
+    await fireEvent.press(screen.getByLabelText("Set 1, Start"));
     await advance(20_000);
-    expect(screen.getByText("0:20")).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText("Pause"));
+    expect(timeIn("Set 1 · Time")).toBe("00:00:20");
+    await fireEvent.press(screen.getByLabelText("Set 1, Pause"));
     await advance(30_000);
-    expect(screen.getByText("0:20")).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText("Start"));
+    expect(timeIn("Set 1 · Time")).toBe("00:00:20");
+    await fireEvent.press(screen.getByLabelText("Set 1, Start"));
     await advance(41_000);
     expect(screen.getByLabelText("Rest, 0:30 left")).toBeTruthy();
     const done = (await finished()) as { sets: { onS?: number; climbs: unknown[] }[] }[];
@@ -347,12 +355,50 @@ describe("Climbing inside the workout", () => {
       exercises: [anExercise("e2", "ARC", "climbing", { measure: "seconds" })],
     });
     await add("V1");
-    await fireEvent.press(screen.getByLabelText("Start"));
+    await fireEvent.press(screen.getByLabelText("Set 1, Start"));
     await advance(61_000);
     await fireEvent.press(screen.getByLabelText("Set 1 · Time"));
     for (const key of ["1", "3", "0", "Done"]) await fireEvent.press(screen.getByLabelText(key));
     const done = (await finished()) as { sets: { onS?: number }[] }[];
     expect(done[0]?.sets[0]).toMatchObject({ onS: 90 });
+  });
+
+  it("types the time of the set on the wall, pausing its clock, and of a set to come, in their lines", async () => {
+    const arc = runOf("ARC", { sets: 2, onS: 60, setRestS: 30 });
+    await renderWithHang(<SetsScreen run={arc} />, hangData(), {
+      exercises: [anExercise("e2", "ARC", "climbing", { measure: "seconds" })],
+    });
+    await add("V1");
+    await fireEvent.press(screen.getByLabelText("Set 1, Start"));
+    await advance(10_000);
+    await fireEvent.press(screen.getByLabelText("Set 1 · Time"));
+    for (const key of ["4", "5", "Done"]) await fireEvent.press(screen.getByLabelText(key));
+    await advance(10_000);
+    expect(timeIn("Set 1 · Time")).toBe("00:00:45");
+    expect(screen.getByLabelText("Set 1, Start")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Set 2 · Time"));
+    for (const key of ["5", "0", "Done"]) await fireEvent.press(screen.getByLabelText(key));
+    await fireEvent.press(screen.getByLabelText("Climb in set 2"));
+    await add("V2");
+    const done = (await finished()) as { sets: { onS?: number }[] }[];
+    expect(done[0]?.sets.map((x) => x.onS)).toEqual([45, 50]);
+  });
+
+  it("types a timed lap's time in its row, on the wall or logged, and logs the time typed", async () => {
+    const timed = runOf("Circuit laps", { sets: 2, onS: 270 });
+    await renderWithHang(<SetsScreen run={timed} />, hangData(), { exercises });
+    await fireEvent.press(screen.getByLabelText("Lap 1, Start"));
+    await advance(20_000);
+    await fireEvent.press(screen.getByLabelText("Lap 1 · Time"));
+    for (const key of ["1", "0", "0", "Done"]) await fireEvent.press(screen.getByLabelText(key));
+    await advance(20_000);
+    expect(timeIn("Lap 1 · Time")).toBe("01:00");
+    expect(screen.getByLabelText("Lap 1, Start")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Lap 1"));
+    await fireEvent.press(screen.getByLabelText("Lap 1 · Time"));
+    for (const key of ["2", "0", "0", "Done"]) await fireEvent.press(screen.getByLabelText(key));
+    const done = (await finished()) as { sets: { onS?: number }[] }[];
+    expect(done[0]?.sets).toEqual([{ onS: 120 }]);
   });
 
   it("keeps a set with no target open until the next set's line, and adds to an ended set from its line", async () => {
@@ -464,7 +510,7 @@ describe("Climbing inside the workout", () => {
     expect(row.props.accessibilityActions).toEqual([{ name: "longpress", label: "Edit climb" }]);
     expect(screen.queryAllByLabelText("Start")).toHaveLength(0);
     await fireEvent.press(screen.getAllByLabelText("Climb in set 1")[1]!);
-    expect(screen.getByLabelText("Start")).toBeTruthy();
+    expect(screen.getByLabelText("Set 1, Start")).toBeTruthy();
     expect(screen.getByLabelText("Climb 1, V5")).toBeTruthy();
     expect(screen.queryByText("Climb this now")).toBeNull();
   });

@@ -354,6 +354,22 @@
   cursor: pointer;
 }
 
+.climb-set-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.climb-set-line .climb-set-head {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.climb-set-wall {
+  flex: 0 0 auto;
+}
+
 .climb-set-time {
   font-family: var(--font-mono);
   font-size: 13px;
@@ -462,10 +478,6 @@
 
 .climb-picker-segments .segmented {
   width: 100%;
-}
-
-.wall-clock {
-  margin-top: 8px;
 }
 
 .clock-toggle {

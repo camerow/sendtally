@@ -113,6 +113,22 @@ const button = (label: string): HTMLButtonElement | undefined =>
   );
 const byLabel = (label: string): HTMLElement | null =>
   container.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+const timeIn = (label: string): string | undefined => {
+  const named = [...container.querySelectorAll("label")].find((l) => l.textContent === label);
+  return named === undefined
+    ? undefined
+    : (document.getElementById(named.htmlFor) as HTMLInputElement | null)?.value;
+};
+const typeTime = (label: string, digits: string): void => {
+  const named = [...container.querySelectorAll("label")].find((l) => l.textContent === label);
+  const input = document.getElementById(named?.htmlFor ?? "") as HTMLInputElement;
+  act(() => {
+    input.focus();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, digits);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  act(() => input.blur());
+};
 const texts = (selector: string): string[] =>
   Array.from(container.querySelectorAll(selector)).map((e) => e.textContent ?? "");
 const click = async (label: string): Promise<void> => {
@@ -229,11 +245,26 @@ describe("Climbing inside the workout", () => {
   it("runs a time set's clock only from its own button", async () => {
     await mount(runOf("ARC", { sets: 2, onS: 60, setRestS: 30 }));
     await add("V1");
-    expect(byLabel("0:00 of 1:00")).not.toBeNull();
-    await click("Start");
-    expect(button("Pause")).toBeDefined();
-    await click("Pause");
-    expect(button("Start")).toBeDefined();
+    expect(timeIn("Set 1 · Time")).toBe("00:00:00");
+    expect(texts(".lap-of")).toEqual(["of 1:00", "of 1:00"]);
+    await click("Set 1, Start");
+    expect(button("Set 1, Pause")).toBeDefined();
+    await click("Set 1, Pause");
+    expect(button("Set 1, Start")).toBeDefined();
+  });
+
+  it("types the time of the set on the wall, pausing its clock, and of a set to come", async () => {
+    await mount(runOf("ARC", { sets: 2, onS: 60, setRestS: 30 }));
+    await add("V1");
+    await click("Set 1, Start");
+    typeTime("Set 1 · Time", "45");
+    expect(timeIn("Set 1 · Time")).toBe("00:00:45");
+    expect(button("Set 1, Start")).toBeDefined();
+    typeTime("Set 2 · Time", "50");
+    await click("Climb in set 2");
+    await add("V2");
+    const done = (await finished()) as { sets: { onS?: number }[] }[];
+    expect(done[0]?.sets.map((x) => x.onS)).toEqual([45, 50]);
   });
 
   it("ticks a lap at its moves, lowers them for a fall, and takes back a lap with its −", async () => {
@@ -284,7 +315,11 @@ describe("Climbing inside the workout", () => {
 
     it("draws its later laps at 0:00 of their time, each with its tick", async () => {
       await mount(timed);
-      expect(texts(".climb-line")).toEqual(["0:00 of 4:30", "0:00 of 4:30", "0:00 of 4:30"]);
+      expect(["Lap 1 · Time", "Lap 2 · Time", "Lap 3 · Time"].map(timeIn)).toEqual([
+        "00:00",
+        "00:00",
+        "00:00",
+      ]);
       expect(byLabel("Lap 3")).not.toBeNull();
     });
 
@@ -294,7 +329,7 @@ describe("Climbing inside the workout", () => {
       advance(20_000);
       await click("Lap 1, Pause");
       advance(60_000);
-      expect(texts(".climb-line")[0]).toBe("0:20 of 4:30");
+      expect(timeIn("Lap 1 · Time")).toBe("00:20");
       await click("Lap 1, Start");
       advance(10_000);
       await tick("Lap 1");
@@ -308,7 +343,7 @@ describe("Climbing inside the workout", () => {
       advance(40_000);
       await click("Lap 2, Start");
       advance(15_000);
-      expect(texts(".climb-line")[0]).toBe("0:40 of 4:30");
+      expect(timeIn("Lap 1 · Time")).toBe("00:40");
       expect(button("Lap 2, Pause")).toBeDefined();
       await tick("Lap 2");
       const done = (await finished()) as { sets: { onS?: number }[] }[];
