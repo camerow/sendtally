@@ -21,7 +21,7 @@ name: climb-note
     direction: DOWN
     centerElement: true
 - tapOn: "Add climb"
-- assertVisible: "2 OF 2"
+- assertVisible: "1 OF 1"
 - assertVisible: "A climb must have a name to have a note.*"
 - tapOn: "Name (optional)"
 - inputText: "Maestro Arete"

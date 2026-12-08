@@ -104,12 +104,28 @@ async function renderForm(): Promise<void> {
 const saveButton = () => screen.getAllByText("Done").at(-1)!;
 
 describe("saving a new session", () => {
+  it("starts with no climbs, so the first Add climb is climb 1", async () => {
+    await renderForm();
+    expect(screen.getByText("Climbs · 0")).toBeTruthy();
+    await fireEvent.press(screen.getAllByText("Add climb")[0]!);
+    expect(screen.getByText("1 of 1")).toBeTruthy();
+  });
+
+  it("asks for a climb before saving none", async () => {
+    await renderForm();
+    await fireEvent.press(saveButton());
+    expect(mockLogSession).not.toHaveBeenCalled();
+    expect(screen.getByText("Add at least one climb.")).toBeTruthy();
+  });
+
   it("saves with a date and no start or end time", async () => {
     await renderForm();
     expect(screen.getByLabelText("Duration")).toBeTruthy();
     expect(screen.queryByLabelText("Start")).toBeNull();
     expect(screen.queryByText("+ Add start and end time")).toBeNull();
 
+    await fireEvent.press(screen.getAllByText("Add climb")[0]!);
+    await fireEvent.press(screen.getByText("Save"));
     await fireEvent.press(saveButton());
 
     expect(mockLogSession).toHaveBeenCalledTimes(1);
@@ -124,6 +140,8 @@ describe("logging a planned climbing day", () => {
   it("saves under the workout's name, on the planned day, against its plan", async () => {
     mockParams = { membershipId: "m1", week: "2", name: "Skill Climbing", date: "2026-12-01" };
     await renderForm();
+    await fireEvent.press(screen.getAllByText("Add climb")[0]!);
+    await fireEvent.press(screen.getByText("Save"));
     await fireEvent.press(saveButton());
     expect(mockLogSession.mock.calls[0]![0]).toMatchObject({
       name: "Skill Climbing",
@@ -189,13 +207,13 @@ describe("each climb's area", () => {
     await fireEvent.press(addClimb());
     await fireEvent.changeText(screen.getByPlaceholderText(/name/i), "Arete");
     await fireEvent.press(screen.getByText("Add another"));
-    expect(screen.getByText("3 of 3")).toBeTruthy();
+    expect(screen.getByText("2 of 2")).toBeTruthy();
     await fireEvent.changeText(screen.getByPlaceholderText(/name/i), "Slab");
     await fireEvent.press(screen.getByText("Save"));
     await fireEvent.press(saveButton());
 
     const input = mockLogSession.mock.calls[0]![0];
-    expect(input.climbs.map((c) => c.name)).toEqual([undefined, "Arete", "Slab"]);
+    expect(input.climbs.map((c) => c.name)).toEqual(["Arete", "Slab"]);
   });
 
   it("leaves the form and sits in the climb sheet, outdoors for every climb", async () => {
@@ -212,7 +230,7 @@ describe("each climb's area", () => {
     await fireEvent.press(saveButton());
 
     const input = mockLogSession.mock.calls[0]![0];
-    expect(input.climbs.map((c) => c.areaId)).toEqual([undefined, "a1", "a1"]);
+    expect(input.climbs.map((c) => c.areaId)).toEqual(["a1", "a1"]);
     expect(input).not.toHaveProperty("areaId");
   });
 
@@ -233,6 +251,6 @@ describe("each climb's area", () => {
     await fireEvent.press(saveButton());
 
     const input = mockLogSession.mock.calls[0]![0];
-    expect(input.climbs.map((c) => c.areaId)).toEqual([undefined, undefined, "a1"]);
+    expect(input.climbs.map((c) => c.areaId)).toEqual([undefined, "a1"]);
   });
 });

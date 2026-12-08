@@ -50,7 +50,7 @@ export type ClimbEditorSheetProps = {
   climb: ClimbDraft | null;
   index: number;
   count: number;
-  /** The form keeps one climb; a live session may lose its last one. */
+  /** Off by default for the last climb left; the form and a live session may lose it. */
   removable?: boolean;
   /** It opens on a climb already logged, so it reads Edit climb. */
   editing?: boolean;

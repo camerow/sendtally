@@ -24,7 +24,7 @@ name: areas-log-form
     direction: DOWN
     centerElement: true
 - tapOn: "Add climb"
-- assertVisible: "2 OF 2"
+- assertVisible: "1 OF 1"
 # The area sits in the climb sheet, and its add sheet opens over it.
 - tapOn: "Search areas"
 - inputText: "Qzx never added"
@@ -34,7 +34,7 @@ name: areas-log-form
 - tapOn:
     point: "50%,15%"
 - assertNotVisible: "Add an area"
-- assertVisible: "2 OF 2"
+- assertVisible: "1 OF 1"
 - tapOn: "Name (optional)"
 - inputText: "Qzx never added"
 - tapOn: "\\+ Add “Qzx never added” to Areas"
@@ -44,9 +44,9 @@ name: areas-log-form
 - tapOn:
     point: "50%,15%"
 - assertNotVisible: "Add a climb"
-- assertVisible: "2 OF 2"
+- assertVisible: "1 OF 1"
 - tapOn: "Save"
-- assertNotVisible: "2 OF 2"
+- assertNotVisible: "1 OF 1"
 - scrollUntilVisible:
     element:
       text: "LOG"

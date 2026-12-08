@@ -140,6 +140,7 @@ export function LogSessionForm({
       withSessionPrefill(
         {
           ...emptySessionDraft(new Date(), gradePrefs),
+          climbs: [],
           ...(plan.membershipId === null ? {} : { plan }),
         },
         { name: firstParam(params.name), date: firstParam(params.date) }
@@ -532,18 +533,20 @@ export function LogSessionForm({
           height={40}
           style={{ alignSelf: "flex-start" }}
         />
-        <Text
-          style={{
-            fontFamily: fonts.monoMedium,
-            fontSize: 10,
-            letterSpacing: 0.8,
-            textTransform: "uppercase",
-            color: colors.textFaint,
-            textAlign: "center",
-          }}
-        >
-          {t("logSession.tapToEdit")}
-        </Text>
+        {draft.climbs.length > 0 && (
+          <Text
+            style={{
+              fontFamily: fonts.monoMedium,
+              fontSize: 10,
+              letterSpacing: 0.8,
+              textTransform: "uppercase",
+              color: colors.textFaint,
+              textAlign: "center",
+            }}
+          >
+            {t("logSession.tapToEdit")}
+          </Text>
+        )}
 
         {error !== null && (
           <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.watermelonInk }}>
@@ -562,6 +565,7 @@ export function LogSessionForm({
         climb={editingClimb}
         index={editingIndex}
         count={draft.climbs.length}
+        removable
         editing={editingKey !== addedKey}
         prefs={gradePrefs}
         gyms={circuitChoices}
