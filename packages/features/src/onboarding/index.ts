@@ -35,7 +35,7 @@ export {
 } from "./planMaths";
 export { resetPlanPath, setPlanPath, usePlanPath, pickToggled, type PlanPath } from "./planPath";
 export { useSeededPlanPath } from "./useSeededPlanPath";
-export { useHistoryCard } from "./useHistoryCard";
+export { useHistoryCard, usePrefetchHistoryCard } from "./useHistoryCard";
 export {
   ADD_OUTCOMES,
   addClimbHint,

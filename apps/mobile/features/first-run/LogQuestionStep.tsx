@@ -6,15 +6,24 @@ import {
   FIRST_RUN_SOURCES,
   firstRunNextLabel,
   firstRunSourceLabel,
+  usePrefetchHistoryCard,
   type FirstRunSource,
 } from "@sendtally/features/settings";
+import type { SendtallyApi } from "@sendtally/api-client";
 import { OptionRow } from "../../components/OptionRow";
 import { Button } from "../training/components/Button";
 import { Title } from "../training/components/Title";
 import { WizardFrame } from "./WizardFrame";
 
 /** H1: where their climbing lives, so the next step can fetch it. */
-export function LogQuestionStep({ wizard }: { wizard: Wizard }): React.ReactElement {
+export function LogQuestionStep({
+  wizard,
+  api,
+}: {
+  wizard: Wizard;
+  api: SendtallyApi;
+}): React.ReactElement {
+  usePrefetchHistoryCard(api);
   const [source, setSource] = React.useState<FirstRunSource | null>(null);
   const answer = (s: FirstRunSource): void => {
     wizard.answerLog(s);
