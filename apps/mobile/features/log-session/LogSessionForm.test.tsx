@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { LogSessionInput } from "@sendtally/api-client";
 import type * as LogSession from "@sendtally/features/log-session";
+import type * as LedgerRow from "./ClimbLedgerRow";
 import { LogSessionForm } from "./LogSessionForm";
 
 const mockLogSession = jest.fn((_input: LogSessionInput, _fingerprint?: string) => "manual-1");
@@ -70,6 +71,17 @@ jest.mock("@react-native-community/datetimepicker", () => ({
   DateTimePickerAndroid: { open: jest.fn() },
 }));
 
+let mockRowRenders = 0;
+jest.mock("./ClimbLedgerRow", () => {
+  const actual = jest.requireActual<typeof LedgerRow>("./ClimbLedgerRow");
+  return {
+    ClimbLedgerRow: (props: Parameters<typeof actual.ClimbLedgerRow>[0]) => {
+      mockRowRenders++;
+      return <actual.ClimbLedgerRow {...props} />;
+    },
+  };
+});
+
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 afterEach(() => queryClient.clear());
@@ -119,6 +131,29 @@ describe("logging a planned climbing day", () => {
       membershipId: "m1",
       week: 2,
     });
+  });
+});
+
+describe("autosave", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("writes the draft without drawing the form again", async () => {
+    await renderForm();
+    const name = (): ReturnType<typeof screen.getByPlaceholderText> =>
+      screen.getByPlaceholderText("Tuesday night session");
+    for (const typed of ["T", "Tu", "Tue"]) {
+      await fireEvent.changeText(name(), typed);
+      await act(() => jest.advanceTimersByTime(1000));
+    }
+    await fireEvent.changeText(name(), "Tues");
+    const typed = mockRowRenders;
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(mockRowRenders).toBe(typed);
   });
 });
 
