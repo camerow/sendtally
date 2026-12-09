@@ -1,5 +1,5 @@
 import React from "react";
-import type { WorkoutKind } from "@sendtally/core/hang";
+import type { Weekday, WorkoutKind } from "@sendtally/core/hang";
 import { t } from "@sendtally/features/i18n";
 import { DarkWeek } from "../../../../components/DarkWeek";
 import { DarkCard } from "../../components/DarkCard";
@@ -11,13 +11,15 @@ export type WeekCardProps = {
   meta: string;
   /** The line beside the label while no day is on. */
   empty: string;
+  /** Makes each day a control, as on the step that builds the week. */
+  onToggle?: (day: Weekday) => void;
 };
 
 /** "Your week": seven days, lit where training lands, with each workout's mark on its days. */
-export function WeekCard({ week, meta, empty }: WeekCardProps): React.ReactElement {
+export function WeekCard({ week, meta, empty, onToggle }: WeekCardProps): React.ReactElement {
   return (
     <DarkCard label={t("plan.week")} meta={week.some((d) => d !== null) ? meta : empty}>
-      <DarkWeek week={week} />
+      <DarkWeek week={week} {...(onToggle === undefined ? {} : { onToggle })} />
     </DarkCard>
   );
 }

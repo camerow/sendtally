@@ -146,6 +146,27 @@ export function useSignInFlow({ intent, onSignedIn, onFailed }: SignInFlowOption
     setBusy(false);
   }
 
+  // Create account is nearly always a new address, so it signs up first and turns to sign-in
+  // only for an address Clerk already knows: one round trip fewer for a new climber.
+  async function startSignUp(): Promise<boolean> {
+    if (!signUpLoaded) return false;
+    try {
+      await signUp.create({ emailAddress: email });
+    } catch (err) {
+      const code = errorCode(err);
+      if (code === "form_identifier_exists" || code === "session_exists") return false;
+      setError(errorMessage(err));
+      return true;
+    }
+    try {
+      await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
+      setPhase({ name: "code", mode: "sign-up" });
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+    return true;
+  }
+
   async function sendCode(): Promise<void> {
     if (!signInLoaded || !signUpLoaded) return;
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
@@ -154,6 +175,10 @@ export function useSignInFlow({ intent, onSignedIn, onFailed }: SignInFlowOption
     }
     setError(null);
     setBusy(true);
+    if (intent === "sign-up" && (await startSignUp())) {
+      setBusy(false);
+      return;
+    }
     try {
       const attempt = await signIn.create({ identifier: email });
       if (attempt.supportedFirstFactors?.some((f) => f.strategy === "password")) {
@@ -173,25 +198,15 @@ export function useSignInFlow({ intent, onSignedIn, onFailed }: SignInFlowOption
         setBusy(false);
         return;
       }
-      if (intent === "sign-in") {
-        setError(t("auth.noAccount"));
-        setBusy(false);
-        return;
-      }
-      try {
-        await signUp.create({ emailAddress: email });
-        await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
-        setPhase({ name: "code", mode: "sign-up" });
-      } catch (signUpErr) {
-        setError(errorMessage(signUpErr));
-      }
+      setError(t("auth.noAccount"));
     }
     setBusy(false);
   }
 
-  async function verifyCode(): Promise<void> {
+  async function verifyCode(entered = code): Promise<void> {
     if (!signInLoaded || !signUpLoaded || phase.name !== "code") return;
-    if (!/^\d{6}$/.test(code.trim())) {
+    const typed = entered.trim();
+    if (!/^\d{6}$/.test(typed)) {
       setError(t("auth.invalidCode"));
       return;
     }
@@ -201,7 +216,7 @@ export function useSignInFlow({ intent, onSignedIn, onFailed }: SignInFlowOption
       if (phase.mode === "second-factor") {
         const result = await signIn.attemptSecondFactor({
           strategy: "email_code",
-          code: code.trim(),
+          code: typed,
         });
         if (result.status === "complete" && setActive !== undefined) {
           await setActive({ session: result.createdSessionId });
@@ -211,7 +226,7 @@ export function useSignInFlow({ intent, onSignedIn, onFailed }: SignInFlowOption
       } else if (phase.mode === "sign-in") {
         const result = await signIn.attemptFirstFactor({
           strategy: "email_code",
-          code: code.trim(),
+          code: typed,
         });
         if (result.status === "complete" && setActive !== undefined) {
           await setActive({ session: result.createdSessionId });
@@ -220,7 +235,7 @@ export function useSignInFlow({ intent, onSignedIn, onFailed }: SignInFlowOption
         }
         if (await continueSecondFactor(result)) return;
       } else {
-        const result = await signUp.attemptEmailAddressVerification({ code: code.trim() });
+        const result = await signUp.attemptEmailAddressVerification({ code: typed });
         if (result.status === "complete" && result.createdSessionId !== null) {
           await clerk.setActive({ session: result.createdSessionId });
           onSignedIn("signed-up");
@@ -298,7 +313,11 @@ export function useSignInFlow({ intent, onSignedIn, onFailed }: SignInFlowOption
     email,
     setEmail: clearingError(setEmail),
     code,
-    setCode: clearingError(setCode),
+    setCode: (value) => {
+      setCode(value);
+      setError(null);
+      if (!busy && /^\d{6}$/.test(value.trim())) void verifyCode(value);
+    },
     password,
     setPassword: clearingError(setPassword),
     error,

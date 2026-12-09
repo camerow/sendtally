@@ -186,16 +186,20 @@ export function ResultFields({ climb, known, onChange }: ResultFieldsProps): Rea
           <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.gunmetal }}>
             {sent ? sendStyleLabel(discipline, outcome.style) : t("logSession.attempt")}
           </Text>
-          <Text
-            style={{
-              fontFamily: fonts.mono,
-              fontSize: 11,
-              letterSpacing: 0.4,
-              color: colors.textMuted,
-            }}
-          >
-            {sends === 0 ? t("logSession.noSendsYet") : t("logSession.sendCount", { count: sends })}
-          </Text>
+          {known !== null && (
+            <Text
+              style={{
+                fontFamily: fonts.mono,
+                fontSize: 11,
+                letterSpacing: 0.4,
+                color: colors.textMuted,
+              }}
+            >
+              {sends === 0
+                ? t("logSession.noSendsYet")
+                : t("logSession.sendCount", { count: sends })}
+            </Text>
+          )}
         </View>
         <Text style={label}>{t("common.sent")}</Text>
         <SwitchTrack checked={sent} />

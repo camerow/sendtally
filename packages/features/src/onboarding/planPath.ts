@@ -95,6 +95,10 @@ export const withDay = (p: PlanPath, id: string, day: Weekday): PlanPath => {
   return { ...p, days: { ...p.days, [id]: [...next].sort((a, b) => a - b) } };
 };
 
+/** Puts Climbing on a day, or takes it off, picking it first if it was taken out: what a tap on the week card does. */
+export const withClimbingDay = (p: PlanPath, day: Weekday): PlanPath =>
+  withDay(p.workouts.includes(CLIMBING) ? p : pickToggled(p, CLIMBING), CLIMBING, day);
+
 /** The picked workouts with a day: the block holds these, and a pick with no day is left out. */
 /** The walk less any workout the library no longer has, so a deleted one is neither drawn nor scheduled. */
 export const withKnown = (p: PlanPath, known: (id: string) => boolean): PlanPath =>

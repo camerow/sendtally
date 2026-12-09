@@ -58,7 +58,7 @@ const fieldLabel = {
 export function AddClimbsStep({ wizard, api }: Parameters<StepComponent>[0]): React.ReactElement {
   const scales = useDisplayScales();
   const card = useHistoryCard(api);
-  const { state } = useClimbs(api);
+  const { state, reload } = useClimbs(api);
   const mine = state.status === "ready" ? state.data.climbs : [];
   const fresh = (scale: ClimbDraft["scale"]): ClimbDraft => ({
     ...newClimb("climb-1", scale),
@@ -82,28 +82,41 @@ export function AddClimbsStep({ wizard, api }: Parameters<StepComponent>[0]): Re
   const canAdd = gradePicked(climb) && hint !== "needsName" && !saving;
   const years = Array.from({ length: YEARS }, (_, i) => String(now.getFullYear() - i));
 
-  const add = (): void => {
-    if (!canAdd) return;
+  const save = (): Promise<readonly AddedClimb[] | null> => {
     setSaving(true);
     setFailed(false);
-    logClimbOnDay(api, asLogged(climb, outcome), day ?? yearDate(year, now), []).then(
+    return logClimbOnDay(api, asLogged(climb, outcome), day ?? yearDate(year, now), []).then(
       () => {
         wizard.capture("climb_added", climbAddedEvent(climb, outcome, day));
-        setAdded((list) => [
-          addedClimb(`${list.length}`, climb, outcome, { year, day }, scales),
-          ...list,
-        ]);
+        const list = [
+          addedClimb(`${added.length}`, climb, outcome, { year, day }, scales),
+          ...added,
+        ];
+        setAdded(list);
         setClimb({ ...climb, name: "", grade: "" });
         setSaving(false);
+        return list;
       },
       () => {
         setSaving(false);
         setFailed(true);
+        return null;
       }
     );
   };
 
-  const total = card?.climbs ?? 0;
+  const add = (): void => {
+    if (canAdd) void save();
+  };
+
+  const see = async (): Promise<void> => {
+    const list = canAdd ? await save() : added;
+    if (list === null) return;
+    if (canAdd) await reload();
+    wizard.next({ count: list.length, sends: sendsAdded(list) });
+  };
+
+  const shown = (card?.climbs ?? 0) + (canAdd ? 1 : 0);
   return (
     <WizardFrame
       wizard={wizard}
@@ -113,17 +126,12 @@ export function AddClimbsStep({ wizard, api }: Parameters<StepComponent>[0]): Re
           variant="primary"
           height={54}
           label={
-            total === 0
+            shown === 0
               ? t("onboarding.history.add.see")
-              : t("onboarding.history.add.seeCount", { count: total })
+              : t("onboarding.history.add.seeCount", { count: shown })
           }
-          disabled={total === 0}
-          onPress={() =>
-            wizard.next({
-              count: added.length,
-              sends: sendsAdded(added),
-            })
-          }
+          disabled={saving || shown === 0}
+          onPress={() => void see()}
         />
       }
     >

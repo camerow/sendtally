@@ -38,7 +38,7 @@ import { ReminderPromptProvider } from "../features/training/reminders/ReminderP
 import { CLERK_PUBLISHABLE_KEY } from "../lib/config";
 import { outbox } from "../lib/api";
 import { QueryProvider } from "../lib/QueryProvider";
-import { useApi } from "../lib/api";
+import { useApi, useTokenKeptFresh } from "../lib/api";
 import { useOutsideTapRoot } from "../components/outsideTap";
 import { useFreshInstallUpdate } from "../features/app-update/useFreshInstallUpdate";
 import { useUpdateCheckOnForeground } from "../features/app-update/useUpdateCheckOnForeground";
@@ -98,6 +98,7 @@ function AppStack(): React.ReactElement | null {
   useRestTone();
   useLiveHold();
   const api = useApi();
+  useTokenKeptFresh();
   if (!isLoaded) return null;
   return (
     <GradeScalesProvider api={api}>

@@ -1,6 +1,8 @@
+import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import type { SendtallyApi } from "@sendtally/api-client";
 import { useClimbs, workoutClimbSessions } from "../climbs";
+import { queries } from "../query";
 import { useDisplayScales } from "../settings/GradeScalesProvider";
 import { historyCard, type HistoryCardVM } from "./historyCard";
 
@@ -13,4 +15,13 @@ export function useHistoryCard(api: SendtallyApi): HistoryCardVM | null {
     const { sessions, activities, climbs } = state.data;
     return historyCard([...sessions, ...workoutClimbSessions(activities)], climbs, scales);
   }, [state, scales]);
+}
+
+/** Starts loading the card a step early, so the step that draws it opens with it instead of growing it in. */
+export function usePrefetchHistoryCard(api: SendtallyApi): void {
+  const client = useQueryClient();
+  React.useEffect(() => {
+    void client.prefetchQuery(queries.climbs(api));
+    void client.prefetchQuery(queries.sessionsWithClimbs(api));
+  }, [client, api]);
 }

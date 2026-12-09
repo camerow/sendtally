@@ -107,8 +107,7 @@ describe("ResultFields", () => {
   });
 
   it.each([
-    { name: "no history, attempt", known: null, sent: false, line: "No sends yet" },
-    { name: "no history, sent", known: null, sent: true, line: "No sends yet" },
+    { name: "a known climb not sent yet", known: { sends: 0 }, sent: false, line: "No sends yet" },
     {
       name: "the server's count, this climb included",
       known: { sends: 2 },
@@ -123,5 +122,11 @@ describe("ResultFields", () => {
       />
     );
     expect(screen.getByText(line)).toBeOnTheScreen();
+  });
+
+  it("says nothing about sends for a climb with no history, so a sent one never reads No sends yet", async () => {
+    await render(<Harness initial={climbAt("v", { name: "" })} />);
+    await fireEvent.press(screen.getByRole("switch", { name: "Sent" }));
+    expect(screen.queryByText("No sends yet")).toBeNull();
   });
 });

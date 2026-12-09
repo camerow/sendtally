@@ -1,12 +1,13 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Keyboard, Platform, Pressable, Text, View } from "react-native";
 import { KeyboardAvoider } from "../components/KeyboardAvoider";
 import { TextInput } from "../components/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GoogleMark, useSignInFlow } from "@sendtally/auth-native";
 import { t } from "@sendtally/features/i18n";
+import { seedNewAccountStatus } from "@sendtally/features/settings";
 import { colors, disabledOpacity, fonts, radius } from "@sendtally/design/tokens";
 import { Logo } from "../components/Logo";
 import { logConversion } from "../features/analytics/conversions";
@@ -15,15 +16,22 @@ import { SignedOutOnly } from "../features/auth/SignedOutOnly";
 import { press } from "../lib/press";
 import { Button } from "../features/training/components/Button";
 import { goBack } from "../lib/goBack";
+import { useApi } from "../lib/api";
+import { queryClient } from "../lib/QueryProvider";
 
 export default function SignIn(): React.ReactElement | null {
   const params = useLocalSearchParams<{ intent?: string }>();
   const router = useRouter();
   const capture = useCapture();
+  const api = useApi();
   const flow = useSignInFlow({
     intent: params.intent === "sign-up" ? "sign-up" : "sign-in",
     onSignedIn: (outcome) => {
-      if (outcome === "signed-up") logConversion("account_created");
+      if (outcome === "signed-up") {
+        logConversion("account_created");
+        seedNewAccountStatus(queryClient, api);
+      }
+      Keyboard.dismiss();
       router.replace("/(tabs)/sessions");
     },
     onFailed: (failure) => capture("sign_in_failed", failure),

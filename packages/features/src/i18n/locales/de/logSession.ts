@@ -31,6 +31,7 @@ export const logSession = {
   "logSession.durationOptional": "Dauer · optional",
   "logSession.climbsCount": "Klettereien · {n}",
   "logSession.addClimb": "Kletterei hinzufügen",
+  "logSession.addAnother": "Weitere",
   "logSession.tapToEdit": "Tipp auf eine Kletterei, um sie zu bearbeiten",
   "logSession.draftSaved": "Entwurf gespeichert {time}",
   "logSession.saveFailed": "Die Session konnte nicht gespeichert werden. Versuch es noch einmal.",

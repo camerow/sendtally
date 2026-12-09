@@ -5,6 +5,8 @@ import type { LogSessionDraft } from "./types";
 
 const DEBOUNCE_MS = 400;
 
+const minuteOf = (at: Date): number => Math.floor(at.getTime() / 60_000);
+
 const noStorage = (): string | null => null;
 const noSubscription = (): (() => void) => () => {};
 
@@ -23,6 +25,7 @@ function useParsedDraft(raw: string | null): StoredSessionDraft | null {
 export type DraftAutosave = {
   /** A draft from a previous visit, waiting on resume or start-fresh. */
   offered: StoredSessionDraft | null;
+  /** When the draft was last written, to the minute: what the form shows. */
   savedAt: Date | null;
   /** The form adopting the user's saved grade scale - a settling, not something they typed. */
   rebase: (draft: LogSessionDraft) => void;
@@ -45,6 +48,9 @@ export type DraftAutosave = {
  * typed anyway, and what they are typing now is the session worth keeping.
  *
  * A draft with a fingerprint is already a server session, so resuming it here would log it twice.
+ *
+ * Once nothing is on offer the form stops reading the stored draft, and a write within the
+ * minute already shown changes nothing it draws, so an autosave does not render the form again.
  */
 export function useDraftAutosave(
   storage: DraftStorage | null,
@@ -58,14 +64,14 @@ export function useDraftAutosave(
   const [saver] = React.useState<Autosaver | null>(() => {
     if (storage === null) return null;
     const created = createDraftAutosaver(storage, DEBOUNCE_MS, (at) => {
-      setSavedAt(at);
+      setSavedAt((shown) => (shown !== null && minuteOf(shown) === minuteOf(at) ? shown : at));
       setSaved(true);
     });
     created.reset(draft);
     return created;
   });
 
-  const stored = useParsedDraft(useStoredRaw(storage));
+  const stored = useParsedDraft(useStoredRaw(dismissed || saved ? null : storage));
   /**
    * Our own autosave is never an offer to resume. Which writes are ours is something the
    * saver knows, so ask it: comparing the stored draft's clock time against this form's

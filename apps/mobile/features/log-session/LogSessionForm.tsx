@@ -140,6 +140,7 @@ export function LogSessionForm({
       withSessionPrefill(
         {
           ...emptySessionDraft(new Date(), gradePrefs),
+          climbs: [],
           ...(plan.membershipId === null ? {} : { plan }),
         },
         { name: firstParam(params.name), date: firstParam(params.date) }
@@ -228,6 +229,11 @@ export function LogSessionForm({
     setAddedKey(climb.key);
     setEditingKey(climb.key);
   }
+
+  const openClimb = React.useCallback((key: string): void => {
+    setAddedKey(null);
+    setEditingKey(key);
+  }, []);
 
   const isProject = (climb: ClimbDraft): boolean => isFormProject(climb, vocabulary.isProject);
 
@@ -515,10 +521,7 @@ export function LogSessionForm({
               key={climb.key}
               climb={climb}
               project={isProject(climb)}
-              onPress={() => {
-                setAddedKey(null);
-                setEditingKey(climb.key);
-              }}
+              onPress={openClimb}
             />
           ))}
         </View>
@@ -530,18 +533,20 @@ export function LogSessionForm({
           height={40}
           style={{ alignSelf: "flex-start" }}
         />
-        <Text
-          style={{
-            fontFamily: fonts.monoMedium,
-            fontSize: 10,
-            letterSpacing: 0.8,
-            textTransform: "uppercase",
-            color: colors.textFaint,
-            textAlign: "center",
-          }}
-        >
-          {t("logSession.tapToEdit")}
-        </Text>
+        {draft.climbs.length > 0 && (
+          <Text
+            style={{
+              fontFamily: fonts.monoMedium,
+              fontSize: 10,
+              letterSpacing: 0.8,
+              textTransform: "uppercase",
+              color: colors.textFaint,
+              textAlign: "center",
+            }}
+          >
+            {t("logSession.tapToEdit")}
+          </Text>
+        )}
 
         {error !== null && (
           <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.watermelonInk }}>
@@ -560,6 +565,7 @@ export function LogSessionForm({
         climb={editingClimb}
         index={editingIndex}
         count={draft.climbs.length}
+        removable
         editing={editingKey !== addedKey}
         prefs={gradePrefs}
         gyms={circuitChoices}
@@ -598,6 +604,7 @@ export function LogSessionForm({
           if (editingClimb !== null) removeClimb(editingClimb.key);
         }}
         onClose={() => setEditingKey(null)}
+        onNext={editingIndex === draft.climbs.length - 1 ? addClimb : undefined}
       />
 
       <AddCragSheet

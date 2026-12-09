@@ -19,7 +19,8 @@ import { outcomeFill } from "./ResultFields";
 export type ClimbLedgerRowProps = {
   climb: ClimbDraft;
   project: boolean;
-  onPress: () => void;
+  /** Called with the climb's key, so one handler serves every row and a row redraws only when its climb changes. */
+  onPress: (key: string) => void;
   /** Given by the live card: tries change in place, without opening the editor. */
   onChangeTries?: (tries: number) => void;
   /** Given by the live card: the mark flips sent and attempt without opening the editor. */
@@ -144,7 +145,7 @@ function EnduranceLedgerRow({
   );
 }
 
-export function ClimbLedgerRow({
+export const ClimbLedgerRow = React.memo(function ClimbLedgerRow({
   climb,
   project,
   onPress,
@@ -152,8 +153,9 @@ export function ClimbLedgerRow({
   onToggleSent,
 }: ClimbLedgerRowProps): React.ReactElement {
   const scales = useDisplayScales();
+  const open = (): void => onPress(climb.key);
   if (climb.endurance !== undefined)
-    return <EnduranceLedgerRow climb={climb} onPress={tap(onPress)} />;
+    return <EnduranceLedgerRow climb={climb} onPress={tap(open)} />;
   const named = climb.name.trim() !== "";
   const send = climb.kind === "send";
   const circuit = climb.circuit;
@@ -164,7 +166,7 @@ export function ClimbLedgerRow({
       : circuit.label;
   return (
     <Pressable
-      onPress={onPress}
+      onPress={open}
       accessibilityRole="button"
       accessibilityLabel={t("logSession.ledgerLabel", {
         grade:
@@ -294,4 +296,4 @@ export function ClimbLedgerRow({
       <Icon name="chevron" color={colors.textFaint} size={16} />
     </Pressable>
   );
-}
+});

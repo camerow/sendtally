@@ -50,7 +50,7 @@ export type ClimbEditorSheetProps = {
   climb: ClimbDraft | null;
   index: number;
   count: number;
-  /** The form keeps one climb; a live session may lose its last one. */
+  /** Off by default for the last climb left; the form and a live session may lose it. */
   removable?: boolean;
   /** It opens on a climb already logged, so it reads Edit climb. */
   editing?: boolean;
@@ -68,6 +68,8 @@ export type ClimbEditorSheetProps = {
   onToggleProject: () => void;
   onRemove: () => void;
   onClose: () => void;
+  /** Set while adding: keeps this climb and opens the next one in the same sheet. */
+  onNext?: () => void;
   /** Set for a climb logged from the log, which may belong to another day. */
   date?: { value: string; max: string; onChange: (date: string) => void };
   saving?: boolean;
@@ -339,19 +341,19 @@ function confirmRemoveClimb(climb: ClimbDraft, scales: GradeScales, onRemove: ()
   ]);
 }
 
-/** The climb stays rendered while the sheet slides away, so closing does not empty the panel mid-slide. */
-function useLingering(climb: ClimbDraft | null): ClimbDraft | null {
-  const [shown, setShown] = React.useState(climb);
-  if (climb !== null && climb !== shown) setShown(climb);
-  return climb ?? shown;
+/** What the sheet showed stays rendered while it slides away, so closing does not change the panel mid-slide. */
+function useLingering<T>(value: T | null): T | null {
+  const [shown, setShown] = React.useState(value);
+  if (value !== null && value !== shown) setShown(value);
+  return value ?? shown;
 }
 
 export function ClimbEditorSheet({
   climb: current,
-  index,
-  count,
-  removable = count > 1,
-  editing = false,
+  index: currentIndex,
+  count: currentCount,
+  removable = currentCount > 1,
+  editing: currentEditing = false,
   prefs,
   gyms = [],
   project,
@@ -364,11 +366,31 @@ export function ClimbEditorSheet({
   onToggleProject,
   onRemove,
   onClose,
+  onNext: currentNext,
   date,
   saving = false,
 }: ClimbEditorSheetProps): React.ReactElement {
   const scales = useDisplayScales();
   const climb = useLingering(current);
+  const hasNext = currentNext !== undefined;
+  const header = React.useMemo(
+    () =>
+      current === null
+        ? null
+        : {
+            index: currentIndex,
+            count: currentCount,
+            editing: currentEditing,
+            next: hasNext,
+          },
+    [current, currentIndex, currentCount, currentEditing, hasNext]
+  );
+  const { index, count, editing, next } = useLingering(header) ?? {
+    index: currentIndex,
+    count: currentCount,
+    editing: currentEditing,
+    next: false,
+  };
   const gym = climb === null ? null : gymOfCircuit(gyms, climb.circuit?.id);
   const endurance = climb?.endurance !== undefined;
   const [nameFocused, setNameFocused] = React.useState(false);
@@ -406,6 +428,15 @@ export function ClimbEditorSheet({
               >
                 <Icon name="trash" color={colors.watermelonInk} size={18} strokeWidth={1.8} />
               </Pressable>
+            )}
+            {next && (
+              <Button
+                label={t("logSession.addAnother")}
+                onPress={() => currentNext?.()}
+                variant="outline"
+                icon="plus"
+                style={{ flex: 1, paddingHorizontal: 0 }}
+              />
             )}
             <Button
               label={saving ? t("common.saving") : t("common.save")}

@@ -12,6 +12,7 @@ import {
   setPlanPath,
   STARTERS,
   usePlanPath,
+  withClimbingDay,
   withDay,
   withKnown,
   pickToggled,
@@ -98,6 +99,8 @@ export type BuildWeekState =
       sessions: number;
       toggle: (id: string) => void;
       toggleDay: (id: string, day: Weekday) => void;
+      /** The week card's own days: each tap puts Climbing on that day or takes it off. */
+      toggleClimbingDay: (day: Weekday) => void;
       /** Saves the block with its placed workouts, scheduled from next Monday, and moves on. */
       schedule: () => void;
     };
@@ -166,6 +169,7 @@ export function useBuildWeek({
     sessions: sessionsPerWeek(path.days),
     toggle: (id) => setPlanPath((p) => pickToggled(p, id)),
     toggleDay: (id, day) => setPlanPath((p) => withDay(p, id, day)),
+    toggleClimbingDay: (day) => setPlanPath((p) => withClimbingDay(p, day)),
     schedule: once(schedule),
   };
 }

@@ -22,7 +22,7 @@ name: climb-session-opens
     direction: DOWN
     centerElement: true
 - tapOn: "Add climb"
-- assertVisible: "2 OF 2"
+- assertVisible: "1 OF 1"
 - tapOn: "Name (optional)"
 # The climb rolls up by its name, which is what files this session under it. Enter blurs the
 # field and puts Save back on screen; hideKeyboard is the back key on Android, and with the

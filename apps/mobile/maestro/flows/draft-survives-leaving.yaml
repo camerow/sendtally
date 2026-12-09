@@ -35,12 +35,12 @@ name: draft-survives-leaving
 - tapOn: "LOG"
 - runFlow: ../helpers/open-log-form.yaml
 - assertVisible: "You have an unfinished session.*"
-- assertVisible: "3 CLIMBS.*"
+- assertVisible: "2 CLIMBS.*"
 - tapOn: "Pick up"
 - assertNotVisible: "You have an unfinished session.*"
 - scrollUntilVisible:
     element:
-      text: "CLIMBS · 3"
+      text: "CLIMBS · 2"
     direction: DOWN
 - scrollUntilVisible:
     element:
