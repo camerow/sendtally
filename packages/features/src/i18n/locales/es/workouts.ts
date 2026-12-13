@@ -144,6 +144,8 @@ export const workouts = {
   "workouts.lapRest": "Descanso entre vueltas",
   "workouts.exerciseOf": "Ejercicio {n} de {of}",
   "workouts.skipForNow": "Saltar por ahora",
+  "workouts.runOptions": "Opciones del entrenamiento",
+  "workouts.discardWorkout": "Descartar entrenamiento",
   "workouts.moveUpShort": "Subir",
   "workouts.moveDownShort": "Bajar",
   "workouts.removeShort": "Quitar",

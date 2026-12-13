@@ -24,6 +24,7 @@ import {
   type SetAt,
   type WorkoutRun,
   checklistLine,
+  discardRunBody,
   supersetMembers,
   supersetRoundsTitle,
   type RunGroup,
@@ -35,6 +36,8 @@ import { exerciseTallyStorage } from "../../../lib/exerciseTallyStorage";
 import { GymSheet } from "../../live-session/GymSheet";
 import { LiveClimbEditor } from "../../live-session/LiveClimbEditor";
 import { liveRun } from "../../live-session/liveRun";
+import { confirmDestructive } from "../../../lib/confirmDestructive";
+import { goBack } from "../../../lib/goBack";
 import { ClimbCard } from "../climbing/ClimbCard";
 import { LapsCard } from "../climbing/LapsCard";
 import { useWorkoutTally } from "../climbing/useWorkoutTally";
@@ -280,6 +283,23 @@ function SetsScreenBody({
                   startedAt={player.startedAt}
                   position={player.position}
                   bare={run.items.length === 0}
+                  options={[
+                    {
+                      icon: "trash",
+                      title: t("workouts.discardWorkout"),
+                      danger: true,
+                      onPress: () =>
+                        confirmDestructive({
+                          title: t("hang.discardRunTitle"),
+                          body: discardRunBody(liveRun.read()),
+                          action: t("hang.discard"),
+                          onConfirm: () => {
+                            goBack();
+                            liveRun.clear();
+                          },
+                        }),
+                    },
+                  ]}
                   gym={
                     climbing
                       ? { name: climbs.gym?.name, onPick: () => setPickingGym(true) }

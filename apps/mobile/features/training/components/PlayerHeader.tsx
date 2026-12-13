@@ -15,6 +15,8 @@ import { formatNumber, t } from "@sendtally/features/i18n";
 import { gymLine } from "@sendtally/features/workouts";
 import { useRunWorkout } from "../library/useLibrary";
 import { Description } from "./Description";
+import { DetailMenu } from "./DetailMenu";
+import type { DetailMenuRow } from "./types";
 
 export type PlayerHeaderProps = {
   kind: ActivityKind;
@@ -28,6 +30,8 @@ export type PlayerHeaderProps = {
   bare?: boolean;
   /** Where a workout with climbing in it is climbed, on its own line: "At Crux" or "Select a gym", which picks another. */
   gym?: { name: string | undefined; onPick: () => void } | undefined;
+  /** The run's own ··· sheet, beside its clock. */
+  options?: readonly DetailMenuRow[];
 };
 
 /**
@@ -43,6 +47,7 @@ export function PlayerHeader({
   position = null,
   bare = false,
   gym,
+  options,
 }: PlayerHeaderProps): React.ReactElement {
   const workout = useRunWorkout(workoutId);
   const target =
@@ -61,6 +66,17 @@ export function PlayerHeader({
             elapsed={(now) => Math.max(0, Math.floor((now.getTime() - startedAt) / 1000))}
             style={[type.monoBold, { fontSize: 17, color: colors.gunmetal }]}
           />
+          {options !== undefined && (
+            <DetailMenu
+              rows={options}
+              button={{
+                label: t("workouts.runOptions"),
+                color: colors.gunmetal,
+                size: 40,
+                iconSize: 20,
+              }}
+            />
+          )}
         </View>
       </View>
       <View style={{ gap: 4 }}>

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals
 import { act, fireEvent, renderHook, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import React from "react";
+import { Alert } from "react-native";
 import { liveRunStorage } from "../../../lib/liveRunStorage";
 import { anExercise, hangData, readingOrder, renderWithHang } from "../data/renderWithHang";
 import { partTimerStart, type WorkoutRun } from "@sendtally/features/workouts";
@@ -368,6 +369,26 @@ describe("Sets player", () => {
     const warm = { exercise: "Checklist", dose: { sets: 1 }, checklist: { lines: ["Jog"] } };
     await renderWithHang(<SetsScreen run={{ ...run, items: [warm] }} />, hangData());
     expect(screen.queryByText(/^Exercise \d/)).toBeNull();
+  });
+
+  it("discards the run from its options, once confirmed", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await renderWithHang(<SetsScreen run={run} />, hangData());
+    jest.mocked(router.back).mockClear();
+    await fireEvent.press(screen.getByLabelText("Workout options"));
+    await fireEvent.press(screen.getByText("Discard workout"));
+    expect(router.back).not.toHaveBeenCalled();
+    expect(liveRun.read()).not.toBeNull();
+    await act(async () =>
+      jest
+        .mocked(Alert.alert)
+        .mock.calls.at(-1)?.[2]
+        ?.find((b) => b.style === "destructive")
+        ?.onPress?.()
+    );
+    expect(router.back).toHaveBeenCalled();
+    expect(liveRun.read()).toBeNull();
+    alert.mockRestore();
   });
 
   it("skips an exercise to the end and logs exercises in the order they ended in", async () => {
