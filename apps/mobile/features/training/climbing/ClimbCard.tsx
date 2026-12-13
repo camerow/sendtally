@@ -46,6 +46,8 @@ export type ClimbCardProps = {
   about?: About | undefined;
   onHistory?: (() => void) | undefined;
   onFold: () => void;
+  /** Skip for now, on its head. */
+  onSkip?: (() => void) | undefined;
   menu: readonly DetailMenuRow[];
   onEdit: (key: string) => void;
   /** A timed set's time on the wall, typed in its line. */
@@ -68,6 +70,7 @@ export function ClimbCard({
   about,
   onHistory,
   onFold,
+  onSkip,
   menu,
   onEdit,
   onWallTime,
@@ -92,6 +95,7 @@ export function ClimbCard({
           about={about}
           {...(onHistory !== undefined && { onHistory })}
           onFold={onFold}
+          onSkip={onSkip}
           menu={menu}
         />
       }

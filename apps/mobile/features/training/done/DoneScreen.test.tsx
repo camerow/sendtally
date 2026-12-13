@@ -108,7 +108,7 @@ describe("A hangboard workout's review", () => {
     await fireEvent.press(screen.getByLabelText("Done"));
     await fireEvent.press(screen.getByLabelText("Change edge and weight"));
     await fireEvent.press(screen.getByLabelText("Shallower edge"));
-    await fireEvent.press(screen.getByLabelText("Effort 8 of 10"));
+    await fireEvent.press(screen.getByLabelText("RPE 8/10"));
     await fireEvent.press(screen.getByText("Save"));
 
     const done = { edgeMm: 19, weightKg: 4 };

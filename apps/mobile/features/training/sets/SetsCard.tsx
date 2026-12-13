@@ -40,6 +40,8 @@ export type SetsCardProps = {
   onAddSet: () => void;
   /** Its title folds it. */
   onFold: () => void;
+  /** Skip for now, on its head. */
+  onSkip?: (() => void) | undefined;
   /** Its ··· menu: skip, move, remove. */
   menu: readonly DetailMenuRow[];
   /** A grip: hangs × load rows, its edge under its target, and its timer button. */
@@ -75,6 +77,7 @@ export function SetsCard({
   onRemoveSet,
   onAddSet,
   onFold,
+  onSkip,
   menu,
   grip,
 }: SetsCardProps): React.ReactElement {
@@ -104,6 +107,7 @@ export function SetsCard({
           about={about}
           {...(onHistory !== undefined && { onHistory })}
           onFold={onFold}
+          onSkip={onSkip}
           menu={menu}
         />
       }

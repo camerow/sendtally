@@ -7,6 +7,7 @@ import { Icon } from "../../../components/Icon";
 import { press } from "../../../lib/press";
 import { AboutButton, type About } from "../components/AboutButton";
 import { DetailMenu } from "../components/DetailMenu";
+import { Button } from "../components/Button";
 import { IconButton } from "../components/IconButton";
 import type { DetailMenuRow } from "../components/types";
 import { type } from "../type";
@@ -21,7 +22,9 @@ export type ExerciseHeadProps = {
   onFold?: () => void;
   /** The exercise's description behind an info button beside its name. */
   about?: About | undefined;
-  /** In the run: its ··· menu, skip, move, remove. */
+  /** In the run: Skip for now, beside its name rather than behind its menu. */
+  onSkip?: (() => void) | undefined;
+  /** In the run: its ··· menu, move and remove. */
   menu?: readonly DetailMenuRow[];
 };
 
@@ -32,6 +35,7 @@ export function ExerciseHead({
   onHistory,
   onFold,
   about,
+  onSkip,
   menu,
 }: ExerciseHeadProps): React.ReactElement {
   const lines = [target?.work, target?.rpe].filter((l) => l !== undefined && l !== "");
@@ -67,6 +71,17 @@ export function ExerciseHead({
               color={colors.gunmetal}
               size={40}
               iconSize={20}
+            />
+          </View>
+        )}
+        {onSkip !== undefined && (
+          <View style={{ marginVertical: -8 }}>
+            <Button
+              label={t("workouts.skipForNow")}
+              accessibilityLabel={t("workouts.skipMemberForNow", { name })}
+              onPress={onSkip}
+              variant="link"
+              height={36}
             />
           </View>
         )}

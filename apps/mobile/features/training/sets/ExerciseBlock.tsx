@@ -47,9 +47,9 @@ export function ExerciseBlock({
               accessibilityLabel: add.accessibilityLabel,
             })}
             onPress={add.onPress}
-            variant="outline"
+            variant={action === undefined ? "link" : "outline"}
             icon="plus"
-            height={action === undefined ? 40 : 48}
+            height={action === undefined ? 36 : 48}
           />
           {action !== undefined && (
             <Button

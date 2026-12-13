@@ -78,7 +78,7 @@ describe("Climb detail", () => {
     expect(screen.queryByText("Boulder")).toBeNull();
     expect(screen.getByText("The Arete, V5")).toBeTruthy();
     expect(screen.getByText("The Depot · first tried 2 Sep")).toBeTruthy();
-    for (const text of ["6", "Days", "23", "Tries", "Flash", "Best"]) {
+    for (const text of ["6", "Days", "23", "Attempts", "Flash", "Best"]) {
       expect(screen.getByText(text)).toBeTruthy();
     }
   });

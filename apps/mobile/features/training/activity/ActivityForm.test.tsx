@@ -95,7 +95,7 @@ describe("Log activity", () => {
     );
     await fireEvent.press(screen.getByText("Mobility"));
     await keys("Duration", "5", "4", "3", "0", "Done");
-    await fireEvent.press(screen.getByLabelText("Effort 7 of 10"));
+    await fireEvent.press(screen.getByLabelText("RPE 7/10"));
     expect(screen.queryByText("Training load")).toBeNull();
     expect(screen.getAllByText("Save")).toHaveLength(1);
     await fireEvent.press(screen.getByText("Save"));

@@ -372,8 +372,7 @@ describe("Sets player", () => {
 
   it("skips an exercise to the end and logs exercises in the order they ended in", async () => {
     await renderWithHang(<SetsScreen run={run} />, hangData());
-    await fireEvent.press(screen.getAllByLabelText("More for this exercise")[0]!);
-    await fireEvent.press(screen.getByText("Skip for now"));
+    await fireEvent.press(screen.getByLabelText("Skip Back squat for now"));
     const skipped = "Open Back squat, Skipped";
     expect(readingOrder("Row, set 1", "Plank, set 1", skipped)).toEqual([
       "Row, set 1",

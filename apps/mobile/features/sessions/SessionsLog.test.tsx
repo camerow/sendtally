@@ -225,8 +225,8 @@ describe("Log", () => {
   it("lists climbing and training in one list, each row as before", async () => {
     await render(<SessionsLog />);
     expect(screen.getByLabelText(/^Tuesday night session, /)).toBeTruthy();
-    expect(screen.getByLabelText("V4, Pocket Rocket, 1 try, Flash")).toBeTruthy();
-    expect(screen.getByLabelText("V4, Brad Pit, Boulder, 3 tries")).toBeTruthy();
+    expect(screen.getByLabelText("V4, Pocket Rocket, 1 attempt, Flash")).toBeTruthy();
+    expect(screen.getByLabelText("V4, Brad Pit, Boulder, 3 attempts")).toBeTruthy();
     expect(screen.getByText("Leg day")).toBeTruthy();
     expect(screen.queryByText("Logged session")).toBeNull();
     expect(screen.queryByText("Climbing")).toBeNull();
@@ -235,8 +235,8 @@ describe("Log", () => {
   it("shows every grade in the scale picked in settings", async () => {
     mockScales = { boulder: "font", route: "yds" };
     await render(<SessionsLog />);
-    expect(screen.getByLabelText("6B, Pocket Rocket, 1 try, Flash")).toBeTruthy();
-    expect(screen.getByLabelText("6B, Brad Pit, Boulder, 3 tries")).toBeTruthy();
+    expect(screen.getByLabelText("6B, Pocket Rocket, 1 attempt, Flash")).toBeTruthy();
+    expect(screen.getByLabelText("6B, Brad Pit, Boulder, 3 attempts")).toBeTruthy();
     expect(screen.getByLabelText(/^Tuesday night session, .* top 6C$/)).toBeTruthy();
     expect(screen.queryByText("V4")).toBeNull();
   });
@@ -245,7 +245,7 @@ describe("Log", () => {
     await render(<SessionsLog />);
     await fireEvent.press(screen.getByLabelText("Search the Log"));
     await fireEvent.changeText(screen.getByLabelText("Search the Log"), "brad");
-    expect(screen.getByLabelText("V4, Brad Pit, Boulder, 3 tries")).toBeTruthy();
+    expect(screen.getByLabelText("V4, Brad Pit, Boulder, 3 attempts")).toBeTruthy();
     expect(screen.queryByLabelText(/^Tuesday night session, /)).toBeNull();
     expect(screen.queryByText("Leg day")).toBeNull();
     await fireEvent.press(screen.getByText("Cancel"));

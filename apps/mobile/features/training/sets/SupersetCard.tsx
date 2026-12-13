@@ -50,6 +50,8 @@ export type SupersetCardProps = {
   /** One more round, for every member. */
   onAddRound: () => void;
   onFold: () => void;
+  /** Skip for now, on its head. */
+  onSkip?: (() => void) | undefined;
   menu: readonly DetailMenuRow[];
   /** Opens a member's exercise history; undefined where it has no screen of its own. */
   onHistory: (item: number) => (() => void) | undefined;
@@ -76,6 +78,7 @@ export function SupersetCard({
   onRemoveSet,
   onAddRound,
   onFold,
+  onSkip,
   menu,
   onHistory,
 }: SupersetCardProps): React.ReactElement {
@@ -95,7 +98,7 @@ export function SupersetCard({
     <ExerciseBlock
       head={
         <>
-          <ExerciseHead name={title} onFold={onFold} menu={menu} />
+          <ExerciseHead name={title} onFold={onFold} onSkip={onSkip} menu={menu} />
           <SupersetMembers
             members={group.members.map((item, letter) => {
               const history = onHistory(item);

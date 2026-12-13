@@ -88,6 +88,12 @@ describe("A superset in the workout view", () => {
     expect(screen.getByText("Pull-ups")).toBeTruthy();
   });
 
+  it("skips the superset whole from its head, keeping its members together", async () => {
+    await renderWithHang(<SetsScreen run={run} />, hangData());
+    await fireEvent.press(screen.getByLabelText("Skip Superset · Round 1 of 2 for now"));
+    expect(readingOrder("Plank", "Pull-ups + Push-ups")).toEqual(["Plank", "Pull-ups + Push-ups"]);
+  });
+
   it("moves the superset whole from its menu", async () => {
     await renderWithHang(<SetsScreen run={run} />, hangData());
     await fireEvent.press(screen.getAllByLabelText("More for this exercise")[0]!);

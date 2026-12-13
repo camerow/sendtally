@@ -235,7 +235,6 @@ function SetsScreenBody({
     ...g.members.map((m) => removeRow(m, t("workouts.removeExercise", { name: nameOf(m) }))),
   ];
   const menu = (i: number): DetailMenuRow[] => [
-    { icon: "skip", title: t("workouts.skipForNow"), onPress: () => player.skip(i) },
     ...(player.canMove(i, -1)
       ? [
           {
@@ -330,6 +329,7 @@ function SetsScreenBody({
                             onRemoveSet={player.removeSet}
                             onAddRound={() => player.addSet(i)}
                             onFold={() => g.members.forEach((m) => player.fold(m))}
+                            onSkip={() => g.members.forEach((m) => player.skip(m))}
                             menu={groupMenu(g)}
                             onHistory={(m) => openExerciseHistory(mine, items[m]?.exercise ?? "")}
                           />
@@ -368,6 +368,7 @@ function SetsScreenBody({
                         about={about}
                         onHistory={openExerciseHistory(mine, item.exercise)}
                         onFold={() => player.fold(i)}
+                        onSkip={() => player.skip(i)}
                         menu={menu(i)}
                         onLapRemoved={(lap) => setLapRemoved({ item: i, name: nameOf(i), lap })}
                       />
@@ -392,6 +393,7 @@ function SetsScreenBody({
                         about={about}
                         onHistory={openExerciseHistory(mine, item.exercise)}
                         onFold={() => player.fold(i)}
+                        onSkip={() => player.skip(i)}
                         menu={menu(i)}
                         onEdit={setEditing}
                         onWallTime={(set, onS) => climbs.setWallTime(i, set, onS)}
@@ -429,6 +431,7 @@ function SetsScreenBody({
                             ticked={tickedLine}
                             onToggle={(set) => player.toggle({ item: i, set })}
                             onFold={() => player.fold(i)}
+                            onSkip={() => player.skip(i)}
                             menu={menu(i)}
                           />
                         )}
@@ -472,6 +475,7 @@ function SetsScreenBody({
                           onRemoveSet={(set) => player.removeSet({ item: i, set })}
                           onAddSet={() => player.addSet(i)}
                           onFold={() => player.fold(i)}
+                          onSkip={() => player.skip(i)}
                           menu={menu(i)}
                           {...(grip === undefined
                             ? { onHistory: openExerciseHistory(mine, item.exercise) }
