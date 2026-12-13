@@ -122,7 +122,7 @@ describe("climbVMs", () => {
       ["flash", "Flash"],
     ]);
     const tried = climbVMs(detail.climbs, SCALES);
-    expect([tried[2]?.pill, tried[2]?.resultLabel]).toEqual(["tries", "4 tries"]);
+    expect([tried[2]?.pill, tried[2]?.resultLabel]).toEqual(["tries", "4 attempts"]);
   });
 
   it("reads the Top tile as a plain dash when nothing was sent", () => {

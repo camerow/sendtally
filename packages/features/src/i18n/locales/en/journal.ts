@@ -71,7 +71,7 @@ export const journal = {
   "journal.hintTrip": "Summarize and group sessions in a trip",
   "journal.hintInjury": "Track a new injury and monitor its progress",
   "journal.tripDaysClimbed": "Days climbed",
-  "journal.tripAverageRpe": "Avg effort",
+  "journal.tripAverageRpe": "Avg RPE",
   "journal.dayByDay": "Day by day",
   "journal.alreadyOngoing": "Already ongoing",
   "journal.carriedInNote": "Started before this trip, so it stays on its own date in the log.",

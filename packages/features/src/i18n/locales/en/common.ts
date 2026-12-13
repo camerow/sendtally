@@ -1,7 +1,7 @@
 export const common = {
   "common.duration": "Duration",
-  "common.effort": "Effort",
-  "common.effortValue": "Effort {n} of 10",
+  "common.effort": "RPE",
+  "common.effortValue": "RPE {n}/10",
   "common.route": "Route",
   "common.boulder": "Boulder",
   "common.sessions": "Sessions",

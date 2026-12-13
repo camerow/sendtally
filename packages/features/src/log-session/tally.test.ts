@@ -31,7 +31,7 @@ describe("tally", () => {
     const sent = withTallyGo(withTallyGo(climb, "fell"), "sent");
     expect(sent).toMatchObject({ kind: "send", style: "redpoint", tries: 3 });
     expect(tallySummary({ ...fell.draft, climbs: [flash.draft.climbs[0]!, sent] })).toBe(
-      "4 tries · 2 sent"
+      "4 attempts · 2 sent"
     );
     expect(tallySummary(start)).toBe("No climbs yet");
   });

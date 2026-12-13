@@ -48,7 +48,7 @@ describe("sessionClimbRows", () => {
       expect.objectContaining({
         id: "p",
         name: "The Prow",
-        meta: "4 tries",
+        meta: "4 attempts",
         pill: { kind: "project", label: "Project" },
       }),
     ]);
@@ -65,8 +65,8 @@ describe("sessionClimbRows", () => {
       SCALES
     );
     expect(rows.map((r) => [r.id, r.name, r.count, r.meta, r.pill?.label])).toEqual([
-      [null, "Boulder", 2, "5 tries", "Sent"],
-      [null, "Route", 1, "1 try", "Flash"],
+      [null, "Boulder", 2, "5 attempts", "Sent"],
+      [null, "Route", 1, "1 attempt", "Flash"],
     ]);
   });
 
@@ -85,7 +85,7 @@ describe("sessionClimbRows", () => {
         name: "Boulder",
         count: 2,
         colour: "blue",
-        meta: "3 tries",
+        meta: "3 attempts",
       }),
     ]);
   });
@@ -113,18 +113,18 @@ describe("sessionClimbRows", () => {
       SCALES
     );
     expect(two.map((r) => r.meta)).toEqual([
-      "Stanage Popular · 1 try",
-      "Stanage Plantation · 1 try",
+      "Stanage Popular · 1 attempt",
+      "Stanage Plantation · 1 attempt",
     ]);
 
     const one = sessionClimbRows(session([climbs[0]!], { areas: [popular] }), records, SCALES);
-    expect(one[0]?.meta).toBe("1 try");
+    expect(one[0]?.meta).toBe("1 attempt");
 
     const gym = sessionClimbRows(
       session([climbs[0]!, climb({ tries: 2 })], { location: "indoor", areas: [popular] }),
       records,
       SCALES
     );
-    expect(gym.map((r) => r.meta)).toEqual(["Stanage Popular · 1 try", "2 tries"]);
+    expect(gym.map((r) => r.meta)).toEqual(["Stanage Popular · 1 attempt", "2 attempts"]);
   });
 });

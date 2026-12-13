@@ -57,7 +57,7 @@ describe("grip screen", () => {
     expect(gripTiles(series, summary, "kg")).toEqual([
       { value: "+6 kg", label: "Best · Sep 8" },
       { value: "+9 kg", label: "Top attempt · 75%" },
-      { value: "7.3/10", label: "Avg effort" },
+      { value: "7.3/10", label: "Avg RPE" },
     ]);
   });
 

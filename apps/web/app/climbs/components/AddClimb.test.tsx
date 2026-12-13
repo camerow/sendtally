@@ -162,7 +162,7 @@ describe("logging a session on a climb", () => {
   it("heads the page with the climb and asks only for the date, result and notes", async () => {
     await mount("?climbId=c1");
     expect(container.querySelector("h1")?.textContent).toBe("The Arete, V5");
-    for (const asked of ["Date", "Notes", "Tries"]) expect(text()).toContain(asked);
+    for (const asked of ["Date", "Notes", "Attempts"]) expect(text()).toContain(asked);
     expect(inputs()).not.toContain("The Arete");
     expect(inputs()).not.toContain("The Depot");
     for (const notAsked of ["Grade", "Project"]) expect(text()).not.toContain(notAsked);

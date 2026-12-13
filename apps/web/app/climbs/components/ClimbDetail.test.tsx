@@ -119,7 +119,7 @@ describe("ClimbDetail", () => {
       "The Arete, V5",
       "The Depot · first tried 2 Sep",
       "Days6",
-      "Tries23",
+      "Attempts23",
       "BestFlash",
     ]) {
       expect(text()).toContain(s);

@@ -147,9 +147,9 @@ describe("climbLog", () => {
   it("says how each one went", () => {
     const rows = climbLog(climbs, sessions, all, NOW).groups.flatMap((g) => g.rows);
     expect(rows.map((r) => [r.pill.label, r.meta])).toEqual([
-      ["Project", "Burbage North · 3 days, 11 tries"],
+      ["Project", "Burbage North · 3 days, 11 attempts"],
       ["Flash", "Stanage Popular · today"],
-      ["3 tries", "Stanage Plantation · Sep 4"],
+      ["3 attempts", "Stanage Plantation · Sep 4"],
       ["Sent", "Stanage Popular · 2 days"],
     ]);
   });
@@ -168,8 +168,8 @@ describe("climbLog", () => {
     const vm = climbingSessionVM(day, climbs, SCALES);
     expect(vm.named).toBe(true);
     expect(vm.climbs.map((r) => [r.name, r.pill.label, r.meta])).toEqual([
-      ["The Ramp", "Project", "Burbage North · 6 tries"],
-      ["Pocket Rocket", "Flash", "Stanage Popular · 1 try"],
+      ["The Ramp", "Project", "Burbage North · 6 attempts"],
+      ["Pocket Rocket", "Flash", "Stanage Popular · 1 attempt"],
     ]);
   });
 

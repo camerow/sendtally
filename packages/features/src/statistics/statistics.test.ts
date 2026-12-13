@@ -118,7 +118,7 @@ describe("trainingInsightsVM", () => {
 
   it("leaves an unscored session out of the effort but in the count", () => {
     const vm = trainingInsightsVM(log, "7d", TRAINED_KINDS, grip, NOW);
-    expect(vm.line).toBe("Effort 6.8, up 0.8 · 5 sessions a week");
+    expect(vm.line).toBe("RPE 6.8, up 0.8 · 5 sessions a week");
   });
 
   it("splits what was trained by minutes, each kind's bar its share of the time (Will, 2026-11-17)", () => {

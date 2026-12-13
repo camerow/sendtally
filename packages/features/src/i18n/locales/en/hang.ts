@@ -132,7 +132,7 @@ export const hang = {
   "hang.allSessionsLatest_other": "All {count} sessions · latest",
   "hang.legendCompleted": "Completed",
   "hang.legendPartial": "Partial · attempt",
-  "hang.effortRpe": "Effort (RPE)",
+  "hang.effortRpe": "RPE",
   "hang.effortPerSession": "Effort per session",
   "hang.insightUp":
     "{workout} on {grip} is up {change} over {weeks} weeks while effort held around {rpe}/10.",
@@ -146,7 +146,7 @@ export const hang = {
   "hang.insightNoneComplete":
     "No completed session yet. Finish every set at {load} to set your first best.",
   "hang.statTopAttempt": "Top attempt",
-  "hang.statAvgEffort": "Avg effort",
+  "hang.statAvgEffort": "Avg RPE",
   "hang.effortOutOf": "{value}/10",
   "hang.trendsNone":
     "Nothing to chart yet. Finish a workout and its load and effort start charting here.",

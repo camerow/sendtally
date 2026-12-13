@@ -75,7 +75,7 @@ describe("SentResultControl", () => {
   it("bumping tries collapses a flash to a redpoint", () => {
     const onChange = vi.fn();
     const el = mount({ ...boulder, style: "flash" }, onChange);
-    click(el.querySelector("[aria-label='More tries']"));
+    click(el.querySelector("[aria-label='More attempts']"));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "send", style: "redpoint", tries: 2 })
     );
@@ -84,7 +84,7 @@ describe("SentResultControl", () => {
   it("dropping back to one try restores the picked route style", () => {
     const onChange = vi.fn();
     const el = mount({ ...route, style: "redpoint", tries: 2 }, onChange);
-    click(el.querySelector("[aria-label='Fewer tries']"));
+    click(el.querySelector("[aria-label='Fewer attempts']"));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "send", style: "onsight", tries: 1 })
     );
