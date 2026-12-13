@@ -3,12 +3,13 @@ import { View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import type { RepMark } from "@sendtally/core/hang";
-import { HANG_ON_DARK, ON_DARK_MUTED, ON_DARK_TRACK } from "@sendtally/features/workouts";
+import { useTimerSurface } from "./TimerSurface";
 
 export type RepDotsProps = { reps: number; marks: readonly RepMark[]; working: boolean };
 
 /** One dot per rep in the set: done filled, missed a cross, current ringed. */
 export function RepDots({ reps, marks, working }: RepDotsProps): React.ReactElement {
+  const s = useTimerSurface();
   return (
     <View
       style={{
@@ -29,7 +30,7 @@ export function RepDots({ reps, marks, working }: RepDotsProps): React.ReactElem
             <Animated.View
               key={i}
               entering={ZoomIn.springify()}
-              style={[dot, { backgroundColor: HANG_ON_DARK }]}
+              style={[dot, { backgroundColor: s.mark }]}
             />
           );
         if (mark === "miss")
@@ -37,7 +38,7 @@ export function RepDots({ reps, marks, working }: RepDotsProps): React.ReactElem
             <Svg key={i} width={14} height={14} viewBox="0 0 14 14">
               <Path
                 d="M3.5 3.5l7 7M10.5 3.5l-7 7"
-                stroke={ON_DARK_MUTED}
+                stroke={s.inkSoft}
                 strokeWidth={2}
                 strokeLinecap="round"
               />
@@ -49,9 +50,7 @@ export function RepDots({ reps, marks, working }: RepDotsProps): React.ReactElem
             key={i}
             style={[
               dot,
-              current
-                ? { borderWidth: 2, borderColor: HANG_ON_DARK }
-                : { backgroundColor: ON_DARK_TRACK },
+              current ? { borderWidth: 2, borderColor: s.mark } : { backgroundColor: s.track },
             ]}
           />
         );

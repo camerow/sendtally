@@ -2,11 +2,10 @@ import React from "react";
 import { Pressable, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { currentPhase, hasNextSet, type Phase } from "@sendtally/core/hang";
-import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
-import { ON_DARK, ON_DARK_LINE } from "@sendtally/features/workouts";
 import { HangIcon } from "../components/HangIcon";
 import { IconButton } from "../components/IconButton";
+import { useTimerSurface } from "./TimerSurface";
 import { useAnimatedColor } from "./useAnimatedColor";
 import type { Timer } from "./useTimer";
 
@@ -23,11 +22,12 @@ export function TimerControls<P extends Phase>({
   color,
   primary,
 }: TimerControlsProps<P>): React.ReactElement {
+  const s = useTimerSurface();
   const fill = useAnimatedColor(color);
   const primaryStyle = useAnimatedStyle(() => ({ backgroundColor: fill.value }));
   const icon =
     currentPhase(timer.run).taps > 0 ? "check" : timer.run.pausedAt === null ? "pause" : "play";
-  const round = { color: ON_DARK, border: ON_DARK_LINE, iconSize: 18 };
+  const round = { color: s.ink, border: s.line, iconSize: 18 };
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
       <IconButton
@@ -59,7 +59,7 @@ export function TimerControls<P extends Phase>({
               primaryStyle,
             ]}
           >
-            <HangIcon name={icon} color={colors.gunmetal} size={26} strokeWidth={3} />
+            <HangIcon name={icon} color={s.fillInk} size={26} strokeWidth={3} />
           </Animated.View>
         )}
       </Pressable>

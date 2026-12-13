@@ -50,7 +50,8 @@ describe("Timer", () => {
     );
     expect(screen.getByText("Get ready")).toBeTruthy();
     expect(screen.getByText("6 sets ahead")).toBeTruthy();
-    expect(StyleSheet.flatten(screen.getByText("End").props.style).color).toBe(colors.gold);
+    const endInk = (): unknown => StyleSheet.flatten(screen.getByText("End").props.style).color;
+    expect(endInk()).toBe(colors.gunmetal);
     await fireEvent.press(screen.getByLabelText("Minimize"));
     expect(router.back).toHaveBeenCalled();
 
@@ -62,6 +63,7 @@ describe("Timer", () => {
     expect(screen.queryByText(/Came off early/)).toBeNull();
     await fireEvent.press(screen.getByLabelText("Skip to next interval"));
     expect(screen.getByText("Rest")).toBeTruthy();
+    expect(endInk()).toBe(colors.gold);
 
     await fireEvent.press(screen.getByText("End"));
     await advance(200);
