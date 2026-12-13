@@ -25,8 +25,8 @@ import { useLibrary } from "../library/useLibrary";
 import { DayMark } from "../today/DayMark";
 import { type } from "../type";
 
-const STAY_INK = "#7A4E07";
-const STAY_MARK = "#C27C0E";
+const STAY_INK = colors.amberInk;
+const STAY_MARK = colors.amber;
 
 export type BulkMoveSheetProps = {
   picked: readonly Occurrence[];

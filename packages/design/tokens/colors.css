@@ -16,6 +16,9 @@
   --bs-petal-tint: #eed3f8; /* light lavender - text/hairlines on gunmetal */
   --bs-petal-ink: #8c1fb5; /* dark - fills that carry white text (avatar chip) */
   --bs-fern: #157f52; /* AA-safe green: clean-lap outlines and checks on white */
+  --bs-amber: #c27c0e; /* a status that needs the user: a missed day, a failed post; marks only */
+  --bs-amber-tint: rgba(194, 124, 14, 0.14);
+  --bs-amber-ink: #7a4e07; /* AA-safe amber text on white and on the tint */
   --bs-white: #ffffff;
 
   /* Surfaces */

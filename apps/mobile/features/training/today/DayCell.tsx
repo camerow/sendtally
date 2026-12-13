@@ -1,21 +1,19 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable } from "react-native";
 import { weekday } from "@sendtally/core/hang";
 import { colors, radius } from "@sendtally/design/tokens";
 import { dayTitle, weekdayShort } from "@sendtally/features/hang";
 import { t } from "@sendtally/features/i18n";
-import { dayMarks, type TrainingDay, oncePerKind } from "@sendtally/features/training";
+import { dayDisc, dayMarks, type TrainingDay } from "@sendtally/features/training";
+import { DayDisc } from "../../../components/DayDisc";
 import { press } from "../../../lib/press";
 import { Label } from "../components/Label";
 import { ON_DARK_SOFT } from "@sendtally/features/workouts";
-import { type } from "../type";
-import { DayMark } from "./DayMark";
 
 export type DayCellProps = { day: TrainingDay; selected: boolean; onPress: () => void };
 
 export function DayCell({ day, selected, onPress }: DayCellProps): React.ReactElement {
-  const ground = selected ? colors.gunmetal : day.isToday ? colors.gold : "transparent";
-  const ink = selected ? colors.white : colors.gunmetal;
+  const ground = selected ? colors.gunmetal : "transparent";
   const marks = dayMarks(day);
   const labelInk = selected
     ? day.isToday
@@ -36,25 +34,18 @@ export function DayCell({ day, selected, onPress }: DayCellProps): React.ReactEl
       })}
       style={press({
         flex: 1,
-        height: 70,
+        height: 62,
         borderRadius: radius.control,
         alignItems: "center",
         justifyContent: "center",
-        gap: 5,
+        gap: 6,
         backgroundColor: ground,
       })}
     >
       <Label small color={labelInk} style={{ letterSpacing: 0.4 }}>
         {day.isToday ? t("training.today") : weekdayShort(weekday(day.date))}
       </Label>
-      <Text style={[type.monoBold, { fontSize: 17, lineHeight: 18, color: ink }]}>
-        {Number(day.date.slice(8))}
-      </Text>
-      <View style={{ height: 8, flexDirection: "row", alignItems: "center", gap: 3 }}>
-        {oncePerKind(marks).map((m, i) => (
-          <DayMark key={i} kind={m.kind} filled={m.filled} onDark={selected} />
-        ))}
-      </View>
+      <DayDisc disc={dayDisc(day)} today={day.isToday} onDark={selected} />
     </Pressable>
   );
 }

@@ -1,5 +1,6 @@
 export {
   climbDate,
+  dayDisc,
   dayEntries,
   dayMarks,
   itemEffort,
@@ -10,6 +11,7 @@ export {
   loggedSessions,
   trainingDay,
   trainingWeek,
+  type DayDisc,
   type DayEntry,
   type DayMarkSpec,
   type LoggedItem,

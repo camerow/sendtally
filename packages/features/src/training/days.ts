@@ -149,6 +149,26 @@ export function dayMarks(day: TrainingDay): DayMarkSpec[] {
   ];
 }
 
+/**
+ * What the week strip draws for a day: done with its highest RPE (null when nothing was rated),
+ * missed, planned, or a rest day.
+ */
+export type DayDisc =
+  | { kind: "done"; rpe: number | null }
+  | { kind: "missed" }
+  | { kind: "planned" }
+  | { kind: "rest" };
+
+export function dayDisc(day: TrainingDay): DayDisc {
+  if (day.logged.length > 0) {
+    const rated = day.logged.map(itemEffort).filter((r): r is number => r !== null);
+    return { kind: "done", rpe: rated.length === 0 ? null : Math.max(...rated) };
+  }
+  if (day.plans.some((p) => p.status === "missed")) return { kind: "missed" };
+  if (day.plans.some((p) => p.status === "planned")) return { kind: "planned" };
+  return { kind: "rest" };
+}
+
 /** The plan a logged item was logged against, if any. */
 export const membershipOf = (item: LoggedItem): string | null =>
   item.kind === "climb"
