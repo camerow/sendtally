@@ -18,7 +18,7 @@ import { useHangData } from "../data/HangDataContext";
 import { type } from "../type";
 import { MiniBars } from "./MiniBars";
 import { MiniMix } from "./MiniMix";
-import { StatsCard } from "./StatsCard";
+import { StatTile } from "../../../components/StatTile";
 import { statsPartTitle } from "./statsPartTitle";
 import type { StatsPart } from "./types";
 
@@ -49,13 +49,13 @@ export function StatsCards({ range }: { range: TrendRange }): React.ReactElement
     router.push({ pathname: "/train/stats", params: { part, range } });
   return (
     <View style={{ gap: 10 }}>
-      <StatsCard
+      <StatTile
         title={t("common.history")}
         value={formatNumber(state.data.sessions)}
         metric={`${t("common.sessions")} · ${trendRangeLabel(range)}`}
         onPress={() => router.push({ pathname: "/train/history", params: { range } })}
       />
-      <StatsCard
+      <StatTile
         title={statsPartTitle("workload")}
         value={workload.ratio ?? workload.headline}
         metric={
@@ -69,7 +69,7 @@ export function StatsCards({ range }: { range: TrendRange }): React.ReactElement
         <DashedPanel body={t("statistics.empty")} />
       ) : (
         <>
-          <StatsCard
+          <StatTile
             title={statsPartTitle("load")}
             value={load.headline}
             metric={load.unit}
@@ -77,7 +77,7 @@ export function StatsCards({ range }: { range: TrendRange }): React.ReactElement
             picture={<MiniBars values={load.bars.map((bar) => bar.value)} />}
             onPress={open("load")}
           />
-          <StatsCard
+          <StatTile
             title={statsPartTitle("sessions")}
             value={formatNumber(state.data.sessions)}
             metric={trendRangeLabel(range)}
@@ -86,7 +86,7 @@ export function StatsCards({ range }: { range: TrendRange }): React.ReactElement
             onPress={open("sessions")}
           />
           {top !== null && (
-            <StatsCard
+            <StatTile
               title={statsPartTitle("trained")}
               value={`${formatNumber(Math.round(top.share * 100))}%`}
               metric={top.name}
@@ -96,7 +96,7 @@ export function StatsCards({ range }: { range: TrendRange }): React.ReactElement
             />
           )}
           {rows.length > 0 && (
-            <StatsCard
+            <StatTile
               title={statsPartTitle("exercises")}
               value={formatNumber(rows.length)}
               metric={t("statistics.tracked")}
