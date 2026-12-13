@@ -44,15 +44,22 @@ export function tallyLabel(
   ];
 }
 
+/** The hardest grade sent, in the climber's scale; null when nothing was sent. */
+export function topSendLabel(
+  session: Pick<SessionRow, "top_send_grade" | "top_send_grade_label">,
+  scales: GradeScales
+): string | null {
+  return session.top_send_grade < 0
+    ? null
+    : sessionGradeLabel(session.top_send_grade_label, session.top_send_grade, scales);
+}
+
 export function sessionTallyLabel(
   session: SessionRow,
   scales: GradeScales,
   withTop = true
 ): string {
-  const top =
-    session.top_send_grade < 0
-      ? null
-      : sessionGradeLabel(session.top_send_grade_label, session.top_send_grade, scales);
+  const top = topSendLabel(session, scales);
   const tally = {
     sends: session.send_count,
     attempts: session.climb_count - session.send_count,

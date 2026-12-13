@@ -237,7 +237,9 @@ describe("Log", () => {
     await render(<SessionsLog />);
     expect(screen.getByLabelText("6B, Pocket Rocket, 1 attempt, Flash")).toBeTruthy();
     expect(screen.getByLabelText("6B, Brad Pit, Boulder, 3 attempts")).toBeTruthy();
-    expect(screen.getByLabelText(/^Tuesday night session, .* top 6C$/)).toBeTruthy();
+    expect(
+      screen.getByLabelText(/^Tuesday night session, .* top 6C(, RPE \d+\/10)?$/)
+    ).toBeTruthy();
     expect(screen.queryByText("V4")).toBeNull();
   });
 

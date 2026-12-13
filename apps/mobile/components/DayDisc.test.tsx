@@ -15,11 +15,13 @@ describe("DayDisc", () => {
 
   it("rings today in gold and a missed day in dashed amber", async () => {
     const { toJSON } = await render(<DayDisc disc={{ kind: "missed" }} />);
-    const missed = StyleSheet.flatten((toJSON() as { props: { style: unknown } }).props.style);
+    const missed = StyleSheet.flatten(
+      (toJSON() as unknown as { props: { style: unknown } }).props.style
+    );
     expect(missed).toMatchObject({ borderStyle: "dashed", borderColor: colors.amber });
     const today = await render(<DayDisc disc={{ kind: "planned" }} today />);
     const ringed = StyleSheet.flatten(
-      (today.toJSON() as { props: { style: unknown } }).props.style
+      (today.toJSON() as unknown as { props: { style: unknown } }).props.style
     );
     expect(ringed).toMatchObject({ borderColor: colors.gold });
   });

@@ -17,6 +17,7 @@ export {
   sessionDay,
   sessionMetaLabel,
   sessionTallyLabel,
+  topSendLabel,
   tallyLabel,
   type SessionDay,
 } from "./meta";
