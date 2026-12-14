@@ -48,6 +48,7 @@ setLocale(resolveLocale(getLocales()[0]?.languageTag));
 
 const SIGNED_IN_SCREENS = [
   "session/new",
+  "session/all",
   "session/[fingerprint]",
   "session/[fingerprint]/edit",
   "journal/new",

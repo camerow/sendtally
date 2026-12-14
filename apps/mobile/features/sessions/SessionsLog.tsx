@@ -25,9 +25,13 @@ import { sessionTagOptions } from "@sendtally/features/sessions";
 import { statsYears, type TrendRange } from "@sendtally/features/trends";
 import { t } from "@sendtally/features/i18n";
 import { queries, useQueryPair } from "@sendtally/features/query";
-import { colors, fonts } from "@sendtally/design/tokens";
+import { colors } from "@sendtally/design/tokens";
 import { AccountButton } from "../../components/AccountButton";
+import { BackButton } from "../../components/BackButton";
 import { ScreenHeader } from "../../components/ScreenHeader";
+import { StatusBanner } from "../../components/StatusBanner";
+import { Title } from "../training/components/Title";
+import { FilterButton } from "./FilterButton";
 import { ClimbingEmpty } from "../climbs/ClimbingEmpty";
 import { LogFab } from "../live-session/LogFab";
 import { ActiveFilters } from "./ActiveFilters";
@@ -56,6 +60,7 @@ export function SessionsLog({
   scope = "all",
   framed = true,
   when = "all",
+  heading = null,
 }: {
   link?: string | null;
   /** Climbing leaves training rows to Training, which lists only them; Projects shows only project climbs. */
@@ -64,6 +69,8 @@ export function SessionsLog({
   framed?: boolean;
   /** The range the log opens narrowed to. */
   when?: TrendRange;
+  /** A page of its own under this title: back, search and filters in its header, year chips below. */
+  heading?: string | null;
 }): React.ReactElement {
   const api = useApi();
   const log = useQueryPair(queries.sessions(api), queries.entries(api));
@@ -71,7 +78,7 @@ export function SessionsLog({
   const sessions = sessionLog?.sessions ?? null;
   const hangSessions = sessionLog?.hangSessions ?? null;
   const activities = sessionLog?.activities ?? null;
-  const error = log.state.status === "error" || log.refreshFailed ? t("sessions.loadFailed") : null;
+  const failed = log.state.status === "error" || log.refreshFailed;
   const gyms = useGyms(api);
   const { log: training } = useTrainingLog(api);
   const blocks = React.useMemo(() => logTraining(training, today()), [training]);
@@ -166,18 +173,14 @@ export function SessionsLog({
 
   const body = (
     <>
-      {error !== null && (
-        <Text
-          style={{
-            paddingHorizontal: 18,
-            paddingVertical: 8,
-            fontFamily: fonts.mono,
-            fontSize: 12,
-            color: colors.watermelonInk,
-          }}
-        >
-          {error}
-        </Text>
+      {failed && (
+        <View style={{ paddingHorizontal: 18, paddingVertical: 8 }}>
+          <StatusBanner
+            tone="amber"
+            text={t("sessions.couldntLoad")}
+            action={{ label: t("common.retry"), onPress: () => void log.reload() }}
+          />
+        </View>
       )}
       {fresh ? (
         <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
@@ -224,6 +227,7 @@ export function SessionsLog({
             },
           }}
           onRefresh={() => Promise.all([log.reload(), climbs.reload()]).then(() => undefined)}
+          years={heading !== null}
         />
       )}
       {trained !== null && (
@@ -241,9 +245,30 @@ export function SessionsLog({
           onClose={() => setFiltersOpen(false)}
         />
       )}
-      {!fresh && scope !== "training" && <LogFab />}
+      {!fresh && scope !== "training" && heading === null && <LogFab />}
     </>
   );
+  if (heading !== null)
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={["top"]}>
+        <View style={{ paddingLeft: 18, paddingTop: 6, alignItems: "flex-start" }}>
+          <BackButton label={t("journal.log")} />
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 18 }}>
+          <Title size={34} style={{ flex: 1 }}>
+            {heading}
+          </Title>
+          {!searching && (
+            <FilterButton
+              active={logFilterActive({ ...filter, search: "" })}
+              onPress={() => setFiltersOpen(true)}
+              onSearch={() => setSearching(true)}
+            />
+          )}
+        </View>
+        {body}
+      </SafeAreaView>
+    );
   if (!framed) return <View style={{ flex: 1 }}>{body}</View>;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={["top"]}>
