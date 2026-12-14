@@ -29,7 +29,8 @@ export type LogRowProps = {
 };
 
 export const LOG_VALUE_WIDTH = 60;
-export const LOG_RPE_WIDTH = 44;
+/** Wide enough for its head, "RPE /10" in the label voice, on one line. */
+export const LOG_RPE_WIDTH = 54;
 
 /**
  * Every row of a log, training or climbing, on one grid: the day, the name over its sub-line,
