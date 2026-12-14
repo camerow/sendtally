@@ -25,6 +25,7 @@ export const statistics = {
   "statistics.effortDown": "RPE {effort}, baja {change}",
   "statistics.perWeek_one": "{n} sesión por semana",
   "statistics.perWeek_other": "{n} sesiones por semana",
+  "statistics.perWeekUnder": "Menos de {n} sesiones por semana",
   "statistics.sessionCount_one": "{count} sesión",
   "statistics.sessionCount_other": "{count} sesiones",
   "statistics.chartLabel": "Esfuerzo y sesiones en el periodo",
