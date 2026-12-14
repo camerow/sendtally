@@ -19,13 +19,20 @@ export function BandLink({ label, detail, onPress }: BandLinkProps): React.React
         alignItems: "center",
         gap: 8,
         marginTop: 2,
+        paddingVertical: 10,
         borderTopWidth: 1,
         borderTopColor: colors.lineOnDark,
       })}
     >
       <Text
-        numberOfLines={1}
-        style={{ flex: 1, fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.white }}
+        numberOfLines={3}
+        style={{
+          flex: 1,
+          fontFamily: fonts.sansSemiBold,
+          fontSize: 14,
+          lineHeight: 19,
+          color: colors.white,
+        }}
       >
         {label}
       </Text>

@@ -15,7 +15,7 @@ export type StatTileProps = {
   /** A small chart, or the tile's whole body when it has no single number. */
   picture?: React.ReactNode;
   onPress?: () => void;
-  /** A grid cell: a fixed height, the picture held to the bottom edge. */
+  /** A grid cell: as tall as its row's tallest, the picture held to the bottom edge. */
   cell?: boolean;
   accessibilityLabel?: string;
 };
@@ -47,7 +47,7 @@ export function StatTile({
       accessibilityLabel={spoken}
       style={pressRow({
         flex: cell ? 1 : undefined,
-        height: cell ? STAT_TILE_HEIGHT : undefined,
+        minHeight: cell ? STAT_TILE_HEIGHT : undefined,
         gap: 2,
         padding: 14,
         borderRadius: radius.panel,
@@ -95,7 +95,7 @@ export function StatTile({
       )}
       {line !== undefined && line !== null && line !== "" && (
         <Text
-          numberOfLines={cell ? 2 : 3}
+          numberOfLines={cell ? 5 : 3}
           style={{
             fontFamily: fonts.sans,
             fontSize: 13,
