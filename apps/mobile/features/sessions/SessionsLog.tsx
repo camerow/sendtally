@@ -262,7 +262,9 @@ export function SessionsLog({
             <FilterButton
               active={logFilterActive({ ...filter, search: "" })}
               onPress={() => setFiltersOpen(true)}
-              onSearch={() => setSearching(true)}
+              onSearch={() =>
+                scope === "climbing" ? router.push("/climb/search") : setSearching(true)
+              }
             />
           )}
         </View>

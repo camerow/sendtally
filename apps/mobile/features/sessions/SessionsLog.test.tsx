@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
@@ -308,14 +309,13 @@ describe("Log", () => {
     expect(screen.queryByText("Past session")).toBeNull();
   });
 
-  it("as All sessions, keeps search and filters in its header, year chips alone below, and no Log button", async () => {
+  it("as All sessions, keeps search and filters in its header, year chips alone below, and no Log button; search opens the logbook search", async () => {
     await render(<SessionsLog scope="climbing" heading="All sessions" />);
     expect(screen.getByText("All sessions")).toBeTruthy();
     expect(screen.getByLabelText("Jump to 2026")).toBeTruthy();
     expect(screen.queryByLabelText("Jump to Oct")).toBeNull();
     expect(screen.queryByTestId("fab")).toBeNull();
     await fireEvent.press(screen.getByLabelText("Search the Log"));
-    await fireEvent.changeText(screen.getByLabelText("Search the Log"), "brad");
-    expect(screen.queryByLabelText(/^Tuesday night session, /)).toBeNull();
+    expect(jest.mocked(router.push)).toHaveBeenCalledWith("/climb/search");
   });
 });
