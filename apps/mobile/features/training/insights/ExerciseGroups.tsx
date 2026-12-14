@@ -83,6 +83,7 @@ export function ExerciseGroups({
               key={row.key}
               row={row}
               unit={unit}
+              hang={g.kind === "hangboard"}
               onPress={openOf(g.kind, row.key)}
             />
           ))}

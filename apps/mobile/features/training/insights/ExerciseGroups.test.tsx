@@ -73,6 +73,26 @@ describe("exercise trends", () => {
     expect(screen.queryByLabelText("Compare exercises")).toBeNull();
   });
 
+  it("reads a grip's best as the load added to the hang, BW with none, in the user's unit", async () => {
+    const bodyweight: ExerciseGroupVM[] = [
+      {
+        kind: "hangboard",
+        rows: [
+          { key: "half", name: "Half crimp", count: 1, values: [0], change: 0, metric: "load" },
+          { key: "open", name: "Open hand", count: 1, values: [4], change: 0, metric: "load" },
+        ],
+      },
+    ];
+    const base = hangData();
+    await renderWithHang(
+      <ExerciseGroups groups={bodyweight} />,
+      hangData({ settings: { ...base.settings, units: "lb" } })
+    );
+    expect(screen.getByLabelText("Half crimp, BW, Same")).toBeTruthy();
+    expect(screen.queryByText(/^0 (lb|kg)$/)).toBeNull();
+    expect(screen.getByLabelText(/^Open hand, \+\d+(\.\d+)? lb, Same$/)).toBeTruthy();
+  });
+
   it("heads the rows Best set and Change, and says Same where the best did not move", async () => {
     await renderWithHang(<ExerciseGroups groups={groups} />);
     expect(screen.getByText("Best set · Change")).toBeTruthy();
