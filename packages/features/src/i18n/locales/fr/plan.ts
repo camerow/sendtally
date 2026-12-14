@@ -15,6 +15,8 @@ export const plan = {
   "plan.removeAction": "Retirer",
   "plan.tabWorkouts": "Séances",
   "plan.empty": "Aucun bloc pour l’instant.",
+  "plan.searchBlocks": "Chercher un bloc",
+  "plan.noBlockMatches": "Aucun bloc ne correspond à cette recherche et à ces filtres.",
   "plan.week": "Ta semaine",
   "plan.blockWeekOf": "Bloc d’entraînement · semaine {at} sur {of}",
   "plan.blockStarts": "Bloc d’entraînement · commence le {date}",

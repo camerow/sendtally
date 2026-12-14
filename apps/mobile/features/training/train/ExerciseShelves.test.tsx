@@ -44,6 +44,7 @@ describe("exercise list", () => {
       workouts: ["a", "b"].map((id) => workout(id, "strength", "Zercher carry")),
     });
     expect(screen.getByLabelText(/^Zercher carry, Strength/)).toBeTruthy();
+    expect(screen.queryByText("Best set")).toBeNull();
     expect(screen.getAllByText("Yours")).toHaveLength(3);
     expect(screen.getByText("Back squat")).toBeTruthy();
     await fireEvent.press(screen.getByText("Pigeon"));

@@ -541,14 +541,16 @@ describe("plan again", () => {
     const none: Plan = { ...plan, blocks: [], memberships: [] };
     await renderWithHang(<BlocksList />, hangData(), { workouts: [squat], plan: none });
     expect(screen.getByText("No blocks yet.")).toBeTruthy();
+    expect(screen.queryByLabelText("Search blocks")).toBeNull();
     for (const section of ["Now", "Upcoming", "Templates", "Completed"])
       expect(screen.queryByText(section)).toBeNull();
   });
 
   it("lists the blocks: what is active, then upcoming and completed", async () => {
     await renderWithHang(<BlocksList />, hangData(), { workouts: [squat], plan: past });
-    for (const section of ["Now", "Ongoing", "Upcoming", "Completed"])
-      expect(screen.getByText(section)).toBeTruthy();
+    expect(screen.getByText("Ongoing")).toBeTruthy();
+    for (const section of ["Now", "Upcoming", "Completed"])
+      expect(screen.getAllByText(section)).toHaveLength(2);
     expect(screen.queryByText("Your week")).toBeNull();
     expect(screen.getByText("Starts Oct 5")).toBeTruthy();
     expect(screen.getByText("4 weeks · 0 of 4 done")).toBeTruthy();
@@ -557,6 +559,21 @@ describe("plan again", () => {
       pathname: "/plan/block/[id]",
       params: { id: "b0", back: "Training" },
     });
+  });
+
+  it("narrows the blocks by a search and by a chip per section, as the other lists do", async () => {
+    await renderWithHang(<BlocksList />, hangData(), { workouts: [squat], plan: past });
+    await fireEvent.press(screen.getByRole("button", { name: "Completed" }));
+    expect(screen.getByText("Summer base")).toBeTruthy();
+    expect(screen.queryByText("Ongoing")).toBeNull();
+    expect(screen.queryByText(/^Starts /)).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "All" }));
+    expect(screen.getByText("Ongoing")).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText("Search blocks"), "summer");
+    expect(screen.getByText("Summer base")).toBeTruthy();
+    expect(screen.queryByText("Ongoing")).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText("Search blocks"), "nothing like it");
+    expect(screen.getByText("No block matches that search and those filters.")).toBeTruthy();
   });
 
   it("recaps a finished block: done, missed, its weeks and each workout", async () => {
@@ -619,7 +636,7 @@ describe("templates", () => {
 
   it("lists templates between upcoming and past blocks", async () => {
     await renderWithHang(<BlocksList />, hangData(), { workouts: [squat], plan: withTemplate });
-    expect(screen.getByText("Templates")).toBeTruthy();
+    expect(screen.getAllByText("Templates")).toHaveLength(2);
     expect(screen.getByText("6 weeks · 1 workout")).toBeTruthy();
   });
 

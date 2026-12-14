@@ -30,4 +30,29 @@ describe("Library cards", () => {
       params: { source: "create" },
     });
   });
+
+  it("lists the blocks there are when none is running or upcoming, never No blocks yet", async () => {
+    await renderWithHang(<LibraryCards />, hangData(), {
+      plan: {
+        blocks: [
+          { id: "t1", name: "Base to peak", description: "", start: null, weeks: 6, focus: null },
+          {
+            id: "b0",
+            name: "Old base",
+            description: "",
+            start: "2020-08-03",
+            weeks: 4,
+            focus: null,
+          },
+        ],
+        memberships: [],
+        weekChanges: [],
+        planChanges: [],
+        membershipDays: [],
+      },
+    });
+    expect(screen.queryByText("No blocks yet.")).toBeNull();
+    expect(screen.getByText("Base to peak")).toBeTruthy();
+    expect(screen.getByText("Old base")).toBeTruthy();
+  });
 });

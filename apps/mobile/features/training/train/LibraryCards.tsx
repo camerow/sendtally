@@ -6,7 +6,13 @@ import { kindLabel } from "@sendtally/features/activities";
 import { exerciseShelves } from "@sendtally/features/exercises";
 import { t } from "@sendtally/features/i18n";
 import { useExercises } from "@sendtally/features/statistics";
-import { blockGroups, blockName, useTrainingLog } from "@sendtally/features/training";
+import {
+  blockGroups,
+  blockName,
+  pastMeta,
+  templateMeta,
+  useTrainingLog,
+} from "@sendtally/features/training";
 import { browseLibrary } from "@sendtally/features/workouts";
 import { useApi } from "../../../lib/api";
 import { press } from "../../../lib/press";
@@ -42,15 +48,20 @@ const openWorkout = (id: string): void =>
 export function LibraryCards(): React.ReactElement {
   const api = useApi();
   const { today, model } = useHangData();
-  const { plan } = useTrainingLog(api).log;
+  const { log } = useTrainingLog(api);
+  const { plan } = log;
   const library = useLibrary().state;
   const exercises = useExercises(api).state;
   const next = useNextPlanned();
   const best = useExerciseBests();
   const { create, locked, sheet } = useLibraryCreate();
-  const { current, upcoming } = blockGroups(plan.blocks, today);
+  const { current, upcoming, templates, past } = blockGroups(plan.blocks, today);
   const running = current[0];
-  const soonest = upcoming[0];
+  const firstBlocks = [
+    ...upcoming.map((b) => ({ block: b, sub: t("calendar.weeks", { count: b.weeks }) })),
+    ...templates.map((b) => ({ block: b, sub: templateMeta(log, b) })),
+    ...past.map((b) => ({ block: b, sub: pastMeta(log, b, today) })),
+  ].slice(0, ROWS);
   const lockedWorkouts = useLockedWorkouts();
   const lockedExercises = useLockedExercises();
   const lockedBlocks = useLockedBlocks();
@@ -93,15 +104,18 @@ export function LibraryCards(): React.ReactElement {
           >
             <BlockProgress block={running} today={today} />
           </Pressable>
-        ) : soonest !== undefined ? (
-          <LibraryItemRow
-            name={blockName(soonest)}
-            sub={t("calendar.weeks", { count: soonest.weeks })}
-            last
-            {...lockedBlocks.row({ id: soonest.id, name: blockName(soonest) }, () =>
-              openBlock(soonest.id, back)
-            )}
-          />
+        ) : firstBlocks.length > 0 ? (
+          firstBlocks.map(({ block, sub }, i) => (
+            <LibraryItemRow
+              key={block.id}
+              name={blockName(block)}
+              sub={sub}
+              last={i === firstBlocks.length - 1}
+              {...lockedBlocks.row({ id: block.id, name: blockName(block) }, () =>
+                openBlock(block.id, back)
+              )}
+            />
+          ))
         ) : (
           <Empty text={t("plan.empty")} />
         )}

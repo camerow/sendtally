@@ -27,6 +27,7 @@ import { openMembership } from "../plan/openMembership";
 import { type } from "../type";
 import { useLockedBlocks } from "../useLockedRows";
 import { BlockProgress } from "./BlockProgress";
+import { LibraryFilter } from "./LibraryFilter";
 import { LibraryItemRow } from "./LibraryItemRow";
 
 function Section({
@@ -44,28 +45,74 @@ function Section({
   );
 }
 
-/** Train > Blocks: the block running now with its weeks, then upcoming blocks, the user's undated ones, and completed ones. */
+type BlockFilter = "all" | "now" | "upcoming" | "templates" | "completed";
+
+const blockFilters = (): { value: BlockFilter; label: string }[] => [
+  { value: "all", label: t("workouts.allCategories") },
+  { value: "now", label: t("plan.now") },
+  { value: "upcoming", label: t("plan.upcoming") },
+  { value: "templates", label: t("plan.templates") },
+  { value: "completed", label: t("plan.completed") },
+];
+
+/**
+ * Train > Blocks: a search and a chip per section over with its weeks, then upcoming
+ * blocks, the user's undated ones, and completed ones.
+ */
 export function BlocksList(): React.ReactElement {
   const { today, model } = useHangData();
   const exercises = useExerciseList(useApi());
   const { log } = useTrainingLog(useApi());
   const { plan, workout } = log;
-  const { current, upcoming, templates, past } = blockGroups(plan.blocks, today);
+  const [text, setText] = React.useState("");
+  const [filter, setFilter] = React.useState<BlockFilter>("all");
+  const typed = text.trim().toLowerCase();
+  const groups = blockGroups(plan.blocks, today);
+  const shown = <B extends { name: string }>(section: BlockFilter, blocks: readonly B[]): B[] =>
+    filter !== "all" && filter !== section
+      ? []
+      : blocks.filter((b) => blockName(b).toLowerCase().includes(typed));
+  const current = shown("now", groups.current);
+  const upcoming = shown("upcoming", groups.upcoming);
+  const templates = shown("templates", groups.templates);
+  const past = shown("completed", groups.past);
   const dayLock = useDayLock();
-  const ongoing = planGridRows(ongoingMembers(plan, today), workout, model, {
+  const everyOngoing = planGridRows(ongoingMembers(plan, today), workout, model, {
     exercises,
     open: (m) => openMembership(m),
     locked: dayLock,
   });
+  const ongoing =
+    (filter === "all" || filter === "now") && t("plan.ongoing").toLowerCase().includes(typed)
+      ? everyOngoing
+      : [];
   const weeks = (n: number): string => t("calendar.weeks", { count: n });
   const locked = useLockedBlocks();
   const back = t("statistics.training");
   const press = (b: { id: string; name: string }) => locked.row(b, () => openBlock(b.id, back));
-  const nothing = plan.blocks.length === 0 && ongoing.length === 0;
+  const nothing = plan.blocks.length === 0 && everyOngoing.length === 0;
+  const found =
+    current.length + upcoming.length + templates.length + past.length + ongoing.length > 0;
 
   return (
     <View style={{ gap: 24 }}>
-      {nothing && <DashedPanel body={t("plan.empty")} />}
+      {nothing ? (
+        <DashedPanel body={t("plan.empty")} />
+      ) : (
+        <LibraryFilter
+          text={text}
+          onText={setText}
+          placeholder={t("plan.searchBlocks")}
+          filters={blockFilters()}
+          filter={filter}
+          onFilter={setFilter}
+        />
+      )}
+      {!nothing && !found && (
+        <Text style={[type.body, { fontSize: 14, lineHeight: 20, color: colors.textSecondary }]}>
+          {t("plan.noBlockMatches")}
+        </Text>
+      )}
       {(current.length > 0 || ongoing.length > 0) && (
         <Section title={t("plan.now")}>
           {current.map((block) => {

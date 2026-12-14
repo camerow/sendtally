@@ -85,7 +85,7 @@ export function ExerciseShelves(): React.ReactElement {
           </View>
         </View>
       )}
-      {found.length > 0 && (
+      {found.some((c) => best(c.name) !== null) && (
         <Text
           style={[type.label, { alignSelf: "flex-end", fontSize: 10, color: colors.textSecondary }]}
         >
