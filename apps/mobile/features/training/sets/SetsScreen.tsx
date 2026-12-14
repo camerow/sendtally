@@ -155,7 +155,7 @@ function SetsScreenBody({
     );
   const restLabel = (item: number): string | undefined => {
     const seconds = restAfterItem(items, item, run.exerciseRestS);
-    return seconds > 0 ? t("workouts.restOf", { time: elapsedClock(seconds) }) : undefined;
+    return seconds > 0 ? t("activities.restPreview", { time: elapsedClock(seconds) }) : undefined;
   };
   const gripOf = (i: number): GripCardProps | undefined => {
     const k = part?.places.indexOf(i) ?? -1;

@@ -148,7 +148,6 @@ export const workouts = {
   "workouts.discardWorkout": "Descartar entrenamiento",
   "workouts.finishEarly": "Terminar antes",
   "workouts.finishEarlyBody": "Las series sin marcar se quedan fuera",
-  "workouts.restOf": "Descanso {time}",
   "workouts.loggedAt": "Registrado con {value}",
   "workouts.rpeThisSet": "RPE de esta serie",
   "workouts.rpeTarget": "Objetivo {n}",

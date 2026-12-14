@@ -148,7 +148,6 @@ export const workouts = {
   "workouts.discardWorkout": "Abandonner la séance",
   "workouts.finishEarly": "Terminer plus tôt",
   "workouts.finishEarlyBody": "Les séries non cochées ne sont pas gardées",
-  "workouts.restOf": "Repos {time}",
   "workouts.loggedAt": "Noté à {value}",
   "workouts.rpeThisSet": "RPE de cette série",
   "workouts.rpeTarget": "Objectif {n}",

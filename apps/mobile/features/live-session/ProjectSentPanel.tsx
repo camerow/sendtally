@@ -35,7 +35,7 @@ export function ProjectSentPanel({
             color: colors.gunmetal,
           }}
         >
-          {t("tally.sentTitle")}
+          {t("common.sent")}
         </Text>
         <Pressable
           onPress={onUndo}

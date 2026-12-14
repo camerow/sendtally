@@ -38,5 +38,4 @@ export const summary = {
   "summary.notRated": "Nicht bewertet",
   "summary.stravaFailedBanner": "Konnte nicht auf Strava posten. Nichts wurde doppelt gepostet.",
   "summary.postedToStrava": "Auf Strava gepostet",
-  "summary.stravaRetry": "Erneut versuchen",
 } as const;

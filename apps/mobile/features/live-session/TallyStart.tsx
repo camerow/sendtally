@@ -43,7 +43,7 @@ export function TallyStart({ projects, last, onAttempt }: TallyStartProps): Reac
       </View>
       {projects.length > 0 && (
         <View>
-          <Label color={colors.textSecondary}>{t("tally.openProjects")}</Label>
+          <Label color={colors.textSecondary}>{t("projects.tileOpen")}</Label>
           {projects.map((climb) => (
             <View
               key={climb.id}

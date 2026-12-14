@@ -147,7 +147,6 @@ export const workouts = {
   "workouts.discardWorkout": "Discard workout",
   "workouts.finishEarly": "Finish early",
   "workouts.finishEarlyBody": "Sets you haven’t ticked are left out",
-  "workouts.restOf": "Rest {time}",
   "workouts.loggedAt": "Logged at {value}",
   "workouts.rpeThisSet": "RPE this set",
   "workouts.rpeTarget": "Target {n}",

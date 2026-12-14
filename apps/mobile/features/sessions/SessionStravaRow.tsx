@@ -19,7 +19,7 @@ export function SessionStravaRow({
       <StatusBanner
         tone="amber"
         text={t("summary.stravaFailedBanner")}
-        action={{ label: t("summary.stravaRetry"), onPress }}
+        action={{ label: t("common.retry"), onPress }}
       />
     );
   if (state.kind !== "posted" && state.kind !== "posting") return null;

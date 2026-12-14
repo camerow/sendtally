@@ -81,7 +81,6 @@ export const sessions = {
   "sessions.anyWorkout": "Toute séance type",
   "sessions.nothingMatches": "Aucun résultat.",
   "sessions.addWhereYouClimb": "Ajoute où tu grimpes",
-  "sessions.addGym": "Ajouter une salle",
   "sessions.couldntLoad": "Impossible de charger tes séances.",
   "sessions.startSession": "Démarrer une séance",
   "sessions.logPast": "Saisir après coup",

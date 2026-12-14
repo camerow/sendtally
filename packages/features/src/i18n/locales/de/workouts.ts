@@ -148,7 +148,6 @@ export const workouts = {
   "workouts.discardWorkout": "Workout verwerfen",
   "workouts.finishEarly": "Früher beenden",
   "workouts.finishEarlyBody": "Nicht abgehakte Sätze werden weggelassen",
-  "workouts.restOf": "Pause {time}",
   "workouts.loggedAt": "Erfasst mit {value}",
   "workouts.rpeThisSet": "RPE dieser Satz",
   "workouts.rpeTarget": "Ziel {n}",

@@ -104,7 +104,7 @@ export function LogHome(): React.ReactElement {
               {t("sessions.addWhereYouClimb")}
             </Text>
             <Text style={{ fontFamily: fonts.sans, fontSize: 15, color: colors.textOnDarkSecondary }}>
-              {t("sessions.addGym")}
+              {t("gyms.addGym")}
             </Text>
           </Pressable>
         )}
