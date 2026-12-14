@@ -8,7 +8,7 @@ import { ClimbDetailScreen } from "./ClimbDetailScreen";
 const mockSaveNote = jest.fn();
 const mockDeleteNote = jest.fn();
 
-let mockProject = false;
+const mockProject = false;
 const mockRemove = jest.fn();
 jest.mock("expo-router", () => ({
   router: { canGoBack: () => true, push: jest.fn(), replace: jest.fn(), back: jest.fn() },
