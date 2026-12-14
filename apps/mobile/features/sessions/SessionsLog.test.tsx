@@ -1,6 +1,6 @@
-import { router } from "expo-router";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
 import React from "react";
 import type * as LogSession from "@sendtally/features/log-session";
 import { SessionsLog } from "./SessionsLog";
