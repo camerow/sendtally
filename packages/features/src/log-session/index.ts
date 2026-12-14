@@ -212,8 +212,10 @@ export {
 } from "./useTally";
 export {
   LIVE_STALE_MS,
+  finishTimeLine,
   isStaleLive,
   lastTimeHere,
+  topSendOf,
   tallyOutcomeLabel,
   type LastTimeHereVM,
 } from "./liveView";

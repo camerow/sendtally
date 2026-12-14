@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SessionRow } from "@sendtally/api-client";
-import { isStaleLive, lastTimeHere, tallyOutcomeLabel } from "./liveView";
+import { isStaleLive, lastTimeHere, tallyOutcomeLabel, topSendOf } from "./liveView";
 import { liveDraft } from "./liveSession";
 import { newClimb } from "./transforms";
 import { DEFAULT_GRADE_SCALES as SCALES } from "../settings/transforms";
@@ -54,5 +54,20 @@ describe("lastTimeHere", () => {
       )
     ).toEqual({ fingerprint: "fp", label: "Wed, Dec 9 · RPE 7/10 · V6 top · 9 climbs" });
     expect(lastTimeHere([row({})], "nowhere", SCALES)).toBeNull();
+  });
+});
+
+describe("topSendOf", () => {
+  it("is the hardest climb sent", () => {
+    const climb = (key: string, grade: string, kind: "send" | "attempt") => ({
+      ...newClimb(key, "v"),
+      grade,
+      kind,
+    });
+    expect(
+      topSendOf([climb("1", "V4", "send"), climb("2", "V7", "attempt"), climb("3", "V5", "send")])
+        ?.key
+    ).toBe("3");
+    expect(topSendOf([climb("1", "V4", "attempt")])).toBeNull();
   });
 });

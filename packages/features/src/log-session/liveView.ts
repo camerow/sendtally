@@ -3,7 +3,9 @@ import { formatDate, t } from "../i18n";
 import { isUnscored } from "../sessions/meta";
 import { sessionGradeLabel, type GradeScales } from "../sessions/grades";
 import type { StoredSessionDraft } from "./draftStore";
-import type { ClimbDraft } from "./types";
+import { durationLabel } from "../sessions/duration";
+import { vGradeOf } from "./transforms";
+import type { ClimbDraft, LogSessionDraft } from "./types";
 
 /** A live session left this long since its last change asks whether it is over. */
 export const LIVE_STALE_MS = 3 * 60 * 60 * 1000;
@@ -56,5 +58,34 @@ export function lastTimeHere(
       ...(top === null ? [] : [top]),
       t("common.climbCount", { count: last.climb_count }),
     ].join(" · "),
+  };
+}
+
+/** The hardest climb sent, the finish page's top send. */
+export function topSendOf(climbs: readonly ClimbDraft[]): ClimbDraft | null {
+  const sends = climbs.filter((c) => c.kind === "send" && c.circuit === undefined);
+  return (
+    [...sends].sort(
+      (a, b) => (vGradeOf(b.grade, b.scale) ?? -1) - (vGradeOf(a.grade, a.scale) ?? -1)
+    )[0] ?? null
+  );
+}
+
+/** "Fri, Dec 11 · 6:02 PM to 7:16 PM" and "1h 14m", the session's span on the finish page. */
+export function finishTimeLine(
+  draft: Pick<LogSessionDraft, "startedAt">,
+  end: Date
+): { span: string; length: string } | null {
+  const start = Date.parse(draft.startedAt ?? "");
+  if (Number.isNaN(start)) return null;
+  const from = new Date(start);
+  const time = (d: Date): string => formatDate(d, { hour: "numeric", minute: "2-digit" });
+  return {
+    span: t("tally.timeSpan", {
+      day: formatDate(from, { weekday: "short", month: "short", day: "numeric" }),
+      start: time(from),
+      end: time(end),
+    }),
+    length: durationLabel(Math.max(0, Math.round((end.getTime() - start) / 60000))),
   };
 }
