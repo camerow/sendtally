@@ -10,7 +10,6 @@ import { colors, fonts } from "@sendtally/design/tokens";
 import { Icon, type IconName } from "../../components/Icon";
 import { LiveBar } from "../../features/live-session/LiveBar";
 import { JustLoggedToast } from "../../features/training/activity/JustLoggedToast";
-import { RestStrip } from "../../features/live-session/RestStrip";
 import { useApi } from "../../lib/api";
 
 const SELECTED_RULE_HEIGHT = 3;
@@ -79,7 +78,6 @@ function SignedInTabs(): React.ReactElement | null {
         <View>
           <JustLoggedToast />
           <LiveBar />
-          <RestStrip />
           <BottomTabBar {...props} state={shownTabs(props.state)} />
         </View>
       )}
