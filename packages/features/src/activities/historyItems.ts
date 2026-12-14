@@ -31,6 +31,7 @@ export function activityItem(a: ActivityRecord, unit: WeightUnit, currentId?: st
   return {
     id: a.id,
     date: dayMonth(a.date),
+    on: a.date,
     name: named(a.title, current),
     meta: [...lead, t("hang.minutes", { n: a.minutes }), checklistsLine(a.done)]
       .filter((p) => p !== null)
@@ -56,6 +57,7 @@ export function hangItem(
   return {
     id: s.id,
     date: dayMonth(s.date),
+    on: s.date,
     name: named(grips.join(", "), current),
     meta: [...load, t("summary.hangsOf", { held: totals.held, total: totals.total })].join(" · "),
     rpe: s.rpe,
@@ -94,6 +96,7 @@ export function exerciseItems(
     return {
       id: s.activityId,
       date: dayMonth(s.date),
+      on: s.date,
       name: activity?.title ?? series.name,
       meta: exerciseMeta(activity, series, s.best, unit),
       rpe: activity?.rpe ?? null,

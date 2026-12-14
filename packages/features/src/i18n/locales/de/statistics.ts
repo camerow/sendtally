@@ -127,4 +127,10 @@ export const statistics = {
   "statistics.workloadNeeds": "Belastung braucht vier Wochen",
   "statistics.howWorkloadWorks": "So funktioniert die Belastung",
   "statistics.bestSetOf": "{name}, bester Satz",
+  "statistics.metricLoad": "Belastung",
+  "statistics.metricSessions_one": "Einheit",
+  "statistics.metricSessions_other": "Einheiten",
+  "statistics.metricTrained": "trainiert",
+  "statistics.loadIs": "Belastung ist RPE × Minuten",
+  "statistics.change": "Veränderung",
 } as const;

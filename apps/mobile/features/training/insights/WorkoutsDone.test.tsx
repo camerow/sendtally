@@ -13,8 +13,22 @@ const row = (key: string, name: string, total: number): WorkoutDoneVM => ({
   kind: "hangboard",
   meta: `${total} times`,
   sessions: [
-    { id: `${key}-1`, dateLabel: "Sat, Nov 1", detail: "38m", rpe: "RPE 8" },
-    { id: `${key}-2`, dateLabel: "Wed, Oct 29", detail: null, rpe: null },
+    {
+      id: `${key}-1`,
+      date: "2025-11-01",
+      dateLabel: "Sat, Nov 1",
+      detail: "38m",
+      rpe: "RPE 8",
+      rpeValue: 8,
+    },
+    {
+      id: `${key}-2`,
+      date: "2025-10-29",
+      dateLabel: "Wed, Oct 29",
+      detail: null,
+      rpe: null,
+      rpeValue: null,
+    },
   ],
   total,
 });
@@ -37,6 +51,8 @@ describe("Workouts done", () => {
 
     await fireEvent.press(screen.getByLabelText("Max hangs, 14 times"));
     expect(screen.getByText("All 14 in Log")).toBeTruthy();
+    expect(screen.getByText("1")).toBeTruthy();
+    expect(screen.getByText("8")).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText("Repeaters 7:3, 9 times"));
     expect(screen.getByText("All 9 in Log")).toBeTruthy();
@@ -46,7 +62,7 @@ describe("Workouts done", () => {
   it("opens a session's summary, and the log narrowed to the workout", async () => {
     await render(<WorkoutsDone groups={groups} picked={null} onClear={() => {}} />);
     await fireEvent.press(screen.getByLabelText("Max hangs, 14 times"));
-    await fireEvent.press(screen.getByLabelText("Sat, Nov 1, 38m, RPE 8"));
+    await fireEvent.press(screen.getByLabelText("Sat, Nov 1, Max hangs, 38m, RPE 8"));
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: "/activity/[id]",
       params: { id: "max-1" },

@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
 import type { LoadVM } from "@sendtally/features/statistics";
+import { Headline } from "../../../components/Headline";
 import { Label } from "../components/Label";
 import { type } from "../type";
 import { CardRow } from "./CardRow";
@@ -38,6 +39,12 @@ export function LoadCard({
           },
         ]}
       >
+        <Headline
+          value={bar?.text ?? load.headline}
+          metric={load.state === "none" ? "" : t("statistics.metricLoad")}
+          line={bar?.readout ?? load.sentence}
+          faint={load.state === "none"}
+        />
         <View
           style={{
             flexDirection: "row",
@@ -46,47 +53,13 @@ export function LoadCard({
             gap: 8,
           }}
         >
-          <Label color={colors.gunmetal}>{t("statistics.loadTitle")}</Label>
-          <Text
-            style={[type.mono, { fontSize: 12, color: colors.textSecondary, flexShrink: 1 }]}
-            numberOfLines={1}
-          >
+          <Label small color={colors.textSecondary}>
             {load.caption}
+          </Label>
+          <Text style={[type.body, { fontSize: 13, color: colors.textSecondary }]}>
+            {t("statistics.loadIs")}
           </Text>
         </View>
-        {load.state === "none" ? (
-          <Text style={[type.display, { fontSize: 32, lineHeight: 36, color: colors.textFaint }]}>
-            {load.headline}
-          </Text>
-        ) : (
-          <View
-            accessibilityLiveRegion="polite"
-            style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}
-          >
-            <Text
-              style={[
-                type.display,
-                { fontSize: bar === null ? 40 : 46, lineHeight: 44, color: colors.gunmetal },
-              ]}
-            >
-              {bar?.text ?? load.headline}
-            </Text>
-            {bar === null && (
-              <Text style={[type.mono, { fontSize: 12, color: colors.textSecondary }]}>
-                {load.unit}
-              </Text>
-            )}
-          </View>
-        )}
-        {bar !== null ? (
-          <Text style={[type.mono, { fontSize: 12.5, lineHeight: 18, color: colors.gunmetal }]}>
-            {bar.readout}
-          </Text>
-        ) : load.sentence !== null ? (
-          <Text style={[type.body, { fontSize: 14, lineHeight: 20, color: colors.gunmetal }]}>
-            {load.sentence}
-          </Text>
-        ) : null}
         <LoadChart
           load={load}
           hit={hit}

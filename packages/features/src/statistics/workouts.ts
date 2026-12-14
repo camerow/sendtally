@@ -22,10 +22,12 @@ export type TrainedBy = "category" | "focus";
 
 export type WorkoutSessionVM = {
   id: string;
+  date: CalendarDate;
   dateLabel: string;
   /** "52 min · 21 of 23 hangs": its length, and the hangs it held when it ran a fingerboard. */
   detail: string | null;
   rpe: string | null;
+  rpeValue: number | null;
 };
 
 export type WorkoutDoneVM = {
@@ -120,6 +122,7 @@ function rowsOf(shown: readonly Done[], totals: ReadonlyMap<string, number>): Wo
         meta: t("statistics.timesCount", { count: done.length }),
         sessions: done.slice(0, 3).map((d) => ({
           id: d.id,
+          date: d.date,
           dateLabel: shortDate(d.date),
           detail:
             [
@@ -127,6 +130,7 @@ function rowsOf(shown: readonly Done[], totals: ReadonlyMap<string, number>): Wo
               ...(d.hangs === null ? [] : [t("summary.hangsOf", d.hangs)]),
             ].join(" · ") || null,
           rpe: d.rpe === null ? null : `RPE ${d.rpe}`,
+          rpeValue: d.rpe,
         })),
         total: totals.get(latest.key) ?? done.length,
       };

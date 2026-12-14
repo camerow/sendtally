@@ -78,6 +78,8 @@ export type TrainingInsightsVM = {
   /** Every focus trained, in season order, then General. */
   byFocus: TrainedFocusVM[];
   total: string;
+  /** The time trained in range, "3 h 11 min"; empty when none was timed. */
+  time: string;
   exercises: ExerciseGroupVM[];
   workouts: WorkoutsDoneVM;
   workload: WorkloadVM;
@@ -296,6 +298,7 @@ export function trainingInsightsVM(
       t("statistics.sessionCount", { count: shown.length }),
       ...(minutes === 0 ? [] : [durationLabel(minutes)]),
     ].join(" · "),
+    time: minutes === 0 ? "" : durationLabel(minutes),
     exercises: groups.filter((g) => g.rows.length > 0),
     workouts: workoutsDone(log, within, kinds),
     workload: workloadVM(all, workloadWeeks, now),

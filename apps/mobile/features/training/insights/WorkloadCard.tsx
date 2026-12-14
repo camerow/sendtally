@@ -48,10 +48,13 @@ export function WorkloadCard({
   workload: w,
   weeks,
   onWeeks,
+  headless = false,
 }: {
   workload: WorkloadVM;
   weeks: WorkloadWeeks;
   onWeeks: (weeks: WorkloadWeeks) => void;
+  /** Under a page's own headline: no title, ratio or sentence of its own, and no frame. */
+  headless?: boolean;
 }): React.ReactElement {
   const [open, setOpen] = React.useState(false);
   const average = w.chronic;
@@ -59,31 +62,35 @@ export function WorkloadCard({
   return (
     <>
       <View
-        style={{
-          gap: 10,
-          padding: 14,
-          borderRadius: 16,
-          borderWidth: 1,
-          borderColor: colors.lineOnLight,
-        }}
+        style={[
+          { gap: 10 },
+          !headless && {
+            padding: 14,
+            borderRadius: 16,
+            borderWidth: 1,
+            borderColor: colors.lineOnLight,
+          },
+        ]}
       >
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 8,
-          }}
-        >
-          <Label color={colors.gunmetal}>{t("statistics.workloadTitle")}</Label>
-          <Text
-            style={[type.mono, { fontSize: 12, color: colors.textSecondary, flexShrink: 1 }]}
-            numberOfLines={1}
+        {!headless && (
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 8,
+            }}
           >
-            {t("statistics.workloadCaption")}
-          </Text>
-        </View>
-        {w.zone !== null && w.ratio !== null ? (
+            <Label color={colors.gunmetal}>{t("statistics.workloadTitle")}</Label>
+            <Text
+              style={[type.mono, { fontSize: 12, color: colors.textSecondary, flexShrink: 1 }]}
+              numberOfLines={1}
+            >
+              {t("statistics.workloadCaption")}
+            </Text>
+          </View>
+        )}
+        {headless ? null : w.zone !== null && w.ratio !== null ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Text style={[type.display, { fontSize: 40, lineHeight: 44, color: colors.gunmetal }]}>
               {w.ratio}
@@ -115,9 +122,11 @@ export function WorkloadCard({
             {w.headline}
           </Text>
         )}
-        <Text style={[type.body, { fontSize: 14, lineHeight: 20, color: colors.gunmetal }]}>
-          {w.sentence}
-        </Text>
+        {!headless && (
+          <Text style={[type.body, { fontSize: 14, lineHeight: 20, color: colors.gunmetal }]}>
+            {w.sentence}
+          </Text>
+        )}
         {w.state === "early" ? (
           <Weeks days={w.daysLogged} />
         ) : w.points.length > 0 ? (

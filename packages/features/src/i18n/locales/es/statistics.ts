@@ -125,4 +125,10 @@ export const statistics = {
   "statistics.workloadNeeds": "La carga necesita cuatro semanas",
   "statistics.howWorkloadWorks": "Cómo funciona la carga",
   "statistics.bestSetOf": "{name}, mejor serie",
+  "statistics.metricLoad": "carga",
+  "statistics.metricSessions_one": "sesión",
+  "statistics.metricSessions_other": "sesiones",
+  "statistics.metricTrained": "entrenado",
+  "statistics.loadIs": "La carga es RPE × minutos",
+  "statistics.change": "Cambio",
 } as const;

@@ -5,8 +5,10 @@ import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
 import type { WorkoutDoneVM, WorkoutGroupVM } from "@sendtally/features/statistics";
 import { ExpandableRow } from "../../../components/ExpandableRow";
+import { LogRow } from "../../../components/LogRow";
+import { sessionDay } from "@sendtally/features/sessions";
 import { Icon } from "../../../components/Icon";
-import { press, pressRow } from "../../../lib/press";
+import { press } from "../../../lib/press";
 import { CategoryRow } from "../components/CategoryRow";
 import { Label } from "../components/Label";
 import { KIND_LOOK } from "@sendtally/features/training";
@@ -25,28 +27,22 @@ const openSession = (id: string): void =>
 function Sessions({ row }: { row: WorkoutDoneVM }): React.ReactElement {
   return (
     <>
-      {row.sessions.map((s) => (
-        <Pressable
-          key={s.id}
-          onPress={() => openSession(s.id)}
-          accessibilityRole="button"
-          accessibilityLabel={[s.dateLabel, s.detail, s.rpe].filter(Boolean).join(", ")}
-          style={pressRow({ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 })}
-        >
-          <Text style={[type.bodyBold, { flex: 1, fontSize: 14, color: colors.gunmetal }]}>
-            {s.dateLabel}
-          </Text>
-          <Text style={[type.mono, { fontSize: 12, color: colors.textSecondary }]}>{s.detail}</Text>
-          <Text
-            style={[
-              type.monoBold,
-              { width: 48, textAlign: "right", fontSize: 12, color: colors.gunmetal },
-            ]}
-          >
-            {s.rpe}
-          </Text>
-        </Pressable>
-      ))}
+      {row.sessions.map((s) => {
+        const { weekday, day } = sessionDay({ start_at: `${s.date}T00:00:00Z` });
+        return (
+          <LogRow
+            key={s.id}
+            weekday={weekday}
+            day={day}
+            title={row.name}
+            sub={s.detail ?? undefined}
+            rpe={s.rpeValue}
+            inset
+            onPress={() => openSession(s.id)}
+            accessibilityLabel={[s.dateLabel, row.name, s.detail, s.rpe].filter(Boolean).join(", ")}
+          />
+        );
+      })}
       <Pressable
         onPress={() =>
           router.navigate({
