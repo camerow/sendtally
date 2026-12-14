@@ -7,6 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import type { LibraryPicture } from "@sendtally/core/hang";
 import { colors } from "@sendtally/design/tokens";
 import { BackButton } from "./BackButton";
+import { DarkBand } from "./DarkBand";
 import { DetailHero } from "./DetailHero";
 import { DarkBar, FloatingBar } from "./FloatingBar";
 import { KeypadScrollView } from "./KeypadScrollView";
@@ -179,20 +180,11 @@ export function ScreenFrame({
             }}
           >
             {banded && (
-              <View
-                style={{
-                  marginHorizontal: -18,
-                  marginTop: -8,
-                  marginBottom: -4,
-                  paddingHorizontal: 18,
-                  paddingTop: 4,
-                  paddingBottom: 18,
-                  gap: 8,
-                  backgroundColor: colors.gunmetal,
-                }}
+              <DarkBand
+                style={{ marginHorizontal: -18, marginTop: -8, marginBottom: -4, paddingTop: 4 }}
               >
                 {band}
-              </View>
+              </DarkBand>
             )}
             {children}
           </KeypadScrollView>

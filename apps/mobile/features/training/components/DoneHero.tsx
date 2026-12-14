@@ -4,7 +4,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fonts } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
 import { ON_DARK_LINE, ON_DARK_MUTED } from "@sendtally/features/workouts";
-import { Icon } from "../../../components/Icon";
+import { BackButton } from "../../../components/BackButton";
+import { DarkBand } from "../../../components/DarkBand";
+import { DarkBar } from "../../../components/FloatingBar";
 import { press } from "../../../lib/press";
 
 export type DoneHeroProps = {
@@ -39,15 +41,7 @@ export function DoneHero({
 }: DoneHeroProps): React.ReactElement {
   const { top } = useSafeAreaInsets();
   return (
-    <View
-      style={{
-        gap: 10,
-        paddingTop: top + 12,
-        paddingHorizontal: 18,
-        paddingBottom: compact ? 16 : 20,
-        backgroundColor: colors.gunmetal,
-      }}
-    >
+    <DarkBand style={{ gap: 10, paddingTop: top + 12, paddingBottom: compact ? 16 : 20 }}>
       {!compact && (back !== undefined || action !== undefined) && (
         <View
           style={{
@@ -58,20 +52,9 @@ export function DoneHero({
           }}
         >
           {back !== undefined ? (
-            <Pressable
-              onPress={back.onPress}
-              accessibilityRole="button"
-              accessibilityLabel={back.label}
-              hitSlop={8}
-              style={press({ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40 })}
-            >
-              <View style={{ transform: [{ rotate: "180deg" }] }}>
-                <Icon name="chevron" size={14} strokeWidth={2.2} color={colors.white} />
-              </View>
-              <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15, color: colors.white }}>
-                {back.label}
-              </Text>
-            </Pressable>
+            <DarkBar.Provider value>
+              <BackButton label={back.label} onPress={back.onPress} />
+            </DarkBar.Provider>
           ) : (
             <View />
           )}
@@ -166,6 +149,6 @@ export function DoneHero({
           )}
         </>
       )}
-    </View>
+    </DarkBand>
   );
 }

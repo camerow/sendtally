@@ -1,13 +1,14 @@
 import { useIsFocused } from "expo-router/react-navigation";
 import { StatusBar } from "expo-status-bar";
 import React from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, fonts } from "@sendtally/design/tokens";
+import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
 import { goBack } from "../lib/goBack";
-import { press } from "../lib/press";
-import { Icon } from "./Icon";
+import { BackButton } from "./BackButton";
+import { DarkBand } from "./DarkBand";
+import { DarkBar } from "./FloatingBar";
 import { KeyboardAvoider } from "./KeyboardAvoider";
 
 export type HeroFrameProps = {
@@ -44,15 +45,7 @@ export function HeroFrame({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
         >
-          <View
-            style={{
-              gap: 10,
-              paddingTop: top + 4,
-              paddingHorizontal: 18,
-              paddingBottom: 18,
-              backgroundColor: colors.gunmetal,
-            }}
-          >
+          <DarkBand style={{ gap: 10, paddingTop: top + 4 }}>
             <View
               style={{
                 minHeight: 44,
@@ -61,23 +54,13 @@ export function HeroFrame({
                 justifyContent: "space-between",
               }}
             >
-              <Pressable
-                onPress={onBack}
-                accessibilityRole="button"
-                accessibilityLabel={backLabel ?? t("common.back")}
-                style={press({ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 })}
-              >
-                <View style={{ transform: [{ rotate: "180deg" }] }}>
-                  <Icon name="chevron" size={16} strokeWidth={2.2} color={colors.white} />
-                </View>
-                <Text style={{ fontFamily: fonts.sansMedium, fontSize: 16, color: colors.white }}>
-                  {backLabel ?? t("common.back")}
-                </Text>
-              </Pressable>
+              <DarkBar.Provider value>
+                <BackButton label={backLabel ?? t("common.back")} onPress={onBack} />
+              </DarkBar.Provider>
               {action}
             </View>
             {hero}
-          </View>
+          </DarkBand>
           <View style={{ gap: 18, paddingTop: 14, paddingHorizontal: 18 }}>{children}</View>
         </ScrollView>
         {footer !== undefined && (

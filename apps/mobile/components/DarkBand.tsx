@@ -7,7 +7,7 @@ export type DarkBandProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** The gunmetal hero at the top of a page, full bleed, holding what the page is about. */
+/** The gunmetal surface every dark hero is drawn on: a tab's top, a detail screen's band, a finished workout's. */
 export function DarkBand({ children, style }: DarkBandProps): React.ReactElement {
   return (
     <View

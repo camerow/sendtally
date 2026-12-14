@@ -3,6 +3,7 @@ import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { colors } from "@sendtally/design/tokens";
 import { AccountButton } from "./AccountButton";
+import { DarkBand } from "./DarkBand";
 import { OfflinePill } from "./OfflinePill";
 
 export type HeroBandProps = {
@@ -38,14 +39,7 @@ function Rings(): React.ReactElement {
 /** The gunmetal top of a tab: its segments and the account, then the page's lead. */
 export function HeroBand({ tabs, trailing, children }: HeroBandProps): React.ReactElement {
   return (
-    <View
-      style={{
-        overflow: "hidden",
-        paddingHorizontal: 18,
-        paddingBottom: children === undefined ? 0 : 20,
-        backgroundColor: colors.gunmetal,
-      }}
-    >
+    <DarkBand style={{ gap: 0, paddingTop: 0, paddingBottom: children === undefined ? 0 : 20 }}>
       {children !== undefined && <Rings />}
       {tabs !== undefined && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 48 }}>
@@ -56,6 +50,6 @@ export function HeroBand({ tabs, trailing, children }: HeroBandProps): React.Rea
         </View>
       )}
       {children}
-    </View>
+    </DarkBand>
   );
 }
