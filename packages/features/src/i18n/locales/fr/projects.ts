@@ -56,4 +56,12 @@ export const projects = {
     "Les {attempts} essais sur {sessions} séances restent dans ton carnet et tes notes restent sur la voie, tu peux donc la remarquer à tout moment.",
   "projects.unmarkFailed": "Impossible de retirer le projet. Réessaie.",
   "projects.unmarking": "Retrait…",
+  "projects.notAttemptedYet": "Pas encore essayé",
+  "projects.allSent": "Tous les projets enchaînés",
+  "projects.attemptToday": "Essayer aujourd'hui",
+  "projects.betaNotes": "Notes de méthode",
+  "projects.emptyTitle": "Aucun projet pour l'instant",
+  "projects.emptyBody":
+    "Un projet est une voie que tu travailles sur plusieurs séances. Ses essais et ses notes de méthode se rassemblent sur sa propre page.",
+  "projects.next": "Suivante",
 } as const;

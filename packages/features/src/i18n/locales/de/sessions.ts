@@ -79,4 +79,10 @@ export const sessions = {
   "sessions.anyBlock": "Jeder Block",
   "sessions.anyWorkout": "Jedes Workout",
   "sessions.nothingMatches": "Keine Treffer.",
+  "sessions.searchLogbook": "Logbuch durchsuchen",
+  "sessions.outcomeSent": "geschafft am {date}",
+  "sessions.outcomeNotSent": "nicht geschafft, {attempts}",
+  "sessions.notePrefix": "Notiz:",
+  "sessions.noResultsTitle": "Nichts in deinem Logbuch passt zu „{query}“",
+  "sessions.noResultsBody": "Die Suche durchsucht Routennamen, Session-Namen und Notizen.",
 } as const;

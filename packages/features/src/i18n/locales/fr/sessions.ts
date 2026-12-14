@@ -80,4 +80,10 @@ export const sessions = {
   "sessions.anyBlock": "Tout bloc",
   "sessions.anyWorkout": "Toute séance type",
   "sessions.nothingMatches": "Aucun résultat.",
+  "sessions.searchLogbook": "Chercher dans ton carnet",
+  "sessions.outcomeSent": "enchaînée le {date}",
+  "sessions.outcomeNotSent": "pas enchaînée, {attempts}",
+  "sessions.notePrefix": "note :",
+  "sessions.noResultsTitle": "Rien dans ton carnet ne correspond à « {query} »",
+  "sessions.noResultsBody": "La recherche parcourt les noms de voies, de séances et les notes.",
 } as const;

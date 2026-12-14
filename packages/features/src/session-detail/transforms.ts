@@ -103,6 +103,7 @@ export function climbVMs(
     return {
       n: i + 1,
       name: climbName(c),
+      named: c.name !== "",
       ...(c.circuit === undefined ? {} : { colour: c.circuit.colour }),
       gradeLabel: climbGradeLabel(c, scales),
       grade: c.vGrade,
@@ -119,6 +120,14 @@ export function climbVMs(
       ...(c.endurance === undefined ? {} : { endurance: c.endurance }),
     };
   });
+}
+
+/** How a climb went, in one phrase: "Flash", "Sent, attempt 3" or "4 attempts". */
+export function climbOutcomeLabel(c: Pick<ClimbVM, "result" | "attempts">): string {
+  if (c.result === "flash") return t("logSession.styleFlash");
+  if (c.result === "onsight") return t("logSession.styleOnsight");
+  if (c.result === "sent") return t("sessionDetail.sentAttempt", { n: c.attempts });
+  return t("tally.tryCount", { count: c.attempts });
 }
 
 export function climbMetaLabel(c: Pick<ClimbVM, "angleLabel" | "attempts">): string {
@@ -275,6 +284,7 @@ export function sessionDetailVM(
     climbAreas: namesClimbAreas(session),
     stats,
     bars,
+    topSend: topLabel,
     pyramid: sessionPyramid(session.climbs, scales),
     filterCounts,
   };

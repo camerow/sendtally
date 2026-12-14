@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { SessionDetail } from "@sendtally/api-client";
-import { climbMetaLabel, climbVMs, filterAndSortClimbs, sessionDetailVM } from "./transforms";
+import {
+  climbMetaLabel,
+  climbOutcomeLabel,
+  climbVMs,
+  filterAndSortClimbs,
+  sessionDetailVM,
+} from "./transforms";
 import { DEFAULT_GRADE_SCALES as SCALES } from "../settings/transforms";
 
 const detail: SessionDetail = {
@@ -320,5 +326,14 @@ describe("route sessions", () => {
       "5.11d",
       "5.12a",
     ]);
+  });
+});
+
+describe("climbOutcomeLabel", () => {
+  it("reads a flash, a send on its attempt, and attempts with no send", () => {
+    expect(climbOutcomeLabel({ result: "flash", attempts: 1 })).toBe("Flash");
+    expect(climbOutcomeLabel({ result: "onsight", attempts: 1 })).toBe("Onsight");
+    expect(climbOutcomeLabel({ result: "sent", attempts: 3 })).toBe("Sent, attempt 3");
+    expect(climbOutcomeLabel({ result: "project", attempts: 4 })).toBe("4 attempts");
   });
 });

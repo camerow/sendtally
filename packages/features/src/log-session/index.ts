@@ -210,3 +210,10 @@ export {
   type TallyInputs,
   type TallySegment,
 } from "./useTally";
+export {
+  LIVE_STALE_MS,
+  isStaleLive,
+  lastTimeHere,
+  tallyOutcomeLabel,
+  type LastTimeHereVM,
+} from "./liveView";

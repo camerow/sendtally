@@ -9,6 +9,8 @@ export type ClimbResult = "onsight" | "flash" | "sent" | "project";
 export type ClimbVM = {
   n: number;
   name: string;
+  /** Whether the climber gave it a name, rather than it reading as its circuit or as unknown. */
+  named: boolean;
   /** A gym climb's circuit colour, drawn as the dot beside its name. */
   colour?: CircuitColour;
   gradeLabel: string;
@@ -60,6 +62,8 @@ export type SessionDetailVM = {
   climbAreas: boolean;
   stats: StatVM[];
   bars: GradeBarVM[];
+  /** The hardest send in the session's main discipline, as the climber reads grades. */
+  topSend: string | null;
   pyramid: PyramidRow[];
   filterCounts: Record<ClimbFilter, number>;
 };

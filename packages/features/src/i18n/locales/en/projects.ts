@@ -55,4 +55,12 @@ export const projects = {
     "The {attempts} attempts over {sessions} sessions stay in your log and your notes stay on the climb, so you can flag it again any time.",
   "projects.unmarkFailed": "Could not unmark the project. Try again.",
   "projects.unmarking": "Unmarking…",
+  "projects.notAttemptedYet": "Not attempted yet",
+  "projects.allSent": "All sent projects",
+  "projects.attemptToday": "Attempt today",
+  "projects.betaNotes": "Beta notes",
+  "projects.emptyTitle": "No projects yet",
+  "projects.emptyBody":
+    "A project is a climb you're working on over several sessions. Its attempts and beta notes collect on its own page.",
+  "projects.next": "Next",
 } as const;
