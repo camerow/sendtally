@@ -161,4 +161,7 @@ export const plan = {
   "plan.endedOn": "Terminé le {date}",
   "plan.dateSpan": "du {from} au {to}",
   "plan.workoutsDoneOf": "{done} séances sur {planned}",
+  "plan.blockKickerDates": "Bloc d'entraînement · du {from} au {to}",
+  "plan.weekDates": "Semaine {n} · du {from} au {to}",
+  "plan.startNamed": "Commencer {name}",
 } as const;

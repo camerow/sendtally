@@ -116,7 +116,7 @@ describe("blocks", () => {
 
   it("reads a block until Edit, then saves its name, weeks and first day together", async () => {
     await renderWithHang(<BlockScreen id="b1" />, hangData(), { workouts: [squat], plan });
-    expect(screen.getByText("Scheduled")).toBeTruthy();
+    expect(screen.getByText("Training block · Oct 5 to Nov 1")).toBeTruthy();
     expect(screen.queryByLabelText("Name")).toBeNull();
     expect(screen.queryByLabelText("Decrease Weeks")).toBeNull();
     await fireEvent.press(screen.getByText("Edit"));
@@ -166,12 +166,7 @@ describe("blocks", () => {
       workouts: [squat],
       plan: described,
     });
-    for (const text of ["Volume first.", "Easy days easy"]) {
-      const [measured] = screen.getAllByText(text, { includeHiddenElements: true });
-      await fireEvent(measured!, "textLayout", { nativeEvent: { lines: [{}] } });
-    }
-    expect(screen.getByText("Volume first.")).toBeTruthy();
-    expect(screen.getByText("Easy days easy")).toBeTruthy();
+    expect(screen.getByText("Volume first.\n- Easy days easy")).toBeTruthy();
   });
 
   it("orders a block's workouts in Edit, saved with the rest and dropped on Cancel", async () => {
@@ -224,7 +219,7 @@ describe("blocks", () => {
     await fireEvent.press(screen.getByLabelText("Increase Weeks"));
     await fireEvent.press(screen.getByText("Cancel"));
     await discard();
-    expect(screen.getByText("Mon, Oct 5 to Sun, Nov 1")).toBeTruthy();
+    expect(screen.getByText("Training block · Oct 5 to Nov 1")).toBeTruthy();
     expect(mockPlan.saveDraft).not.toHaveBeenCalled();
   });
 
@@ -293,8 +288,15 @@ describe("block overview", () => {
 
   it("reads the running block: its weeks, how it is going and its workouts", async () => {
     await renderWithHang(<BlockScreen id="b1" />, hangData(), { workouts: [squat], plan: running });
-    expect(screen.getByText("Mon, Sep 21 to Sun, Oct 18")).toBeTruthy();
-    expect(screen.getByText("W4")).toBeTruthy();
+    expect(screen.getByText("Training block · Sep 21 to Oct 18")).toBeTruthy();
+    expect(screen.getByText("Week 2 · Sep 28 to Oct 4")).toBeTruthy();
+    expect(screen.getByLabelText("Week 2 of 4")).toBeChecked();
+    await fireEvent.press(screen.getByText("Start Back squat"));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: "/workout/[id]",
+      params: { id: "squat", date: "2026-09-29", membershipId: "m1" },
+    });
+    expect(screen.getAllByText("W4").length).toBeGreaterThan(0);
     expect(screen.getByText("This week")).toBeTruthy();
     expect(screen.getByText("So far")).toBeTruthy();
     expect(screen.getByText("0 of 4")).toBeTruthy();
@@ -334,10 +336,11 @@ describe("block card", () => {
       ],
     };
     await renderWithHang(<BlocksList />, hangData(), { workouts: [squat], plan: running });
-    await fireEvent.press(screen.getAllByLabelText("Back squat")[0]!);
+    expect(screen.getByText("Week 2 of 4 · Sep 21 to Oct 18")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Open Winter base"));
     expect(router.push).toHaveBeenCalledWith({
-      pathname: "/plan/membership/[id]",
-      params: { id: "m1", back: "Training" },
+      pathname: "/plan/block/[id]",
+      params: { id: "b1", back: "Training" },
     });
   });
 });
@@ -538,18 +541,18 @@ describe("plan again", () => {
     const none: Plan = { ...plan, blocks: [], memberships: [] };
     await renderWithHang(<BlocksList />, hangData(), { workouts: [squat], plan: none });
     expect(screen.getByText("No blocks yet.")).toBeTruthy();
-    for (const section of ["Active", "Upcoming", "Templates", "Completed"])
+    for (const section of ["Now", "Upcoming", "Templates", "Completed"])
       expect(screen.queryByText(section)).toBeNull();
   });
 
   it("lists the blocks: what is active, then upcoming and completed", async () => {
     await renderWithHang(<BlocksList />, hangData(), { workouts: [squat], plan: past });
-    for (const section of ["Active", "Ongoing", "Upcoming", "Completed"])
+    for (const section of ["Now", "Ongoing", "Upcoming", "Completed"])
       expect(screen.getByText(section)).toBeTruthy();
     expect(screen.queryByText("Your week")).toBeNull();
-    expect(screen.getByText("Starts Mon, Oct 5 · 4 weeks")).toBeTruthy();
+    expect(screen.getByText("Starts Oct 5")).toBeTruthy();
     expect(screen.getByText("4 weeks · 0 of 4 done")).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText("Open Summer base"));
+    await fireEvent.press(screen.getByText("Summer base"));
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/plan/block/[id]",
       params: { id: "b0", back: "Training" },
