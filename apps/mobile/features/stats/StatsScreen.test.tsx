@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import React from "react";
 import { Text as MockText } from "react-native";
 import { StatsScreen } from "./StatsScreen";
@@ -91,6 +91,14 @@ describe("Stats", () => {
     expect(screen.getByText("Sends by grade")).toBeTruthy();
     expect(screen.getByLabelText(/^Sends by grade, 7B 0 of 1, 7A\+ 1 of 1/)).toBeTruthy();
     expect(screen.getByLabelText("Days climbing, All time: 1 outside, 0 in the gym.")).toBeTruthy();
+  });
+
+  it("keeps the climbing range above what scrolls, so it never slides under the header", async () => {
+    await render(<StatsScreen side="climbing" />);
+    const body = within(screen.getByTestId("climbing-stats-body"));
+    expect(screen.getByLabelText("Time range")).toBeTruthy();
+    expect(body.queryByLabelText("Time range")).toBeNull();
+    expect(body.getByLabelText(/^Hardest send: 7A\+/)).toBeTruthy();
   });
 
   it("opens the grades page from sends by grade, on the range shown", async () => {

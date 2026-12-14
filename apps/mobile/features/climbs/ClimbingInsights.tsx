@@ -29,17 +29,13 @@ function Count({ value, label }: { value: number; label: string }): React.ReactE
   );
 }
 
-export type ClimbingInsightsProps = {
-  range: TrendRange;
-  /** The range control, drawn in the hero. */
-  control: React.ReactNode;
-};
+export type ClimbingInsightsProps = { range: TrendRange };
 
 /**
  * Climbing over a range: the hardest send in the hero, then the average RPE, sends by grade and
  * the days climbed, counting the climbs workouts logged on the tally alongside the sessions.
  */
-export function ClimbingInsights({ range, control }: ClimbingInsightsProps): React.ReactElement {
+export function ClimbingInsights({ range }: ClimbingInsightsProps): React.ReactElement {
   const { state, vm, days, discipline, setDiscipline, place, setPlace } = useClimbingInsights(
     useApi(),
     range
@@ -50,7 +46,7 @@ export function ClimbingInsights({ range, control }: ClimbingInsightsProps): Rea
 
   return (
     <View>
-      <InsightsHero control={control} hardest={vm?.hardest ?? null} />
+      {vm?.hardest != null && <InsightsHero hardest={vm.hardest} />}
       <View style={{ gap: 10, paddingHorizontal: 18, paddingTop: 14 }}>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <View style={{ flex: 2 }}>
