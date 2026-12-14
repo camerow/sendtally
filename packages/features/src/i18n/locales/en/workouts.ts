@@ -145,6 +145,7 @@ export const workouts = {
   "workouts.skipForNow": "Skip for now",
   "workouts.runOptions": "Workout options",
   "workouts.discardWorkout": "Discard workout",
+  "workouts.runEnded": "Ended, not saved",
   "workouts.finishEarly": "Finish early",
   "workouts.finishEarlyBody": "Sets you haven’t ticked are left out",
   "workouts.loggedAt": "Logged at {value}",

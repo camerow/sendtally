@@ -141,6 +141,26 @@ export function liveRunStore(storage: RunStorage, tally: { remove: () => void })
   };
 }
 
+/** When a timer's run ended and went to its review, where its clock stops; null while it runs. */
+export const liveRunEndedAt = ({ state }: LiveRun): number | null =>
+  state.player === "timer" ? (state.run.finished?.at ?? null) : null;
+
+/**
+ * A run going back from its review to its player: an ended timer picks up paused where it ended,
+ * so its clock has not moved on. A sets run is kept as it was.
+ */
+export function reopenedRun(live: LiveRun): LiveRun {
+  if (live.state.player !== "timer" || live.state.run.finished === null) return live;
+  const { run } = live.state;
+  return {
+    ...live,
+    state: {
+      ...live.state,
+      run: { ...run, finished: null, pausedAt: run.pausedAt ?? run.finished?.at ?? null },
+    },
+  };
+}
+
 /**
  * Where the run is, for the live bar: "Set 2 of 5 · Hang", "Ring row · Set 1 of 3", a checklist's
  * next open line, "2 of 5 done".
@@ -153,6 +173,7 @@ export function liveRunSummary(run: LiveRun): string {
 /** The same, split so a bar can shorten the exercise's name and keep "Set 2 of 3" whole. */
 export function liveRunWhere({ state, params }: LiveRun): { name: string | null; where: string } {
   if (state.player === "timer") {
+    if (state.run.finished !== null) return { name: null, where: t("workouts.runEnded") };
     const { set } = currentPhase(state.run);
     const sets = { set, sets: state.run.sets };
     return { name: null, where: `${t("hang.setOf", sets)} · ${phaseLabel(state.run)}` };

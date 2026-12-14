@@ -7,6 +7,8 @@ import React from "react";
 import type { ActivityRecord } from "@sendtally/api-client";
 import type * as Activities from "@sendtally/features/activities";
 import { activityFromDraft, justLogged, newActivityDraft } from "@sendtally/features/activities";
+import { endRun, startRun } from "@sendtally/core/hang";
+import { liveRun } from "../../live-session/liveRun";
 import { readingOrder } from "../data/renderWithHang";
 import { ActivityForm } from "./ActivityForm";
 
@@ -35,6 +37,8 @@ jest.mock("expo-router", () => ({
   },
 }));
 jest.mock("expo-crypto", () => ({ randomUUID: () => "w-new" }));
+jest.mock("../../../lib/liveRunStorage");
+jest.mock("../../../lib/exerciseTallyStorage");
 jest.mock("@sendtally/features/workouts", () => ({
   ...jest.requireActual<object>("@sendtally/features/workouts"),
   useWorkoutActions: () => mockWorkouts,
@@ -613,6 +617,50 @@ describe("Log activity", () => {
     expect(alert).not.toHaveBeenCalled();
     expect(router.back).toHaveBeenCalled();
     expect(mockActions.saveActivity).not.toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
+  it("goes back from an ended timer's review to its timer, paused where it ended, and offers Discard", async () => {
+    jest.clearAllMocks();
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const run = endRun(
+      startRun(
+        { name: "Max hangs", kind: "hang", hangS: 10, restS: 3, reps: 2, sets: 5, setRestS: 180 },
+        0
+      ),
+      9_000
+    );
+    liveRun.writeAsIs({
+      title: "Max hangs",
+      workoutId: "w3",
+      pathname: "/workout/timer",
+      params: { workoutId: "w3", gripId: "half" },
+      startedAt: 0,
+      state: { player: "timer", run },
+    });
+    const done = [{ item: 0, exercise: "Ring row", sets: [{ reps: 10 }] }];
+    const initial = newActivityDraft(
+      { kind: "strength", workoutId: "w3", done: JSON.stringify(done), off: "[]" },
+      "2026-10-22"
+    );
+    await render(<ActivityForm id="a1" initial={initial} logged={null} timed kindSet live />);
+    expect(screen.getByTestId("status-bar-band")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Edit"));
+    expect(screen.getByText("Back to workout")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Discard workout"));
+    expect(alert).toHaveBeenCalledWith(
+      "Discard this workout?",
+      expect.any(String),
+      expect.any(Array)
+    );
+    await fireEvent.press(screen.getByText("Back to workout"));
+    expect(router.back).not.toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith({
+      pathname: "/workout/timer",
+      params: { workoutId: "w3", gripId: "half" },
+    });
+    expect(liveRun.read()?.state).toMatchObject({ run: { finished: null, pausedAt: 9_000 } });
+    liveRun.clear();
     alert.mockRestore();
   });
 

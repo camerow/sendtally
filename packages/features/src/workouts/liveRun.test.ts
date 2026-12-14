@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
-import { startRun, tick } from "@sendtally/core/hang";
+import { endRun, startRun, tick } from "@sendtally/core/hang";
 import type { Hold } from "./holdClock";
 import {
   holdCues,
   liveRunStore,
   liveRunSummary,
+  liveRunEndedAt,
   liveRunWhere,
   parseLiveRun,
+  reopenedRun,
   type LiveRun,
   type RunState,
   type RunStorage,
@@ -129,6 +131,25 @@ function memory(): RunStorage & { value: string | null } {
   };
   return s;
 }
+
+describe("a timer's run ended for its review", () => {
+  const ended = live({ player: "timer", run: endRun(run, 9_000) });
+
+  it("stops counting its phase on the live bar, and its clock at the end", () => {
+    expect(liveRunWhere(ended)).toEqual({ name: null, where: "Ended, not saved" });
+    expect(liveRunEndedAt(ended)).toBe(9_000);
+    expect(liveRunEndedAt(live({ player: "timer", run }))).toBeNull();
+  });
+
+  it("goes back to its timer paused where it ended", () => {
+    const back = reopenedRun(ended);
+    expect(back.state).toMatchObject({
+      run: { finished: null, pausedAt: 9_000, index: run.index },
+    });
+    const running = live({ player: "timer", run });
+    expect(reopenedRun(running)).toBe(running);
+  });
+});
 
 describe("the live run store", () => {
   const rest = { at: "0:0", next: null, seconds: 90, endsAt: 1000 } as unknown as Rest;

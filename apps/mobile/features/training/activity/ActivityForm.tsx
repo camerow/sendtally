@@ -40,6 +40,8 @@ import { DateTimeField } from "../../../components/DateTimeField";
 import { KeypadScrollView } from "../../../components/KeypadScrollView";
 import { Toast } from "../../../components/Toast";
 import { TimeField } from "../../../components/TimeField";
+import { keypadFieldLabel } from "../../../components/KeypadField";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { confirmDestructive } from "../../../lib/confirmDestructive";
 import { goBack } from "../../../lib/goBack";
 import { landOnTabRoot } from "../../../lib/landOnTabRoot";
@@ -52,7 +54,7 @@ import { Label } from "../components/Label";
 import { SheetSection } from "../components/SheetSection";
 import { Title } from "../components/Title";
 import { KIND_LOOK } from "@sendtally/features/training";
-import { liveRun } from "../../live-session/liveRun";
+import { liveRun, reopenLiveRun } from "../../live-session/liveRun";
 import { DoneDetails } from "./DoneDetails";
 import { PartSets } from "./PartSets";
 import { AMBER } from "../components/tints";
@@ -196,6 +198,7 @@ function ActivityFormBody({
   const [noting, setNoting] = React.useState(false);
   const [keypad, setKeypad] = React.useState(false);
   const focused = useIsFocused();
+  const { top } = useSafeAreaInsets();
   const dateField = (
     <SheetSection label={t("activities.date")}>
       <DateTimeField
@@ -209,19 +212,18 @@ function ActivityFormBody({
   );
   // A measured start can be moved, never emptied.
   const startLabel = timed ? t("activities.started") : t("activities.startTime");
-  const startField = (
-    <SheetSection label={startLabel}>
-      <DateTimeField
-        testID="activity-time"
-        mode="time"
-        value={draft.startTime}
-        label={startLabel}
-        placeholder={t("activities.anyTime")}
-        onChange={(startTime) => update({ startTime })}
-        onClear={timed ? undefined : () => update({ startTime: "" })}
-      />
-    </SheetSection>
+  const startPicker = (
+    <DateTimeField
+      testID="activity-time"
+      mode="time"
+      value={draft.startTime}
+      label={startLabel}
+      placeholder={t("activities.anyTime")}
+      onChange={(startTime) => update({ startTime })}
+      onClear={timed ? undefined : () => update({ startTime: "" })}
+    />
   );
+  const startField = <SheetSection label={startLabel}>{startPicker}</SheetSection>;
   const exercises = useExercises(api).state;
   const measureOf = tallyMeasuresOf(
     exercises.status === "ready" ? exercises.data : [],
@@ -301,7 +303,9 @@ function ActivityFormBody({
             compact={editing}
             back={{
               label: live ? t("workouts.backToWorkout") : t("common.back"),
-              onPress: () => goBack(),
+              onPress: () => {
+                if (!live || !reopenLiveRun()) goBack();
+              },
             }}
             {...(timed && hang === undefined && { onEdit: () => setEditing(true) })}
             headline={topSetText(draft.done, unit)}
@@ -311,7 +315,12 @@ function ActivityFormBody({
             {editing && hang === undefined && (
               <View style={{ gap: 10 }}>
                 <View style={{ flexDirection: "row", gap: 10 }}>
-                  <View style={{ flex: 1 }}>{startField}</View>
+                  <View style={{ flex: 1, gap: 8 }}>
+                    <Text numberOfLines={1} style={keypadFieldLabel}>
+                      {startLabel}
+                    </Text>
+                    {startPicker}
+                  </View>
                   <View style={{ flex: 1 }}>
                     <TimeField
                       label={t("climbs.took")}
@@ -377,8 +386,28 @@ function ActivityFormBody({
               </View>
             )}
             {hang === undefined && (noting || draft.notes !== "") && notesField}
+            {live && (
+              <Button
+                label={t("workouts.discardWorkout")}
+                onPress={discard}
+                variant="dangerOutline"
+                height={52}
+              />
+            )}
           </View>
         </KeypadScrollView>
+        <View
+          pointerEvents="none"
+          testID="status-bar-band"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: top,
+            backgroundColor: colors.gunmetal,
+          }}
+        />
         {!keypad && (
           <View
             style={{

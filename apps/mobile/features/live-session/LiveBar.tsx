@@ -11,7 +11,7 @@ import { liveSessionStorage } from "../../lib/liveSessionStorage";
 import { press } from "../../lib/press";
 import { LiveClock } from "../../components/LiveClock";
 import { liveRunHref, useLiveRun } from "./liveRun";
-import { liveRunWhere, stripVM } from "@sendtally/features/workouts";
+import { liveRunEndedAt, liveRunWhere, stripVM } from "@sendtally/features/workouts";
 import { useHold } from "../training/hold/useHold";
 import { useRest } from "../training/rest/useRest";
 
@@ -50,7 +50,11 @@ export function LiveBar(): React.ReactElement | null {
         ? {
             name: run.title,
             summary: liveRunWhere(run),
-            elapsed: (now) => Math.max(0, Math.floor((now.getTime() - run.startedAt) / 1000)),
+            elapsed: (now) =>
+              Math.max(
+                0,
+                Math.floor(((liveRunEndedAt(run) ?? now.getTime()) - run.startedAt) / 1000)
+              ),
             open: liveRunHref(run),
             stop: liveRunHref(run, true),
           }

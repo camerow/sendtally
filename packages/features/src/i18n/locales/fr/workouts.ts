@@ -146,6 +146,7 @@ export const workouts = {
   "workouts.skipForNow": "Passer pour l'instant",
   "workouts.runOptions": "Options de la séance",
   "workouts.discardWorkout": "Abandonner la séance",
+  "workouts.runEnded": "Terminé, non enregistré",
   "workouts.finishEarly": "Terminer plus tôt",
   "workouts.finishEarlyBody": "Les séries non cochées ne sont pas gardées",
   "workouts.loggedAt": "Noté à {value}",

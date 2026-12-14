@@ -42,7 +42,7 @@ export function DoneHero({
   const { top } = useSafeAreaInsets();
   return (
     <DarkBand style={{ gap: 10, paddingTop: top + 12, paddingBottom: compact ? 16 : 20 }}>
-      {!compact && (back !== undefined || action !== undefined) && (
+      {(back !== undefined || action !== undefined) && (
         <View
           style={{
             flexDirection: "row",
