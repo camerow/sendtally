@@ -60,6 +60,7 @@ export const projects = {
   "projects.allSent": "Alle geschafften Projekte",
   "projects.attemptToday": "Heute versuchen",
   "projects.betaNotes": "Beta-Notizen",
+  "projects.noOpen": "Keine offenen Projekte. Lege eines mit Neues Projekt an.",
   "projects.emptyTitle": "Noch keine Projekte",
   "projects.emptyBody":
     "Ein Projekt ist eine Route, an der du über mehrere Sessions arbeitest. Ihre Versuche und Beta-Notizen sammeln sich auf einer eigenen Seite.",

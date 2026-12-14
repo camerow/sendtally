@@ -79,7 +79,8 @@ describe("ProjectsPage", () => {
       ],
     };
     await render(<ProjectsPage />);
-    expect(screen.getByText("9 attempts")).toBeTruthy();
+    expect(screen.getByText("9 attempts")).toHaveProp("numberOfLines", 1);
+    expect(screen.queryByText("No open projects. Add one with New project.")).toBeNull();
     expect(screen.getByText("3 sessions")).toBeTruthy();
     expect(screen.getByText("Not attempted yet")).toBeTruthy();
     expect(screen.getByText("Sent Dec 9")).toBeTruthy();
@@ -89,6 +90,17 @@ describe("ProjectsPage", () => {
     expect(screen.queryByLabelText("Attempt, Pinch Me")).toBeNull();
     await fireEvent.press(screen.getByText("New project"));
     expect(router.push).toHaveBeenCalledWith("/climb/log");
+  });
+
+  it("says the Open section is empty when every project is sent", async () => {
+    mockData = {
+      open: [],
+      sent: [
+        { climb: climb({ sends: 1, sent_at: "2026-12-09T18:00:00Z" }), bars: [bar("2", true)] },
+      ],
+    };
+    await render(<ProjectsPage />);
+    expect(screen.getByText("No open projects. Add one with New project.")).toBeTruthy();
   });
 
   it("says what a project is when there are none", async () => {

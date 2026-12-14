@@ -79,6 +79,19 @@ export function ProjectsPage(): React.ReactElement {
         </View>
       ) : (
         <>
+          {open.length === 0 && (
+            <Text
+              style={{
+                fontFamily: fonts.sans,
+                fontSize: 15,
+                lineHeight: 21,
+                paddingHorizontal: 4,
+                color: colors.textSecondary,
+              }}
+            >
+              {t("projects.noOpen")}
+            </Text>
+          )}
           {open.map((item) => (
             <ProjectCard key={item.climb.id} item={item} />
           ))}

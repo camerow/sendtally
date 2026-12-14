@@ -52,13 +52,19 @@ export function ProjectCard({ item }: { item: ProjectListItem }): React.ReactEle
         )}
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.gunmetal }}>
+        <View style={{ flexShrink: tried ? 0 : 1, gap: 2 }}>
+          <Text
+            numberOfLines={1}
+            style={{ fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.gunmetal }}
+          >
             {tried
               ? t("logSession.attemptCount", { count: climb.attempts })
               : t("projects.notAttemptedYet")}
           </Text>
-          <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.textSecondary }}>
+          <Text
+            numberOfLines={1}
+            style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.textSecondary }}
+          >
             {tried
               ? t("sessions.sessionCount", { count: climb.sessions })
               : [disciplineLabel(climb.discipline), climb.area?.name]
@@ -66,7 +72,17 @@ export function ProjectCard({ item }: { item: ProjectListItem }): React.ReactEle
                   .join(" · ")}
           </Text>
         </View>
-        <ProjectChain bars={bars} />
+        <View
+          style={{
+            flex: 1,
+            minWidth: 22,
+            flexDirection: "row",
+            justifyContent: "flex-end",
+            overflow: "hidden",
+          }}
+        >
+          <ProjectChain bars={bars} />
+        </View>
         {!sent && (
           <Pressable
             onPress={() => attemptProject(climb.id)}

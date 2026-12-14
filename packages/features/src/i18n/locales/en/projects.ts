@@ -59,6 +59,7 @@ export const projects = {
   "projects.allSent": "All sent projects",
   "projects.attemptToday": "Attempt today",
   "projects.betaNotes": "Beta notes",
+  "projects.noOpen": "No open projects. Add one with New project.",
   "projects.emptyTitle": "No projects yet",
   "projects.emptyBody":
     "A project is a climb you're working on over several sessions. Its attempts and beta notes collect on its own page.",

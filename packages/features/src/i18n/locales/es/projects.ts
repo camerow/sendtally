@@ -60,6 +60,7 @@ export const projects = {
   "projects.allSent": "Todos los proyectos encadenados",
   "projects.attemptToday": "Intentar hoy",
   "projects.betaNotes": "Notas de beta",
+  "projects.noOpen": "Ningún proyecto abierto. Añade uno con Nuevo proyecto.",
   "projects.emptyTitle": "Aún no hay proyectos",
   "projects.emptyBody":
     "Un proyecto es una vía que trabajas durante varias sesiones. Sus intentos y notas de beta se reúnen en su propia página.",

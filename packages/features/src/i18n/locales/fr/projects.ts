@@ -60,6 +60,7 @@ export const projects = {
   "projects.allSent": "Tous les projets enchaînés",
   "projects.attemptToday": "Essayer aujourd'hui",
   "projects.betaNotes": "Notes de méthode",
+  "projects.noOpen": "Aucun projet en cours. Ajoutes-en un avec Nouveau projet.",
   "projects.emptyTitle": "Aucun projet pour l'instant",
   "projects.emptyBody":
     "Un projet est une voie que tu travailles sur plusieurs séances. Ses essais et ses notes de méthode se rassemblent sur sa propre page.",
