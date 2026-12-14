@@ -143,7 +143,7 @@ export function TodayScreen(): React.ReactElement {
           />
         )}
         <WeekCard
-          days={stripDays(shown, run !== null)}
+          days={stripDays(shown)}
           heading={weekTitle(offset)}
           onStep={(by) => setOffset(offset + by)}
           onDay={setDayOpen}

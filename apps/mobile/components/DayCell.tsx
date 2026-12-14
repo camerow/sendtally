@@ -31,12 +31,7 @@ export function DayCell({ day, onDark = false, onPress }: DayCellProps): React.R
       >
         {weekdayShort(weekday(day.date))}
       </Text>
-      <DayDisc
-        disc={day.disc}
-        today={day.today}
-        onDark={onDark}
-        {...(day.running === true && { running: true })}
-      />
+      <DayDisc disc={day.disc} today={day.today} onDark={onDark} />
     </>
   );
   const frame = { flex: 1, height: 56, alignItems: "center" as const, gap: 6, paddingTop: 2 };

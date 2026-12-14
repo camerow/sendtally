@@ -6,8 +6,6 @@ export type StripDay = {
   date: CalendarDate;
   disc: DayDisc;
   today: boolean;
-  /** A workout is running on the day. */
-  running?: boolean;
   /** What a screen reader says for the day. */
   label: string;
 };

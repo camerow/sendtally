@@ -1,6 +1,5 @@
 import React from "react";
 import { Text, View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
 import { colors, fonts } from "@sendtally/design/tokens";
 import type { DayDisc as DayDiscSpec } from "@sendtally/features/training";
 import { Icon } from "./Icon";
@@ -11,51 +10,18 @@ export type DayDiscProps = {
   today?: boolean;
   /** Drawn on a dark ground, such as a tab's hero. */
   onDark?: boolean;
-  /** A workout is running today: an arc on the ring. */
-  running?: boolean;
   size?: number;
 };
 
-const RUNNING_SHARE = 0.3;
-
-function RunningRing({ size, onDark }: { size: number; onDark: boolean }): React.ReactElement {
-  const stroke = 2.5;
-  const r = (size - stroke) / 2;
-  const around = 2 * Math.PI * r;
-  return (
-    <Svg width={size} height={size} accessibilityElementsHidden>
-      <Circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        stroke={onDark ? colors.lineOnDark : colors.lineOnLightStrong}
-        strokeWidth={stroke}
-        fill="none"
-      />
-      <Circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        stroke={onDark ? colors.gold : colors.gunmetal}
-        strokeWidth={stroke}
-        fill="none"
-        strokeLinecap="round"
-        strokeDasharray={`${around * RUNNING_SHARE} ${around}`}
-        transform={`rotate(-90 ${size / 2} ${size / 2})`}
-      />
-    </Svg>
-  );
-}
-
 /**
  * One day of a week strip: done is a disc holding its RPE (a tick when nothing was rated),
- * planned a ring, missed a dashed amber ring, a rest day a dot. Today rings what is still open.
+ * planned a ring, missed a dashed amber ring, a rest day a dot. Today rings what is still open,
+ * a workout running or not: the strip never shows partial progress.
  */
 export function DayDisc({
   disc,
   today = false,
   onDark = false,
-  running = false,
   size = 30,
 }: DayDiscProps): React.ReactElement {
   const todayRing = onDark ? colors.gold : colors.gunmetal;
@@ -67,7 +33,6 @@ export function DayDisc({
     alignItems: "center" as const,
     justifyContent: "center" as const,
   };
-  if (running && disc.kind !== "done") return <RunningRing size={size} onDark={onDark} />;
   if (disc.kind === "done") {
     const fill = onDark ? (today ? colors.gold : colors.lineOnDark) : colors.gunmetal;
     const ink = onDark && today ? colors.gunmetal : colors.white;
