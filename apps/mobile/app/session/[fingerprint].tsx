@@ -1,28 +1,24 @@
 import { router, useLocalSearchParams } from "expo-router";
 import React from "react";
-import { Linking, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 import type { JournalEntry } from "@sendtally/api-client";
-import { useSessionDetail } from "@sendtally/features/session-detail";
-import { kindLabel } from "@sendtally/features/activities";
+import { climbOutcomeLabel, useSessionDetail } from "@sendtally/features/session-detail";
 import { t } from "@sendtally/features/i18n";
-import { colors } from "@sendtally/design/tokens";
+import { colors, fonts } from "@sendtally/design/tokens";
+import { HeroFrame } from "../../components/HeroFrame";
+import { ClimbLine } from "../../features/climbs/ClimbLine";
+import { ClimbPill } from "../../features/climbs/ClimbPill";
+import { SessionHero } from "../../features/sessions/SessionHero";
+import { SessionStravaRow } from "../../features/sessions/SessionStravaRow";
+import { DetailMenu } from "../../features/training/components/DetailMenu";
 import { AddNoteSheet } from "../../components/AddNoteSheet";
-import { ClimbingHero } from "../../features/climbs/ClimbingHero";
-import { ClimbLogRow } from "../../features/climbs/ClimbLogRow";
 import { EnduranceLaps } from "../../features/sessions/EnduranceLaps";
-import { Pyramid } from "../../components/Pyramid";
-import { ScreenFrame } from "../../components/ScreenFrame";
-import { PyramidLegend } from "../../components/PyramidLegend";
 import { SessionJournal } from "../../features/journal/SessionJournal";
 import { useStravaConnect } from "../../features/settings/useStravaConnect";
-import { DetailActions } from "../../features/training/components/DetailActions";
 import { deleteRow } from "../../features/training/components/deleteRow";
 import { Label } from "../../features/training/components/Label";
 import { LoadState } from "../../features/training/data/LoadState";
-import { StravaStatusRow } from "../../features/training/summary/StravaStatusRow";
 import { stravaRow } from "../../features/training/summary/stravaRow";
-import { effortTile } from "@sendtally/features/activities";
-import { SummaryTiles } from "../../features/training/summary/SummaryTiles";
 import { useApi } from "../../lib/api";
 import { useSessions } from "../../lib/useSessions";
 
@@ -71,53 +67,74 @@ export default function SessionDetailScreen(): React.ReactElement {
     else run();
   };
 
+  const newestFirst = [...state.data.climbs].sort((a, b) => b.n - a.n);
+  const opener = (name: string): (() => void) | undefined => {
+    const id = state.data.rows.find(
+      (r) => r.id !== null && r.name.toLowerCase() === name.toLowerCase()
+    )?.id;
+    return id == null ? undefined : () => router.push({ pathname: "/climb/[id]", params: { id } });
+  };
+  const meta = vm.boardLabel === null && vm.place !== "" ? `${vm.when} · ${vm.place}` : vm.when;
+
   return (
-    <ScreenFrame
+    <HeroFrame
+      backLabel={t("journal.log")}
       action={
-        <DetailActions
-          menu={[
+        <DetailMenu
+          rows={[
             ...(vm.editable ? [editRow] : []),
             ...(strava === null ? [] : [stravaRow(strava, onStrava)]),
             remove,
           ]}
+          button={{ label: t("summary.more"), color: colors.white, iconSize: 22 }}
+        />
+      }
+      hero={
+        <SessionHero
+          meta={meta}
+          name={vm.name}
+          rpe={vm.rpe}
+          topSend={vm.topSend}
+          boardLabel={vm.boardLabel}
         />
       }
     >
-      <ClimbingHero kind={kindLabel("climbing")} title={vm.name} place={vm.place} meta={vm.when} />
-      <SummaryTiles
-        stats={[
-          { value: String(vm.filterCounts.all), label: t("summary.climbs") },
-          effortTile(vm.rpe, null),
-          { value: String(vm.filterCounts.sent), label: t("summary.sent") },
-        ]}
-      />
-      {strava !== null && <StravaStatusRow state={strava} />}
-
-      {vm.pyramid.length > 0 && (
-        <View style={{ gap: 8 }}>
-          <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
-            <PyramidLegend inner={t("common.sent")} outer={t("sessionDetail.notYet")} />
-          </View>
-          <Pyramid
-            rows={vm.pyramid}
-            label={vm.pyramid.map((r) => `${r.gradeLabel}: ${r.countLabel}`).join(". ")}
-          />
-        </View>
-      )}
-
-      <View style={{ gap: 12 }}>
-        <Label color={colors.gunmetal}>{`${t("common.climbs")} · ${vm.filterCounts.all}`}</Label>
-
-        <View>
-          {state.data.rows.map((row) => (
-            <ClimbLogRow key={row.n} row={row}>
-              {row.endurance === undefined ? undefined : (
-                <EnduranceLaps endurance={row.endurance} />
-              )}
-            </ClimbLogRow>
-          ))}
-        </View>
+      <View>
+        <Label color={colors.textSecondary}>{t("sessionDetail.climbsNewest")}</Label>
+        {newestFirst.map((climb, i) => (
+          <ClimbLine
+            key={climb.n}
+            first={i === 0}
+            mark={climb.result === "project" ? "tried" : "sent"}
+            gradeLabel={climb.gradeLabel}
+            colour={climb.colour}
+            name={climb.named ? climb.name : ""}
+            pill={
+              climb.pill === "project" ? (
+                <ClimbPill kind="project" label={t("common.project")} />
+              ) : undefined
+            }
+            how={climb.endurance === undefined ? climbOutcomeLabel(climb) : ""}
+            onPress={climb.named ? opener(climb.name) : undefined}
+          >
+            {climb.endurance === undefined ? undefined : (
+              <EnduranceLaps endurance={climb.endurance} />
+            )}
+          </ClimbLine>
+        ))}
       </View>
+      {vm.boardLabel !== null && (
+        <Text
+          style={{
+            fontFamily: fonts.sans,
+            fontSize: 14,
+            lineHeight: 20,
+            color: colors.textSecondary,
+          }}
+        >
+          {t("sessionDetail.legacyNote")}
+        </Text>
+      )}
       <SessionJournal
         entries={state.data.entries}
         onAdd={() => setNoting("new")}
@@ -138,6 +155,7 @@ export default function SessionDetailScreen(): React.ReactElement {
         onDelete={(id) => void feature.deleteNote(id)}
         onClose={() => setNoting(null)}
       />
-    </ScreenFrame>
+      {strava !== null && <SessionStravaRow state={strava} onPress={onStrava} />}
+    </HeroFrame>
   );
 }

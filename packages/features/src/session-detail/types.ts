@@ -56,6 +56,8 @@ export type SessionDetailVM = {
   startDay: string;
   meta: string;
   editable: boolean;
+  /** The board a legacy row came from, kept as history; null for a logged session. */
+  boardLabel: string | null;
   /** Each distinct area its climbs were at, for a link to each. */
   areas: Array<{ name: string; slug: string }>;
   /** Whether a climb names its area: on a day with two or more, or indoors, where it marks one outdoor. */

@@ -280,6 +280,10 @@ export function sessionDetailVM(
       isUnscored(session) ? "" : ` · ${t("common.effort")} ${session.rpe}/10`
     ),
     editable: session.source === "manual",
+    boardLabel:
+      session.source === "manual"
+        ? null
+        : (BOARD_LABELS[board ?? ""] ?? t("sessions.boardSession")),
     areas: session.areas,
     climbAreas: namesClimbAreas(session),
     stats,
