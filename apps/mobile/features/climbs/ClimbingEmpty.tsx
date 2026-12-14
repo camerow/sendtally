@@ -15,7 +15,11 @@ export function ClimbingEmpty(): React.ReactElement {
           title: t("sessions.logPastSession"),
           onPress: () => router.push("/session/new"),
         },
-        { key: "import", title: t("sessions.importLogbook"), onPress: () => router.push("/import") },
+        {
+          key: "import",
+          title: t("sessions.importLogbook"),
+          onPress: () => router.push("/import"),
+        },
       ]}
     />
   );

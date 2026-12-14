@@ -36,7 +36,12 @@ export function useTrainingLog(api: SendtallyApi): TrainingLogQuery {
   const plan = planQuery.state;
   const mine = mineQuery.state;
   const failed = all.some((q) => q.refreshFailed || q.state.status === "error");
-  const [r1, r2, r3, r4] = [sessionsQuery.reload, hangQuery.reload, planQuery.reload, mineQuery.reload];
+  const [r1, r2, r3, r4] = [
+    sessionsQuery.reload,
+    hangQuery.reload,
+    planQuery.reload,
+    mineQuery.reload,
+  ];
   return React.useMemo((): TrainingLogQuery => {
     const byId = new Map(libraryOf(mine.status === "ready" ? mine.data : []).map((w) => [w.id, w]));
     return {

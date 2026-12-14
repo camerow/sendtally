@@ -21,7 +21,12 @@ export function LogEmpty({ title, body, links }: LogEmptyProps): React.ReactElem
         {title}
       </Text>
       <Text
-        style={{ fontFamily: fonts.sans, fontSize: 15, lineHeight: 21, color: colors.textSecondary }}
+        style={{
+          fontFamily: fonts.sans,
+          fontSize: 15,
+          lineHeight: 21,
+          color: colors.textSecondary,
+        }}
       >
         {body}
       </Text>

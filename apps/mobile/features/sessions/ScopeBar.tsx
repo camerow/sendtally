@@ -76,7 +76,8 @@ export type ScopeBarProps = {
   buttons?: boolean;
 };
 
-const yearOf = (key: string | null): string | null => (key === null ? null : `year-${key.slice(0, 4)}`);
+const yearOf = (key: string | null): string | null =>
+  key === null ? null : `year-${key.slice(0, 4)}`;
 
 const barFrame = {
   height: FILTER_BAR_HEIGHT,
