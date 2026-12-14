@@ -206,7 +206,7 @@ describe("TallyScreen", () => {
     await fireEvent.press(screen.getByText("Finish"));
     expect(screen.getByText("Back to session")).toBeTruthy();
     expect(screen.getByText(/You're offline/)).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText(/^7, /));
+    await fireEvent.press(screen.getByLabelText("RPE 7"));
     await fireEvent.press(screen.getByText("Save"));
     expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ rpe: 7 }), undefined);
     expect(router.replace).toHaveBeenCalledWith({

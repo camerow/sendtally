@@ -8,16 +8,17 @@ import {
   type ClimbDraft,
   type LogSessionDraft,
 } from "@sendtally/features/log-session";
+import { effortWord } from "@sendtally/features/hang";
 import { useDisplayScales } from "@sendtally/features/settings";
 import { t } from "@sendtally/features/i18n";
 import { colors, fonts, radius } from "@sendtally/design/tokens";
+import { EffortField } from "../../components/EffortField";
 import { HeroFrame } from "../../components/HeroFrame";
 import { Icon } from "../../components/Icon";
 import { TextInput } from "../../components/TextInput";
 import { ClimbLine } from "../climbs/ClimbLine";
 import { Button } from "../training/components/Button";
 import { Label } from "../training/components/Label";
-import { RpeRow } from "./RpeRow";
 
 export type FinishPageProps = {
   draft: LogSessionDraft;
@@ -88,7 +89,37 @@ export function FinishPage({
               </Text>
             </View>
           )}
-          <RpeRow value={rpe} onChange={setRpe} />
+          <View style={{ gap: 8 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "baseline",
+                justifyContent: "space-between",
+              }}
+            >
+              <Text style={{ fontFamily: fonts.display, fontSize: 24, color: colors.white }}>
+                RPE
+                <Text style={{ fontSize: 16, color: colors.textOnDarkSecondary }}> /10</Text>
+              </Text>
+              <Text
+                style={{
+                  fontFamily: fonts.mono,
+                  fontSize: 11,
+                  letterSpacing: 0.8,
+                  textTransform: "uppercase",
+                  color: colors.textOnDarkSecondary,
+                }}
+              >
+                {rpe === null ? t("tally.howHard") : `${rpe} · ${effortWord(rpe)}`}
+              </Text>
+            </View>
+            <EffortField layout="row" onDark value={rpe} onChange={setRpe} />
+            <Text
+              style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.textOnDarkSecondary }}
+            >
+              {t("tally.skipEffort")}
+            </Text>
+          </View>
         </View>
       }
       footer={

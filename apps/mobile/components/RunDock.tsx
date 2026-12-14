@@ -6,6 +6,7 @@ import { HangIcon } from "../features/training/components/HangIcon";
 import { IconButton } from "../features/training/components/IconButton";
 import { Button } from "../features/training/components/Button";
 import { press } from "../lib/press";
+import { EffortField } from "./EffortField";
 
 export type RunDockProps = {
   /** The set in hand: its exercise, "Set 2 of 4" and the exercise's cue. Absent once nothing is left. */
@@ -20,11 +21,11 @@ export type RunDockProps = {
   rpe?: { value: number | null; target?: number; onChange: (rpe: number | null) => void };
   /** A rest running, as a dark band over the dock. */
   rest?: React.ReactNode;
+  /** Gold for a moment worth marking, as a project sent. */
+  tone?: "soft" | "gold";
 };
 
-const RPES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
-
-/** The run's bottom dock: the current set to do and its tick, a rest band over it, Finish when nothing is left. */
+/** The bottom dock of a workout run or a live climbing session: what to do now and its action, one thumb away. */
 export function RunDock({
   set,
   children,
@@ -32,6 +33,7 @@ export function RunDock({
   finish,
   rpe,
   rest,
+  tone = "soft",
 }: RunDockProps): React.ReactElement {
   return (
     <View testID="run-dock">
@@ -42,11 +44,11 @@ export function RunDock({
           paddingTop: 16,
           paddingHorizontal: 18,
           paddingBottom: 12,
-          borderTopLeftRadius: 22,
-          borderTopRightRadius: 22,
-          borderTopWidth: 1,
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+          borderTopWidth: tone === "soft" ? 1 : 0,
           borderColor: colors.lineOnLight,
-          backgroundColor: colors.surfaceSoft,
+          backgroundColor: tone === "soft" ? colors.surfaceSoft : colors.gold,
         }}
       >
         {set !== undefined && (
@@ -122,45 +124,13 @@ export function RunDock({
                 </Text>
               )}
             </View>
-            <View
-              accessibilityRole="radiogroup"
-              accessibilityLabel={t("workouts.rpeThisSet")}
-              style={{ flexDirection: "row", gap: 4 }}
-            >
-              {RPES.map((n) => {
-                const on = rpe.value === n;
-                const ringed = rpe.target === n;
-                return (
-                  <Pressable
-                    key={n}
-                    onPress={() => rpe.onChange(on ? null : n)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: on }}
-                    accessibilityLabel={`RPE ${n}`}
-                    style={press({
-                      flex: 1,
-                      height: 38,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderRadius: 8,
-                      borderWidth: ringed ? 1.5 : 1,
-                      borderColor: ringed ? colors.gunmetal : colors.lineOnLightStrong,
-                      backgroundColor: on ? colors.gunmetal : colors.white,
-                    })}
-                  >
-                    <Text
-                      style={{
-                        fontFamily: fonts.sansSemiBold,
-                        fontSize: 14,
-                        color: on ? colors.white : colors.gunmetal,
-                      }}
-                    >
-                      {formatNumber(n)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <EffortField
+              layout="chips"
+              label={t("workouts.rpeThisSet")}
+              value={rpe.value}
+              onChange={rpe.onChange}
+              {...(rpe.target !== undefined && { target: rpe.target })}
+            />
           </View>
         )}
         {finish !== undefined && (
