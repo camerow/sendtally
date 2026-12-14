@@ -11,6 +11,9 @@ export type TrainingLogQuery = {
   log: TrainingLog;
   /** Everything it reads has loaded; until then what has not is empty. */
   ready: boolean;
+  /** Something failed to load, or to refresh, and what shows is what this phone had. */
+  failed: boolean;
+  reload: () => void;
 };
 
 const EMPTY_PLAN = {
@@ -23,10 +26,18 @@ const EMPTY_PLAN = {
 
 /** The log and the plan as the training screens read them, with every workout to look up. */
 export function useTrainingLog(api: SendtallyApi): TrainingLogQuery {
-  const { state: sessions } = useQuery(queries.sessions(api));
-  const { state: hang } = useQuery(queries.hang(api));
-  const { state: plan } = usePlan(api);
-  const { state: mine } = useWorkouts(api);
+  const sessionsQuery = useQuery(queries.sessions(api));
+  const hangQuery = useQuery(queries.hang(api));
+  const planQuery = usePlan(api);
+  const mineQuery = useWorkouts(api);
+  const all = [sessionsQuery, hangQuery, planQuery, mineQuery];
+  const sessions = sessionsQuery.state;
+  const hang = hangQuery.state;
+  const plan = planQuery.state;
+  const mine = mineQuery.state;
+  const failed = all.some((q) => q.refreshFailed || q.state.status === "error");
+  const reloads = React.useRef(all.map((q) => q.reload));
+  reloads.current = all.map((q) => q.reload);
   return React.useMemo((): TrainingLogQuery => {
     const byId = new Map(libraryOf(mine.status === "ready" ? mine.data : []).map((w) => [w.id, w]));
     return {
@@ -41,6 +52,8 @@ export function useTrainingLog(api: SendtallyApi): TrainingLogQuery {
         workout: (id) => byId.get(id),
       },
       ready: [sessions, hang, plan, mine].every((s) => s.status === "ready"),
+      failed,
+      reload: () => reloads.current.forEach((r) => void r()),
     };
-  }, [sessions, hang, plan, mine]);
+  }, [sessions, hang, plan, mine, failed]);
 }

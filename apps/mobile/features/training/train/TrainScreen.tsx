@@ -9,6 +9,9 @@ import { MenuRow } from "../../live-session/MenuRow";
 import { TabPages } from "../../../components/TabPages";
 import { StatsScreen } from "../../stats/StatsScreen";
 import { TodayScreen } from "../today/TodayScreen";
+import { WeekLoading } from "../today/WeekLoading";
+import { IconButton } from "../components/IconButton";
+import { colors } from "@sendtally/design/tokens";
 import { HangDataProvider } from "../data/HangDataProvider";
 import { openExerciseEditor } from "../exercises/openExerciseEditor";
 import { ExerciseCategorySheet } from "../exercises/ExerciseCategorySheet";
@@ -89,16 +92,24 @@ export function TrainScreen({
   return (
     <View style={{ flex: 1 }}>
       <TabPages<TrainPage>
+        hero
+        trailing={
+          <IconButton
+            icon="schedule"
+            label={t("calendar.open")}
+            onPress={() => router.push("/plan/calendar")}
+            color={colors.white}
+            iconSize={20}
+          />
+        }
         options={pages}
         value={page}
         onChange={setPage}
         renderPage={(p) =>
           p === "week" ? (
-            <View style={{ flex: 1, paddingTop: 12 }}>
-              <HangDataProvider>
-                <TodayScreen />
-              </HangDataProvider>
-            </View>
+            <HangDataProvider skeleton={<WeekLoading />} failed={t("training.couldntLoadWeek")}>
+              <TodayScreen />
+            </HangDataProvider>
           ) : p === "library" ? (
             <Library />
           ) : (

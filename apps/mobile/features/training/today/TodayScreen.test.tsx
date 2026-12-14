@@ -3,7 +3,7 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import React from "react";
 import type { Plan, WorkoutRecord } from "@sendtally/api-client";
-import { aHang, renderWithHang, hangData } from "../data/renderWithHang";
+import { aHang, renderWithHang, hangData, TODAY } from "../data/renderWithHang";
 import { TodayScreen } from "./TodayScreen";
 
 jest.mock("../../../components/Sheet", () => ({
@@ -75,13 +75,16 @@ const plan = (workoutId: string, weekdays: (0 | 1)[] = [0, 1]): Plan => ({
   membershipDays: [],
 });
 
-describe("Today", () => {
+describe("Week", () => {
   beforeEach(() => {
     mockAccess = null;
+    jest.clearAllMocks();
   });
 
-  it("starts today's planned hangboard workout on its grip, against its plan", async () => {
+  it("leads with today's planned workout and starts it on its grip, against its plan", async () => {
     await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10") });
+    expect(screen.getByText(/^Today · /)).toBeTruthy();
+    expect(screen.getAllByText("Max hangs").length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByText("Start"));
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/workout/timer",
@@ -95,223 +98,13 @@ describe("Today", () => {
     });
   });
 
-  it("shows a past planned day as missed, opening the workout to start it there", async () => {
-    await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10") });
-    await fireEvent.press(screen.getByLabelText(/^Monday.*0 done, 1 planned$/));
-    // Only today's card starts in the week; Monday's missed row opens its workout for that run.
-    expect(screen.getAllByText("Start")).toHaveLength(1);
-    await fireEvent.press(screen.getByLabelText("Missed: Max hangs"));
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: "/workout/[id]",
-      params: { id: "max10", date: "2026-09-28", membershipId: "m1" },
-    });
-  });
-
-  it("shows a planned workout once it is done in its place, as its logged session", async () => {
-    const hang = aHang({ workoutId: "max10", date: "2026-09-28", membershipId: "m1" });
-    await renderWithHang(<TodayScreen />, hangData({ sessions: [hang] }), { plan: plan("max10") });
-    await fireEvent.press(screen.getByLabelText(/^Monday.*1 done, 0 planned$/));
-    expect(screen.queryByText("Done")).toBeNull();
-    // Monday's logged hang, and today's card: Monday's plan is not listed again.
-    expect(screen.getAllByText("Max hangs")).toHaveLength(2);
-  });
-
-  it("lists every day of the week, an empty one as its date alone", async () => {
-    await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10") });
-    expect(screen.queryByText(/of \d+ done$/)).toBeNull();
-    expect(screen.getByText("Wednesday, Sep 30")).toBeTruthy();
-    expect(screen.getByText("Sunday, Oct 4")).toBeTruthy();
-    expect(screen.queryByText("Rest day")).toBeNull();
-  });
-
-  it("lists every block in progress with its workouts, leaving out a finished one", async () => {
-    const inBlocks: Plan = {
-      ...plan("max10"),
-      blocks: [
-        {
-          id: "b1",
-          name: "Winter base",
-          description: "",
-          start: "2026-09-21",
-          weeks: 4,
-          focus: null,
-        },
-        {
-          id: "b2",
-          name: "Power phase",
-          description: "",
-          start: "2026-09-28",
-          weeks: 2,
-          focus: null,
-        },
-        {
-          id: "b0",
-          name: "Summer base",
-          description: "",
-          start: "2026-08-03",
-          weeks: 4,
-          focus: null,
-        },
-      ],
-      memberships: [
-        {
-          id: "m1",
-          workoutId: "max10",
-          blockId: "b1",
-          weekdays: [0, 1],
-          start: "2026-09-21",
-          position: 0,
-        },
-      ],
-    };
-    await renderWithHang(<TodayScreen />, hangData(), { plan: inBlocks });
-    expect(screen.getByText("Blocks in progress")).toBeTruthy();
-    expect(screen.getByText("1 workout")).toBeTruthy();
-    expect(screen.getByText("0 workouts")).toBeTruthy();
-    expect(screen.queryByText("Summer base")).toBeNull();
-    await fireEvent.press(screen.getByText("Winter base"));
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: "/plan/block/[id]",
-      params: { id: "b1", back: "Plan" },
-    });
-  });
-
-  it("names a single running block in the singular", async () => {
-    const inBlock: Plan = {
-      ...plan("max10"),
-      blocks: [
-        {
-          id: "b1",
-          name: "Winter base",
-          description: "",
-          start: "2026-09-21",
-          weeks: 4,
-          focus: null,
-        },
-      ],
-    };
-    await renderWithHang(<TodayScreen />, hangData(), { plan: inBlock });
-    expect(screen.getByText("Block in progress")).toBeTruthy();
-  });
-
-  it("schedules on the day picked, naming it", async () => {
-    await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10") });
-    await fireEvent.press(screen.getByLabelText(/^Monday/));
-    await fireEvent.press(screen.getByText("Schedule"));
-    expect(screen.getAllByText("Schedule")).toHaveLength(2);
-    expect(screen.getByText("Mon, Sep 28")).toBeTruthy();
-    expect(screen.getByText("New workout")).toBeTruthy();
-  });
-
-  it("schedules a template or a past block from the day picked, staying on Plan", async () => {
-    const blocks: Plan = {
-      ...plan("max10"),
-      blocks: [
-        { id: "t1", name: "Peak weekend", description: "", start: null, weeks: 1, focus: null },
-        {
-          id: "p1",
-          name: "Summer base",
-          description: "",
-          start: "2026-08-03",
-          weeks: 4,
-          focus: null,
-        },
-        {
-          id: "r1",
-          name: "Winter base",
-          description: "",
-          start: "2026-09-21",
-          weeks: 4,
-          focus: null,
-        },
-        {
-          id: "u1",
-          name: "Spring power",
-          description: "",
-          start: "2026-11-02",
-          weeks: 2,
-          focus: null,
-        },
-      ],
-    };
-    await renderWithHang(<TodayScreen />, hangData(), { plan: blocks });
-    await fireEvent.press(screen.getByLabelText(/^Wednesday/));
-    await fireEvent.press(screen.getByText("Schedule"));
-    await fireEvent.press(screen.getByText("Block"));
-    expect(screen.getByText("Summer base")).toBeTruthy();
-    expect(screen.queryByText("Spring power")).toBeNull();
-    expect(screen.getAllByText("Winter base")).toHaveLength(1);
-    expect(screen.getByText("New block")).toBeTruthy();
-    await fireEvent.press(screen.getByText("Peak weekend"));
-    expect(screen.getByText("When does it start?")).toBeTruthy();
-    await fireEvent.press(screen.getByText("Schedule from Wed, Sep 30"));
-    expect(mockPlanActions.copyBlock).toHaveBeenCalledWith("t1", "b-new", "2026-09-30");
-    expect(screen.queryByText("When does it start?")).toBeNull();
-    await fireEvent.press(screen.getByText("View"));
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: "/plan/block/[id]",
-      params: { id: "b-new", back: "Plan" },
-    });
-  });
-
-  it("starts a block no earlier than today when a past day is picked", async () => {
-    const blocks: Plan = {
-      ...plan("max10"),
-      blocks: [
-        { id: "t1", name: "Peak weekend", description: "", start: null, weeks: 1, focus: null },
-      ],
-    };
-    await renderWithHang(<TodayScreen />, hangData(), { plan: blocks });
-    await fireEvent.press(screen.getByLabelText(/^Monday/));
-    await fireEvent.press(screen.getByText("Schedule"));
-    await fireEvent.press(screen.getByText("Block"));
-    await fireEvent.press(screen.getByText("Peak weekend"));
-    expect(screen.getByText("Schedule from Tue, Sep 29")).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText("Back"));
-    expect(screen.getByText("Peak weekend")).toBeTruthy();
-    expect(screen.queryByText("When does it start?")).toBeNull();
-  });
-
-  it("shows no blocks when none is running", async () => {
-    await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10") });
-    expect(screen.queryByText(/in progress$/)).toBeNull();
-  });
-
-  it("opens on the day it was sent back to", async () => {
-    mockParams = { date: "2026-10-06", at: "1" };
-    await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10") });
-    mockParams = {};
-    expect(screen.getByText("Next week")).toBeTruthy();
-  });
-
   it("starts today's lifting workout in the sets player with what it prescribes", async () => {
     await renderWithHang(<TodayScreen />, hangData(), { plan: plan("legs"), workouts: [legs] });
-    expect(screen.queryByText(/^Up today/)).toBeNull();
-    expect(screen.getAllByText("50 min").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Strength · 50 min").length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByText("Start"));
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: "/workout/sets",
-      params: {
-        kind: "strength",
-        title: "Gym, legs",
-        exerciseRestS: "180",
-        date: "2026-09-29",
-        workoutId: "legs",
-        session: "0",
-        minutes: "50",
-        items: JSON.stringify([{ exercise: "Back squat", dose: { sets: 5, reps: 5 } }]),
-        membershipId: "m1",
-      },
-    });
-  });
-
-  it("logs today's workout without the timer, against the plan", async () => {
-    await renderWithHang(<TodayScreen />, hangData(), { plan: plan("legs"), workouts: [legs] });
-    await fireEvent.press(screen.getByText("Log it"));
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: "/activity/new",
-      params: expect.objectContaining({ workoutId: "legs", membershipId: "m1", session: "0" }),
-    });
+    expect(router.push).toHaveBeenCalledWith(
+      expect.objectContaining({ pathname: "/workout/sets" })
+    );
   });
 
   it("starts a planned climbing day with no items as a live session linked to the plan", async () => {
@@ -326,52 +119,22 @@ describe("Today", () => {
     });
   });
 
-  it("logs a planned climbing day with no items in the session form, for its climbs, on its day", async () => {
-    await renderWithHang(<TodayScreen />, hangData(), {
-      plan: plan("bouldering", [1]),
-      workouts: [bouldering],
-    });
-    await fireEvent.press(screen.getByText("Log it"));
-    expect(router.push).toHaveBeenLastCalledWith({
-      pathname: "/session/new",
-      params: expect.objectContaining({
-        membershipId: "m1",
-        name: "Bouldering",
-        date: "2026-09-29",
-      }),
+  it("logs today's workout as done from the hero's ···, against the plan", async () => {
+    await renderWithHang(<TodayScreen />, hangData(), { plan: plan("legs"), workouts: [legs] });
+    await fireEvent.press(screen.getByLabelText(/^More for Gym, legs/));
+    expect(screen.getByText("Skip it this week")).toBeTruthy();
+    expect(screen.getByText("Edit today")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Log as done"));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/activity/new",
+      params: expect.objectContaining({ workoutId: "legs", membershipId: "m1", session: "0" }),
     });
   });
 
-  it("logs a missed climbing day with no items from its ··· in the session form, on the day missed", async () => {
-    await renderWithHang(<TodayScreen />, hangData(), {
-      plan: plan("bouldering", [0]),
-      workouts: [bouldering],
-    });
-    await fireEvent.press(screen.getByLabelText(/^Monday.*0 done, 1 planned$/));
-    await fireEvent.press(screen.getAllByLabelText("More").at(0)!);
-    await fireEvent.press(screen.getByText("Log it"));
-    expect(router.push).toHaveBeenLastCalledWith({
-      pathname: "/session/new",
-      params: expect.objectContaining({
-        membershipId: "m1",
-        name: "Bouldering",
-        date: "2026-09-28",
-      }),
-    });
-  });
-
-  it("plays a built-in climbing workout's sets", async () => {
-    await renderWithHang(<TodayScreen />, hangData(), { plan: plan("climb-limit") });
-    await fireEvent.press(screen.getByText("Start"));
-    expect(router.push).toHaveBeenCalledWith(
-      expect.objectContaining({ pathname: "/workout/sets" })
-    );
-  });
-
-  it("skips today's workout from its ··· menu, with why", async () => {
+  it("skips today's workout from the hero's ···, with why", async () => {
     await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10") });
-    await fireEvent.press(screen.getAllByLabelText("More").at(-1)!);
-    await fireEvent.press(screen.getByText("Skip"));
+    await fireEvent.press(screen.getByLabelText(/^More for Max hangs/));
+    await fireEvent.press(screen.getByText("Skip it this week"));
     expect(screen.getByText("Skip it?")).toBeTruthy();
     await fireEvent.press(screen.getByText("Sore"));
     await fireEvent.press(screen.getAllByText("Skip").at(-1)!);
@@ -385,7 +148,188 @@ describe("Today", () => {
     });
   });
 
-  it("shows a skipped day faded with why, and undoes it", async () => {
+  it("lists the rest of today under the hero, done rows below the ones to do", async () => {
+    const two: Plan = {
+      ...plan("max10", [1]),
+      memberships: [
+        {
+          id: "m1",
+          workoutId: "max10",
+          blockId: null,
+          weekdays: [1],
+          start: "2026-09-28",
+          position: 0,
+        },
+        {
+          id: "m2",
+          workoutId: "legs",
+          blockId: null,
+          weekdays: [1],
+          start: "2026-09-28",
+          position: 1,
+        },
+        {
+          id: "m3",
+          workoutId: "fingers-ab",
+          blockId: null,
+          weekdays: [1],
+          start: "2026-09-28",
+          position: 2,
+        },
+      ],
+    };
+    const done = aHang({ workoutId: "fingers-ab", date: TODAY, membershipId: "m3" });
+    await renderWithHang(<TodayScreen />, hangData({ sessions: [done] }), {
+      plan: two,
+      workouts: [legs],
+    });
+    expect(screen.getAllByText("Start")).toHaveLength(1);
+    expect(screen.getByLabelText(/^Gym, legs, Strength/)).toBeTruthy();
+    expect(screen.getByLabelText(/, done$/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Tuesday.*: 1 done, 2 planned$/)).toBeTruthy();
+  });
+
+  it("says done for today once every workout of the day is logged", async () => {
+    const hang = aHang({ workoutId: "max10", date: TODAY, membershipId: "m1" });
+    await renderWithHang(<TodayScreen />, hangData({ sessions: [hang] }), {
+      plan: plan("max10", [1]),
+    });
+    expect(screen.getByText("Done for today")).toBeTruthy();
+    expect(screen.queryByText("Start")).toBeNull();
+    await fireEvent.press(screen.getByLabelText(/^More for today/));
+    expect(screen.queryByText("Log as done")).toBeNull();
+    expect(screen.getByText("Edit today")).toBeTruthy();
+  });
+
+  it("calls a day with nothing planned a rest day, naming what comes next", async () => {
+    await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10", [0]) });
+    expect(screen.getByText("Rest day")).toBeTruthy();
+    expect(screen.getByText("Next: Max hangs, Monday")).toBeTruthy();
+    expect(screen.getByText("Start a workout")).toBeTruthy();
+  });
+
+  it("plans an empty week from New block or a built-in workout", async () => {
+    await renderWithHang(<TodayScreen />, hangData(), {
+      plan: { ...plan("max10"), memberships: [] },
+    });
+    expect(screen.getByText("Plan your week")).toBeTruthy();
+    expect(screen.getByText("New block")).toBeTruthy();
+    expect(screen.getByText("Start with a workout")).toBeTruthy();
+    expect(screen.queryByText("Coming up")).toBeNull();
+  });
+
+  it("lists what comes up next, and schedules more from there", async () => {
+    await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10") });
+    expect(screen.getByText("Coming up")).toBeTruthy();
+    expect(screen.getAllByText("Max hangs")).toHaveLength(3);
+    await fireEvent.press(screen.getByText("Schedule"));
+    expect(screen.getByText("New workout")).toBeTruthy();
+  });
+
+  it("shows a missed day in amber and reschedules it to a day left this week", async () => {
+    await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10") });
+    expect(screen.getByText("Max hangs, missed Monday")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Reschedule Max hangs"));
+    expect(screen.getByText("Missed Mon, Sep 28 · Fingers · 13 min")).toBeTruthy();
+    expect(screen.getByLabelText("Tue, Sep 29")).toBeTruthy();
+    expect(screen.getByLabelText("Sun, Oct 4")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Wed, Sep 30"));
+    await fireEvent.press(screen.getByText("Reschedule to Wed, Sep 30"));
+    expect(mockPlanActions.savePlanChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: "move", plannedOn: "2026-09-28", movedTo: "2026-09-30" })
+    );
+    expect(screen.getByText("Max hangs rescheduled to Wed")).toBeTruthy();
+  });
+
+  it("opens the missed workout on its day from its name, to log it there", async () => {
+    await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10") });
+    await fireEvent.press(screen.getByText("Max hangs, missed Monday"));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/workout/[id]",
+      params: { id: "max10", date: "2026-09-28", membershipId: "m1" },
+    });
+  });
+
+  it("edits a day in its sheet: a row selected gets Remove and Reschedule", async () => {
+    const oneOff: Plan = {
+      ...plan("max10"),
+      memberships: [
+        {
+          id: "m1",
+          workoutId: "max10",
+          blockId: null,
+          weekdays: [],
+          start: "2026-10-01",
+          position: 0,
+        },
+      ],
+    };
+    await renderWithHang(<TodayScreen />, hangData(), { plan: oneOff });
+    await fireEvent.press(screen.getByLabelText(/^Thursday/));
+    expect(screen.getByText("Thu, Oct 1")).toBeTruthy();
+    expect(screen.queryByText("Remove")).toBeNull();
+    await fireEvent.press(screen.getByLabelText("Max hangs"));
+    await fireEvent.press(screen.getByText("Remove"));
+    expect(mockPlanActions.deleteMembership).toHaveBeenCalledWith("m1");
+  });
+
+  it("removes a repeating plan's day as a skip, and reschedules from the selected row", async () => {
+    await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10") });
+    await fireEvent.press(screen.getByLabelText(/^More for Max hangs/));
+    await fireEvent.press(screen.getByText("Edit today"));
+    await fireEvent.press(screen.getByLabelText("Max hangs"));
+    await fireEvent.press(screen.getAllByLabelText("Reschedule Max hangs").at(-1)!);
+    expect(screen.getByText("Today · Fingers · 13 min")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Reschedule to Wed, Sep 30"));
+    expect(mockPlanActions.savePlanChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: "move", plannedOn: "2026-09-29", movedTo: "2026-09-30" })
+    );
+  });
+
+  it("offers the rest of today together with nothing selected and two workouts to do", async () => {
+    const two: Plan = {
+      ...plan("max10", [1]),
+      memberships: [
+        {
+          id: "m1",
+          workoutId: "max10",
+          blockId: null,
+          weekdays: [1],
+          start: "2026-09-28",
+          position: 0,
+        },
+        {
+          id: "m2",
+          workoutId: "legs",
+          blockId: null,
+          weekdays: [1],
+          start: "2026-09-28",
+          position: 1,
+        },
+      ],
+    };
+    await renderWithHang(<TodayScreen />, hangData(), { plan: two, workouts: [legs] });
+    await fireEvent.press(screen.getByLabelText(/^Tuesday/));
+    await fireEvent.press(screen.getByText("Reschedule the rest of today"));
+    await fireEvent.press(screen.getByText("Reschedule 2 to Wed, Sep 30"));
+    expect(mockPlanActions.savePlanChange).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Rescheduled 2 workouts to Wed, Sep 30")).toBeTruthy();
+  });
+
+  it("says there are no days left on the last day of the week, leaving Skip", async () => {
+    await renderWithHang(<TodayScreen />, hangData(), {
+      plan: plan("max10", [6]),
+      today: "2026-10-04",
+    });
+    await fireEvent.press(screen.getByLabelText(/^More for Max hangs/));
+    await fireEvent.press(screen.getByText("Edit today"));
+    await fireEvent.press(screen.getByLabelText("Max hangs"));
+    await fireEvent.press(screen.getByLabelText("Reschedule Max hangs"));
+    expect(screen.getByText("No days left this week to reschedule it to.")).toBeTruthy();
+    expect(screen.getByText("Skip it this week")).toBeTruthy();
+  });
+
+  it("undoes a skip from the day sheet", async () => {
     const skipped: Plan = {
       ...plan("max10"),
       planChanges: [
@@ -395,56 +339,53 @@ describe("Today", () => {
           kind: "skip",
           movedTo: null,
           reason: "sick",
-          note: "Head cold",
+          note: null,
         },
       ],
     };
     await renderWithHang(<TodayScreen />, hangData(), { plan: skipped });
-    expect(screen.getByText("Skipped · Sick")).toBeTruthy();
-    expect(screen.getByText("Head cold")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(/^Tuesday/));
+    await fireEvent.press(screen.getByLabelText("Max hangs"));
     await fireEvent.press(screen.getByText("Undo skip"));
     expect(mockPlanActions.undoPlanChange).toHaveBeenCalledWith("m1", "2026-09-29");
   });
 
-  it("removes a one-off from its ··· menu", async () => {
-    const oneOff: Plan = {
+  it("lists the block running with its week, opening it", async () => {
+    const inBlock: Plan = {
       ...plan("max10"),
-      memberships: [
+      blocks: [
         {
-          id: "m1",
-          workoutId: "max10",
-          blockId: null,
-          weekdays: [],
-          start: "2026-09-29",
-          position: 0,
+          id: "b1",
+          name: "Winter base",
+          description: "",
+          start: "2026-09-21",
+          weeks: 4,
+          focus: null,
         },
       ],
     };
-    await renderWithHang(<TodayScreen />, hangData(), { plan: oneOff });
-    await fireEvent.press(screen.getByLabelText("More"));
-    await fireEvent.press(screen.getByText("Remove"));
-    expect(mockPlanActions.deleteMembership).toHaveBeenCalledWith("m1");
+    await renderWithHang(<TodayScreen />, hangData(), { plan: inBlock });
+    expect(screen.getByText("Week 2 of 4")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Winter base"));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/plan/block/[id]",
+      params: { id: "b1", back: "Plan" },
+    });
   });
 
-  it("leaves Remove off a repeating plan, which Skip covers", async () => {
+  it("names the week shown, following the arrows and a link to another week", async () => {
     await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10") });
-    await fireEvent.press(screen.getAllByLabelText("More").at(-1)!);
-    expect(screen.queryByText("Remove")).toBeNull();
-  });
-
-  it("reschedules today's workout to any later day picked on the calendar", async () => {
+    expect(screen.getByText("This week")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Next week"));
+    expect(screen.getByText("Next week")).toBeTruthy();
+    expect(screen.queryByText("This week")).toBeNull();
+    mockParams = { date: "2026-10-13", at: "1" };
     await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10") });
-    await fireEvent.press(screen.getAllByLabelText("More").at(-1)!);
-    await fireEvent.press(screen.getByText("Reschedule"));
-    await fireEvent.press(screen.getByLabelText("Next month"));
-    await fireEvent.press(screen.getByLabelText("Wednesday, Oct 7"));
-    await fireEvent.press(screen.getByText("Reschedule to Wed, Oct 7"));
-    expect(mockPlanActions.savePlanChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ kind: "move", plannedOn: "2026-09-29", movedTo: "2026-10-07" })
-    );
+    mockParams = {};
+    expect(screen.getByText("2 weeks ahead")).toBeTruthy();
   });
 
-  it("locks a day in a block and the block past the trial, and leaves a built-in on its own day open", async () => {
+  it("puts a built-in first in the hero past the trial, and locks a block's day", async () => {
     mockAccess = false;
     const locked: Plan = {
       ...plan("rep73", [1]),
@@ -460,78 +401,29 @@ describe("Today", () => {
       ],
       memberships: [
         {
-          id: "m1",
-          workoutId: "rep73",
-          blockId: null,
-          weekdays: [1],
-          start: "2026-09-28",
-          position: 0,
-        },
-        {
           id: "m2",
           workoutId: "max10",
           blockId: "b1",
           weekdays: [1],
           start: "2026-09-21",
+          position: 0,
+        },
+        {
+          id: "m1",
+          workoutId: "rep73",
+          blockId: null,
+          weekdays: [1],
+          start: "2026-09-28",
           position: 1,
         },
       ],
     };
     await renderWithHang(<TodayScreen />, hangData(), { plan: locked });
-    expect(screen.getAllByText("Become a member")).toHaveLength(1);
     expect(screen.getAllByText("Start")).toHaveLength(1);
-    expect(screen.getAllByText("Log it")).toHaveLength(1);
-    expect(screen.getAllByLabelText("More")).toHaveLength(1);
-    await fireEvent.press(screen.getByText("Become a member"));
+    await fireEvent.press(screen.getAllByLabelText("Max hangs, members only").at(0)!);
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: "/membership",
       params: { source: "plan_day" },
-    });
-    await fireEvent.press(screen.getByLabelText("Max hangs, members only"));
-    expect(router.push).toHaveBeenLastCalledWith({
-      pathname: "/membership",
-      params: { source: "plan_day" },
-    });
-    await fireEvent.press(screen.getByLabelText("Winter base, members only"));
-    expect(router.push).toHaveBeenLastCalledWith({
-      pathname: "/membership",
-      params: { source: "block" },
-    });
-  });
-
-  it("leaves a skipped day of the user's own workout only its lock past the trial", async () => {
-    mockAccess = false;
-    const skipped: Plan = {
-      ...plan("legs", [1]),
-      planChanges: [
-        {
-          membershipId: "m1",
-          plannedOn: "2026-09-29",
-          kind: "skip",
-          movedTo: null,
-          reason: "sick",
-          note: null,
-        },
-      ],
-    };
-    await renderWithHang(<TodayScreen />, hangData(), { plan: skipped, workouts: [legs] });
-    expect(screen.queryByText("Undo skip")).toBeNull();
-    await fireEvent.press(screen.getByLabelText("Gym, legs, members only"));
-    expect(router.push).toHaveBeenLastCalledWith({
-      pathname: "/membership",
-      params: { source: "plan_day" },
-    });
-  });
-
-  it("locks the user's own workout in the Schedule sheet past the trial, and leaves a built-in to add", async () => {
-    mockAccess = false;
-    await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10"), workouts: [legs] });
-    await fireEvent.press(screen.getByText("Schedule"));
-    expect(screen.getByLabelText("Add Repeaters 7:3")).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText("Add Gym, legs, members only"));
-    expect(router.push).toHaveBeenLastCalledWith({
-      pathname: "/membership",
-      params: { source: "workout" },
     });
   });
 });

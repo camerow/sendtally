@@ -100,4 +100,9 @@ export const common = {
   "common.targetRpeLabel": "Ziel-RPE",
   "common.history": "Verlauf",
   "common.historyOf": "Verlauf von {name}",
+  "common.couldntLoad":
+    "Konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+  "common.retry": "Erneut versuchen",
+  "common.offlineSaved":
+    "Du bist offline. Was du einträgst, wird auf diesem Handy gespeichert und später synchronisiert.",
 } as const;

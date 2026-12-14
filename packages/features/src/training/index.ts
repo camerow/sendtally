@@ -54,7 +54,7 @@ export {
   type ScheduleDraft,
   type ScheduleMode,
 } from "./schedule";
-export { canMoveTo, moveCopy, moveOf, moveWeek, plannedOn } from "./moves";
+export { canMoveTo, daysLeftFor, moveCopy, moveOf, moveWeek, plannedOn } from "./moves";
 export {
   applyBulkMove,
   bulkMove,
@@ -141,7 +141,7 @@ export {
   effortText,
 } from "./blockText";
 export { blockName } from "./blockName";
-export { occurrenceMeta, occurrenceTag } from "./occurrenceText";
+export { occurrenceLine, occurrenceMeta, occurrenceTag } from "./occurrenceText";
 export { loggedRowText, type LoggedRowText } from "./loggedRowText";
 export { KIND_LOOK, type KindLook, type MarkShape } from "./kindLook";
 export { dayLocked, locks, type LockSource, type Locks } from "./locks";

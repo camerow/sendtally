@@ -1,4 +1,4 @@
-import { canMoveTo, moveCopy, moveOf, moveWeek } from "./moves";
+import { canMoveTo, daysLeftFor, moveCopy, moveOf, moveWeek } from "./moves";
 import { describe, expect, it } from "vitest";
 import type { Plan } from "@sendtally/api-client";
 import type { Workout } from "@sendtally/core/hang";
@@ -296,6 +296,22 @@ describe("moving a day", () => {
       plannedOn: "2026-11-03",
       movedTo: "2026-11-05",
     });
+  });
+});
+
+describe("the days left to reschedule to", () => {
+  it("runs from today to the end of the run's week, or of this week for a run gone by", () => {
+    const [tuesday] = occurrencesOn(plan, workout, [], "2026-11-03", "2026-11-03").filter(
+      (o) => o.membership.id === "m1"
+    );
+    if (tuesday === undefined) throw new Error("no Tuesday");
+    expect(daysLeftFor(tuesday, "2026-11-06")).toEqual(["2026-11-06", "2026-11-07", "2026-11-08"]);
+    expect(daysLeftFor(tuesday, "2026-11-12")).toEqual([
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-14",
+      "2026-11-15",
+    ]);
   });
 });
 

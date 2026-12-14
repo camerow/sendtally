@@ -8,7 +8,7 @@ import { t } from "@sendtally/features/i18n";
 import { useExercises } from "@sendtally/features/statistics";
 import type { LibraryWorkout } from "@sendtally/features/workouts";
 import { useApi } from "../../../lib/api";
-import { Button } from "../components/Button";
+import { Button, type ButtonVariant } from "../components/Button";
 import { startLibraryWorkout, type PlannedItems } from "./startLibraryWorkout";
 import { usePlannedItems } from "./usePlannedItems";
 
@@ -21,6 +21,8 @@ export type StartButtonProps = {
   ownPage?: boolean;
   height: number;
   style?: StyleProp<ViewStyle>;
+  /** Primary by default; a link where Start trails a row. */
+  variant?: ButtonVariant;
 };
 
 /** Start, which opens the workout's player; a climbing workout with no exercises opens the live tally. */
@@ -31,6 +33,7 @@ export function StartButton({
   ownPage = false,
   height,
   style,
+  variant = "primary",
 }: StartButtonProps): React.ReactElement {
   const api = useApi();
   const exercises = useExercises(api).state;
@@ -53,9 +56,9 @@ export function StartButton({
           ownPage ? router.replace : router.push
         )
       }
-      variant="primary"
+      variant={variant}
       height={height}
-      icon="play"
+      {...(variant === "primary" && { icon: "play" as const })}
       style={style}
     />
   );
