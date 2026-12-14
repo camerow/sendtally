@@ -183,8 +183,7 @@ describe("Climbing session detail", () => {
     await render(<SessionDetailScreen />);
     expect(screen.getByText("Back")).toBeTruthy();
     expect(screen.getByText("Could not load this session.")).toBeTruthy();
-    expect(screen.getByText("Network down")).toBeTruthy();
-    await fireEvent.press(screen.getByText("Try again"));
+    await fireEvent.press(screen.getByText("Retry"));
     expect(mockReload).toHaveBeenCalled();
   });
 

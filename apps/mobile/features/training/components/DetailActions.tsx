@@ -2,7 +2,6 @@ import React from "react";
 import { View } from "react-native";
 import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
-import { colors } from "@sendtally/design/tokens";
 import { DarkBar, FLOATING, FloatingBar } from "../../../components/FloatingBar";
 import { Button } from "./Button";
 import { DetailMenu } from "./DetailMenu";
@@ -25,10 +24,11 @@ export function DetailActions({
   onEdit,
   editLabel,
   menu = [],
-  dark = false,
+  dark: darkProp = false,
 }: DetailActionsProps): React.ReactElement {
   const floating = React.useContext(FloatingBar);
-  const dark = React.useContext(DarkBar);
+  const darkBar = React.useContext(DarkBar);
+  const dark = darkProp || darkBar;
   const button = (label: string, onPress: () => void, icon?: "history"): React.ReactElement => (
     <Button
       label={label}
