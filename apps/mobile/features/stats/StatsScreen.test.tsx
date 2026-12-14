@@ -72,7 +72,12 @@ jest.mock("../training/data/HangDataProvider", () => ({
   HangDataProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 jest.mock("../training/insights/StatsCards", () => ({
-  StatsCards: ({ range }: { range: string }) => <MockText>Training over {range}</MockText>,
+  StatsCards: ({ range, control }: { range: string; control: React.ReactNode }) => (
+    <>
+      {control}
+      <MockText>Training over {range}</MockText>
+    </>
+  ),
 }));
 
 describe("Stats", () => {
@@ -80,41 +85,42 @@ describe("Stats", () => {
     mockClimbs = mockDefaultClimbs;
   });
 
-  it("opens on Climbing: the pyramid, then the average send in the climber's scale, then the days", async () => {
+  it("opens on Climbing: the hardest send in the hero, then sends by grade in the climber's scale, then the days", async () => {
     await render(<StatsScreen side="climbing" />);
+    expect(screen.getByLabelText(/^Hardest send: 7A\+/)).toBeTruthy();
     expect(screen.getByText("Sends by grade")).toBeTruthy();
-    expect(screen.getByLabelText("6C avg send")).toBeTruthy();
-    expect(screen.getByLabelText("3 sends")).toBeTruthy();
-    expect(screen.queryByText(/days? outside/)).toBeNull();
+    expect(screen.getByLabelText(/^Sends by grade, 7B 0 of 1, 7A\+ 1 of 1/)).toBeTruthy();
     expect(screen.getByLabelText("Days climbing, All time: 1 outside, 0 in the gym.")).toBeTruthy();
   });
 
-  it("keeps a three-digit sends by grade count on one line, in a column no row fixes the width of", async () => {
+  it("opens the grades page from sends by grade, on the range shown", async () => {
+    const { router } = jest.requireMock<{ router: { push: jest.Mock } }>("expo-router");
+    await render(<StatsScreen side="climbing" />);
+    await fireEvent.press(screen.getByLabelText(/^Sends by grade/));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: "/climb/grades",
+      params: { range: "all", discipline: "boulder" },
+    });
+  });
+
+  it("keeps a three-digit sends by grade count on one line", async () => {
     mockClimbs = [
       ...Array.from({ length: 999 }, (_, i) => mockClimb(5, i < 998 ? "send" : "attempt")),
     ];
     await render(<StatsScreen side="climbing" />);
-    const count = screen.getByText("998/999");
-    expect(count.props.numberOfLines).toBe(1);
-    expect(count.props.style).not.toHaveProperty("width");
+    expect(screen.getByText("998/999").props.numberOfLines).toBe(1);
   });
 
-  it("offers All, then a chip per year with sessions newest first, then the trailing ranges", async () => {
+  it("offers the six trailing ranges, then a chip per year with sessions newest first; a year clears the range", async () => {
     await render(<StatsScreen side="training" />);
-    const chips = screen.getAllByRole("button").map((b) => b.props.accessibilityLabel as string);
-    expect(chips.slice(chips.indexOf("All"), chips.indexOf("7D") + 1)).toEqual([
-      "All",
-      "2026",
-      "2025",
-      "2023",
-      "1Y",
-      "6M",
-      "3M",
-      "1M",
-      "7D",
-    ]);
+    const chips = screen.getAllByRole("radio").map((b) => b.props.accessibilityLabel as string);
+    expect(chips).toEqual(["7D", "1M", "3M", "6M", "1Y", "All", "2026", "2025", "2023"]);
     await fireEvent.press(screen.getByLabelText("2025"));
     expect(screen.getByText("Training over y2025")).toBeTruthy();
+    expect(
+      screen.getAllByRole("radio").filter((b) => b.props.accessibilityState?.checked === true)
+    ).toHaveLength(1);
+    expect(screen.getByLabelText("2025").props.accessibilityState).toEqual({ checked: true });
   });
 
   it("opens training on the last 7 days with every range open, and no lock on any", async () => {

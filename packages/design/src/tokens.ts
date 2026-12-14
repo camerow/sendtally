@@ -35,6 +35,7 @@ export const colors = {
   dataAzureSoft: "#A9C9FD",
   dataFernSoft: "#9FCFB8",
   textOnDarkSecondary: "rgba(238,211,248,0.88)",
+  lineOnDark: "rgba(238,211,248,0.18)",
   climbingTint: "rgba(27,98,206,0.1)",
   hangboardTint: "rgba(140,31,181,0.1)",
   strengthTint: "rgba(21,127,82,0.1)",

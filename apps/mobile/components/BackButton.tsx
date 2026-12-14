@@ -4,7 +4,7 @@ import { t } from "@sendtally/features/i18n";
 import { colors, fonts } from "@sendtally/design/tokens";
 import { goBack } from "../lib/goBack";
 import { press } from "../lib/press";
-import { FLOATING, FloatingBar } from "./FloatingBar";
+import { DarkBar, FLOATING, FloatingBar } from "./FloatingBar";
 import { Icon } from "./Icon";
 
 export function BackButton({
@@ -15,6 +15,26 @@ export function BackButton({
   onPress?: () => void;
 }): React.ReactElement {
   const floating = React.useContext(FloatingBar);
+  const dark = React.useContext(DarkBar);
+  if (dark)
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={label ?? t("common.back")}
+        hitSlop={8}
+        style={press({ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 })}
+      >
+        <View style={{ transform: [{ rotate: "180deg" }] }}>
+          <Icon name="chevron" size={18} strokeWidth={2.2} color={colors.white} />
+        </View>
+        {label !== undefined && (
+          <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.white }}>
+            {label}
+          </Text>
+        )}
+      </Pressable>
+    );
   if (floating)
     return (
       <Pressable
