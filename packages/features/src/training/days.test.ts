@@ -289,6 +289,13 @@ describe("dayDisc", () => {
     expect(day([null])).toEqual({ kind: "done", rpe: null });
   });
 
+  it("keeps today a plain ring until every workout planned on it is done", () => {
+    const [monday] = trainingWeek(busy, "2026-09-28", TODAY);
+    const planned = { ...monday!.plans[0]!, status: "planned" as const };
+    expect(dayDisc({ ...monday!, isToday: true, plans: [planned] })).toEqual({ kind: "planned" });
+    expect(dayDisc({ ...monday!, isToday: true, plans: [] }).kind).toBe("done");
+  });
+
   it("calls a day missed while a missed plan has nothing logged against it", () => {
     const [monday] = trainingWeek(busy, "2026-09-28", TODAY);
     expect(dayDisc({ ...monday!, logged: [] })).toEqual({ kind: "missed" });

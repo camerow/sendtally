@@ -151,7 +151,7 @@ export function dayMarks(day: TrainingDay): DayMarkSpec[] {
 
 /**
  * What the week strip draws for a day: done with its highest RPE (null when nothing was rated),
- * missed, planned, or a rest day.
+ * missed, planned, or a rest day. Today stays planned until every workout on it is done.
  */
 export type DayDisc =
   | { kind: "done"; rpe: number | null }
@@ -160,6 +160,7 @@ export type DayDisc =
   | { kind: "rest" };
 
 export function dayDisc(day: TrainingDay): DayDisc {
+  if (day.isToday && day.plans.some((p) => p.status === "planned")) return { kind: "planned" };
   if (day.logged.length > 0) {
     const rated = day.logged.map(itemEffort).filter((r): r is number => r !== null);
     return { kind: "done", rpe: rated.length === 0 ? null : Math.max(...rated) };
