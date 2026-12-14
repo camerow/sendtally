@@ -9,7 +9,15 @@ import { HangIcon, type HangIconName } from "./HangIcon";
 import { ON_DARK, ON_DARK_LINE } from "@sendtally/features/workouts";
 
 export type ButtonVariant =
-  "primary" | "goldText" | "outline" | "danger" | "link" | "plain" | "muted" | "outlineDark";
+  | "primary"
+  | "goldText"
+  | "outline"
+  | "danger"
+  | "dangerOutline"
+  | "link"
+  | "plain"
+  | "muted"
+  | "outlineDark";
 
 export type ButtonProps = {
   label: string;
@@ -29,6 +37,10 @@ const LOOKS: Record<ButtonVariant, { box: ViewStyle; ink: string }> = {
   goldText: { box: { paddingHorizontal: 8 }, ink: colors.gold },
   outline: { box: { borderWidth: 1, borderColor: colors.lineOnLightStrong }, ink: colors.gunmetal },
   danger: { box: {}, ink: colors.watermelonInk },
+  dangerOutline: {
+    box: { borderWidth: 1.3, borderColor: colors.watermelonInk },
+    ink: colors.watermelonInk,
+  },
   link: { box: {}, ink: colors.azureInk },
   plain: { box: {}, ink: colors.gunmetal },
   muted: { box: {}, ink: colors.textSecondary },

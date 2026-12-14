@@ -66,7 +66,7 @@ function Review({
 export function DoneScreen({ params }: { params: DoneParams }): React.ReactElement | null {
   const planned = usePlannedRun(params.workoutId, params.link, params.session);
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={["top", "bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={["bottom"]}>
       {planned !== undefined && <Review planned={planned} params={params} />}
     </SafeAreaView>
   );

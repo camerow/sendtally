@@ -7,10 +7,18 @@ import { Button } from "../components/Button";
 import { IconButton } from "../components/IconButton";
 import { RowFill } from "../components/RowFill";
 import { type } from "../type";
-import { restRowVM, type Rest } from "@sendtally/features/workouts";
+import { ON_DARK_MUTED, ON_DARK_TRACK, restRowVM, type Rest } from "@sendtally/features/workouts";
+import { Label } from "../components/Label";
 
 export type RestRowProps =
-  | { rest: Rest; left: number; onMore: () => void; onSkip: () => void }
+  | {
+      rest: Rest;
+      left: number;
+      onMore: () => void;
+      onSkip: () => void;
+      /** A dark band over the run's dock, its clock large. */
+      dock?: boolean;
+    }
   /** A rest still to start, which waits for play. */
   | { rest: null; seconds: number; onStart: () => void };
 
@@ -20,8 +28,18 @@ export type RestRowProps =
  */
 export function RestRow(props: RestRowProps): React.ReactElement {
   if (props.rest === null) return <IdleRest seconds={props.seconds} onStart={props.onStart} />;
-  const { rest, left, onMore, onSkip } = props;
+  const { rest, left, onMore, onSkip, dock = false } = props;
   const vm = restRowVM(rest, left);
+  if (dock)
+    return (
+      <DockRest
+        clock={vm.clock}
+        share={vm.share}
+        label={vm.label}
+        onMore={onMore}
+        onSkip={onSkip}
+      />
+    );
   return (
     <View
       accessibilityLabel={vm.label}
@@ -86,6 +104,66 @@ function IdleRest({
         size={40}
         iconSize={16}
       />
+    </View>
+  );
+}
+
+function DockRest({
+  clock,
+  share,
+  label,
+  onMore,
+  onSkip,
+}: {
+  clock: string;
+  share: number;
+  label: string;
+  onMore: () => void;
+  onSkip: () => void;
+}): React.ReactElement {
+  return (
+    <View
+      accessibilityLabel={label}
+      style={{
+        gap: 6,
+        paddingTop: 12,
+        paddingBottom: 24,
+        paddingHorizontal: 18,
+        borderTopLeftRadius: 22,
+        borderTopRightRadius: 22,
+        backgroundColor: colors.gunmetal,
+        marginBottom: -14,
+      }}
+    >
+      <Label small color={ON_DARK_MUTED}>
+        {t("hang.rest")}
+      </Label>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Text
+          style={[type.display, { flex: 1, fontSize: 56, lineHeight: 62, color: colors.white }]}
+        >
+          {clock}
+        </Text>
+        <Button
+          label={t("activities.restMore")}
+          onPress={onMore}
+          variant="outlineDark"
+          height={44}
+        />
+        <Button
+          label={t("activities.restSkip")}
+          onPress={onSkip}
+          variant="outlineDark"
+          height={44}
+        />
+      </View>
+      <View
+        style={{ height: 4, borderRadius: 2, backgroundColor: ON_DARK_TRACK, overflow: "hidden" }}
+      >
+        <View
+          style={{ width: `${Math.round(share * 100)}%`, height: 4, backgroundColor: colors.white }}
+        />
+      </View>
     </View>
   );
 }

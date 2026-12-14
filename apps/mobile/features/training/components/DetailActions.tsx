@@ -1,5 +1,6 @@
 import React from "react";
 import { View } from "react-native";
+import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
 import { colors } from "@sendtally/design/tokens";
 import { DarkBar, FLOATING, FloatingBar } from "../../../components/FloatingBar";
@@ -14,6 +15,8 @@ export type DetailActionsProps = {
   onEdit?: () => void;
   editLabel?: string;
   menu?: readonly DetailMenuRow[];
+  /** On a dark hero: outlined in light ink. */
+  dark?: boolean;
 };
 
 /** A detail screen's bar, right of Back: History, Edit when it can change, then ··· when it has more. */
@@ -22,6 +25,7 @@ export function DetailActions({
   onEdit,
   editLabel,
   menu = [],
+  dark = false,
 }: DetailActionsProps): React.ReactElement {
   const floating = React.useContext(FloatingBar);
   const dark = React.useContext(DarkBar);

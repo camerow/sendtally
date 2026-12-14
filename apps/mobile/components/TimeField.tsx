@@ -8,6 +8,8 @@ export type TimeFieldProps = FieldSlot & {
   compact?: boolean;
   /** A compact box filling its column. */
   fill?: boolean;
+  big?: boolean;
+  note?: string;
   accessibilityLabel?: string;
   /** Seconds. */
   value: number;

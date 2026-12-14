@@ -7,13 +7,15 @@ import {
   effortTile,
   hangGrids,
   isClimbingSets,
-  kindLabel,
   setReadText,
+  topSetText,
   type ActivityActions,
 } from "@sendtally/features/activities";
 import { t } from "@sendtally/features/i18n";
 import { useExercises } from "@sendtally/features/statistics";
-import { type TrainingLog, KIND_LOOK } from "@sendtally/features/training";
+import type { TrainingLog } from "@sendtally/features/training";
+import { shortDate, timeOfDay } from "@sendtally/features/hang";
+import { durationLabel } from "@sendtally/features/sessions";
 import { supersetHeadAt } from "@sendtally/features/workouts";
 import { ChecklistCard } from "../sets/ChecklistCard";
 import { ClimbSetsRead } from "../climbing/ClimbSetsRead";
@@ -54,9 +56,13 @@ export function ActivitySummary({
   const target = activity.workoutId === null ? null : log.workout(activity.workoutId);
   return (
     <SummaryFrame
-      kicker={kindLabel(activity.kind)}
-      kickerColor={KIND_LOOK[activity.kind].ink}
       title={activity.title}
+      meta={[
+        shortDate(activity.date),
+        ...(activity.startTime === null ? [] : [timeOfDay(activity.startTime)]),
+        durationLabel(activity.minutes),
+      ].join(" · ")}
+      headline={topSetText(done, unit)}
       tiles={[
         { value: t("hang.minutes", { n: activity.minutes }), label: t("summary.length") },
         effortTile(activity.rpe, target?.targetRpe ?? null),

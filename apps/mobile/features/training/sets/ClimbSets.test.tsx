@@ -16,6 +16,17 @@ import { liveRunStorage } from "../../../lib/liveRunStorage";
 import { anExercise, hangData, renderWithHang } from "../data/renderWithHang";
 import { SetsScreen } from "./SetsScreen";
 
+/** Finish from the dock once nothing is left, else Finish early from Workout options. */
+async function pressFinish(): Promise<void> {
+  const finish = screen.queryByText("Finish");
+  if (finish !== null) {
+    await fireEvent.press(finish);
+    return;
+  }
+  await fireEvent.press(screen.getByLabelText("Workout options"));
+  await fireEvent.press(screen.getByText("Finish early"));
+}
+
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({}),
@@ -74,7 +85,7 @@ const timeIn = (label: string): unknown =>
   screen.getByLabelText(label).props.accessibilityValue?.text;
 
 const finished = async (): Promise<unknown> => {
-  await fireEvent.press(screen.getByText("Finish"));
+  await pressFinish();
   const href = jest.mocked(router.replace).mock.calls.at(-1)?.[0];
   return JSON.parse(String(typeof href === "object" ? href.params?.done : undefined));
 };
@@ -139,7 +150,6 @@ describe("Climbing inside the workout", () => {
       hangData()
     );
     expect(screen.getByText("Jog")).toBeTruthy();
-    expect(screen.getByText(/Exercise 1 of 1/)).toBeTruthy();
     expect(screen.getAllByLabelText("V5")).toHaveLength(1);
     await add("V5");
     const done = (await finished()) as { exercise: string; checklist?: unknown }[];
@@ -486,7 +496,7 @@ describe("Climbing inside the workout", () => {
       exercises: [anExercise("e2", "ARC", "climbing", { measure: "seconds" })],
     });
     await add("V5");
-    await fireEvent.press(screen.getByText("Finish"));
+    await pressFinish();
     const href = jest.mocked(router.replace).mock.calls.at(-1)?.[0];
     const params = (typeof href === "object" ? href.params : {}) as Record<string, string>;
     const done = JSON.parse(params.done ?? "[]") as { exercise: string; sets: unknown[] }[];

@@ -35,6 +35,8 @@ export type ClimbCardProps = {
   tally: Tally;
   /** The grade picker is on this card, under its picked set. */
   picking: boolean;
+  /** The run's dock holds the grade picker, so the card draws none. */
+  pickerInDock?: boolean;
   /** A press on the card outside its inputs moves the grade picker to it. */
   onPress: () => void;
   onPressSet: (set: number) => void;
@@ -62,6 +64,7 @@ export function ClimbCard({
   unit,
   tally,
   picking,
+  pickerInDock = false,
   onPress,
   onPressSet,
   onAddSet,
@@ -172,7 +175,7 @@ export function ClimbCard({
                 onEdit={() => onEdit(c.key)}
               />
             ))}
-            {picking && row.picked && <GradePicker tally={tally} />}
+            {picking && !pickerInDock && row.picked && <GradePicker tally={tally} />}
           </View>,
           rest === false || rest === null || rest === undefined ? null : (
             <React.Fragment key={`rest${row.set}`}>{rest}</React.Fragment>

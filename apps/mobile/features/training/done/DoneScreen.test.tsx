@@ -94,8 +94,7 @@ describe("A hangboard workout's review", () => {
 
   it("shows what the timer saw, and saves the sets as they were confirmed", async () => {
     const { actions } = await renderWithHang(<DoneScreen params={ended} />);
-    expect(screen.getByText("Log workout")).toBeTruthy();
-    expect(screen.getByText("Fingers")).toBeTruthy();
+    expect(screen.getByText("Repeaters 7:3, done.")).toBeTruthy();
     expect(screen.queryByText(/^From the timer/)).toBeNull();
     expect(screen.queryByText("4 of 6 hangs")).toBeNull();
     expect(screen.getByText("Hangs")).toBeTruthy();
@@ -108,7 +107,7 @@ describe("A hangboard workout's review", () => {
     await fireEvent.press(screen.getByLabelText("Done"));
     await fireEvent.press(screen.getByLabelText("Change edge and weight"));
     await fireEvent.press(screen.getByLabelText("Shallower edge"));
-    await fireEvent.press(screen.getByLabelText("RPE 8/10"));
+    await fireEvent.press(screen.getByLabelText("RPE 8"));
     await fireEvent.press(screen.getByText("Save"));
 
     const done = { edgeMm: 19, weightKg: 4 };
@@ -173,7 +172,7 @@ describe("A hangboard workout's review", () => {
       hangData(),
       { workouts: [twoGrips] }
     );
-    expect(screen.getByText("Fingers")).toBeTruthy();
+    expect(screen.getByText("Two grips, done.")).toBeTruthy();
     expect(screen.queryByText(/From the timer/)).toBeNull();
     await fireEvent.press(screen.getByText("Save"));
     const saved = jest.mocked(actions.saveSession).mock.calls[0]?.[0];

@@ -34,6 +34,15 @@ export type SetRowProps = {
   onRemove?: () => void;
   removeLabel?: string;
   testID?: string;
+  /**
+   * A row of the run or the review that reads as text until it is selected: a set still to come,
+   * the one in hand (bolder), or one done (ticked in its position). Selected, it shows its fields.
+   */
+  state?: "plan" | "current" | "done";
+  /** The set as text while it reads: "5 × 15 kg". */
+  text?: string;
+  /** Its RPE as read in the RPE column, or null for a dash. */
+  rpeText?: string | null;
 };
 
 /** One row of the set grid, in the run, the review and the finished workout. */
@@ -52,8 +61,12 @@ export function SetRow({
   onRemove,
   removeLabel,
   testID,
+  state,
+  text,
+  rpeText,
 }: SetRowProps): React.ReactElement {
   const read = mode === "read";
+  const reading = state !== undefined && !selected;
   const removing = selected && onRemove !== undefined;
   const place = removing ? (
     <Pressable
@@ -70,13 +83,44 @@ export function SetRow({
       onPress={name === undefined ? onSelect : undefined}
       disabled={name !== undefined || onSelect === undefined}
       accessibilityRole={name === undefined && onSelect !== undefined ? "button" : undefined}
+      {...(reading && {
+        accessibilityLabel: [label, text, rpeText == null ? null : `RPE ${rpeText}`]
+          .filter(Boolean)
+          .join(", "),
+      })}
       accessibilityState={{ selected }}
       hitSlop={{ top: 12, bottom: 12, left: 6 }}
       style={SET_COLUMNS.position}
     >
-      <Text style={[type.mono, { fontSize: 12, color: colors.textMuted }]}>{position}</Text>
+      {reading && state === "done" && trailing === null ? (
+        <Icon name="check" color={colors.fern} size={14} strokeWidth={2.4} />
+      ) : (
+        <Text
+          style={[
+            state === "current" ? type.monoBold : type.mono,
+            { fontSize: 12, color: state === "current" ? colors.gunmetal : colors.textMuted },
+          ]}
+        >
+          {position}
+        </Text>
+      )}
     </Pressable>
   );
+  const readRpe =
+    state === "plan" ? null : (
+      <Text
+        style={[
+          type.monoBold,
+          {
+            fontSize: 13,
+            textAlign: "right",
+            color: rpeText == null ? colors.textMuted : colors.gunmetal,
+          },
+        ]}
+      >
+        {rpeText ?? "–"}
+      </Text>
+    );
   return (
     <Pressable
       testID={testID}
@@ -108,11 +152,31 @@ export function SetRow({
           </Text>
         </Pressable>
       )}
-      <View style={[SET_COLUMNS.row, { minHeight: read ? 30 : 48 }]}>
+      <View style={[SET_COLUMNS.row, { minHeight: read ? 30 : reading ? 44 : 48 }]}>
         {position !== "" && (name === undefined ? place : <View style={SET_COLUMNS.position} />)}
-        <View style={SET_COLUMNS.lead}>{children}</View>
+        <View style={SET_COLUMNS.lead}>
+          {reading ? (
+            <Text
+              numberOfLines={2}
+              style={[
+                state === "plan" ? type.mono : type.monoBold,
+                {
+                  flex: 1,
+                  fontSize: 15,
+                  color: state === "plan" ? colors.textSecondary : colors.gunmetal,
+                },
+              ]}
+            >
+              {text}
+            </Text>
+          ) : (
+            children
+          )}
+        </View>
         {rpe !== undefined && (
-          <View style={read ? SET_COLUMNS.rpeRead : SET_COLUMNS.rpe}>{rpe}</View>
+          <View style={read ? SET_COLUMNS.rpeRead : SET_COLUMNS.rpe}>
+            {reading ? readRpe : rpe}
+          </View>
         )}
         {!read &&
           (trailing !== undefined ? (

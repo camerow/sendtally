@@ -96,3 +96,17 @@ export function exercisePosition(
   const shown = (at === undefined ? null : unitOf(at)) ?? units[units.length - 1];
   return { at: Math.max(0, units.indexOf(shown ?? "")) + 1, of: units.length };
 }
+
+/**
+ * The set the run's dock holds: the first set not yet ticked, unless a climbing card it has not
+ * finished comes before it, where the dock is that card's. Derived each render; nothing stores it.
+ */
+export function currentSet(
+  order: readonly number[],
+  next: SetAt | null,
+  climbAt: number | null
+): SetAt | null {
+  if (next === null) return null;
+  if (climbAt === null) return next;
+  return order.indexOf(climbAt) < order.indexOf(next.item) ? null : next;
+}

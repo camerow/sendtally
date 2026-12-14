@@ -6,6 +6,10 @@ import { colors } from "@sendtally/design/tokens";
 import {
   addSet,
   changeSet,
+  climbsLine,
+  foldedLine,
+  setRowText,
+  setRpeText,
   lapPlanFor,
   offWithout,
   removeSet,
@@ -32,6 +36,7 @@ import { ClimbSetsEdit, type ClimbAt } from "../climbing/ClimbSetsEdit";
 import { LapValue } from "../climbing/LapValue";
 import { ChecklistCard } from "../sets/ChecklistCard";
 import { ExerciseBlock } from "../sets/ExerciseBlock";
+import { FoldedSetsCard } from "../sets/FoldedSetsCard";
 import { ExerciseHead } from "../sets/ExerciseHead";
 import { RpeField } from "../sets/RpeField";
 import { SetDoneFields } from "../sets/SetDoneFields";
@@ -63,6 +68,8 @@ export type DoneDetailsProps = {
   onRemoved?: (message: string, undo: () => void) => void;
   /** Inside a card of its own, such as a fingerboard part's: no card per exercise. */
   flat?: boolean;
+  /** "What you did": each exercise a folded row that opens to its sets. */
+  fold?: boolean;
 };
 
 /** Typing in a set records it, so it is ticked. */
@@ -87,11 +94,16 @@ export function DoneDetails({
   onChange,
   onRemoved,
   flat = false,
+  fold = false,
 }: DoneDetailsProps): React.ReactElement {
   const sessionRpe = useSessionTarget();
   const scales = useDisplayScales();
   const edit = (next: ItemDone[]): void => onChange(next, [...off]);
   const [selected, setSelected] = React.useState<SetAt | null>(null);
+  const [opened, setOpened] = React.useState<readonly number[]>([]);
+  const folded = (item: number): boolean => fold && !opened.includes(item);
+  const openItem = (item: number, open: boolean): void =>
+    setOpened((was) => (open ? [...was, item] : was.filter((k) => k !== item)));
   const rated = (d: ItemDone): boolean =>
     hangs || d.targetRpe !== undefined || d.sets.some((s) => s.rpe !== undefined);
   // A hang set's count, then its load, then its RPE, then the next set's.
@@ -179,7 +191,7 @@ export function DoneDetails({
           accessible={false}
           testID="review-body"
           onPress={() => setSelected(null)}
-          style={{ gap: flat ? 14 : 10 }}
+          style={{ gap: flat ? 14 : fold ? 0 : 10 }}
         >
           {exercises.map((d, index) => {
             const measured = measure(d.exercise);
@@ -299,6 +311,11 @@ export function DoneDetails({
                       ticked={on}
                       onToggle={() => toggle(d.item, i)}
                       {...(hangs && { trailing: null })}
+                      {...(!hangs && {
+                        state: on ? ("done" as const) : ("plan" as const),
+                        text: setRowText(set, unit),
+                        rpeText: setRpeText(set),
+                      })}
                       selected={selected?.item === d.item && selected.set === i}
                       onSelect={() => select(d.item, i)}
                       onRemove={() => remove(d, i)}
@@ -343,6 +360,35 @@ export function DoneDetails({
                 if (climbs) setPickAt({ item: d.item, set: d.sets.length });
               },
             };
+            if (folded(d.item))
+              return (
+                <React.Fragment key={d.item}>
+                  {head !== null && (
+                    <Text
+                      style={[
+                        type.bodyBold,
+                        { fontSize: 15, color: colors.gunmetal, paddingTop: 4 },
+                      ]}
+                    >
+                      {head}
+                    </Text>
+                  )}
+                  <FoldedSetsCard
+                    name={d.exercise}
+                    line={
+                      climbs
+                        ? climbsLine(d.sets)
+                        : foldedLine(
+                            d.sets.filter((_, i) => !off.includes(setKeyOf(d.item, i))),
+                            unit,
+                            hangs ? "hangboard" : "strength"
+                          )
+                    }
+                    done={false}
+                    onOpen={() => openItem(d.item, true)}
+                  />
+                </React.Fragment>
+              );
             return (
               <React.Fragment key={d.item}>
                 {head !== null && (
@@ -366,6 +412,7 @@ export function DoneDetails({
                     head={
                       <ExerciseHead
                         name={d.exercise}
+                        {...(fold && { onFold: () => openItem(d.item, false) })}
                         {...(dose !== undefined &&
                           "sets" in dose && {
                             target: targetText(
