@@ -22,7 +22,6 @@ export function GradePicker({ tally }: { tally: GradePickerModel }): React.React
         chips={tally.chips}
         active={null}
         startIndex={tally.startIndex}
-        light
         inset={0}
         onPick={tally.add}
       />

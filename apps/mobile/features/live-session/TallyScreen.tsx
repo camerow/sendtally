@@ -34,6 +34,7 @@ import {
 import { queries, useQuery } from "@sendtally/features/query";
 import { useDisplayScales, useGradeScalePrefs } from "@sendtally/features/settings";
 import { colors, fonts } from "@sendtally/design/tokens";
+import { GradeChips } from "../../components/GradeChips";
 import { leaveLiveScreen } from "../../components/MinimiseButton";
 import { useApi } from "../../lib/api";
 import { useOnline } from "../../lib/useOnline";
@@ -49,7 +50,6 @@ import { GradeTag } from "../climbs/GradeTag";
 import { ClimbDock } from "./ClimbDock";
 import { DockActions } from "./DockActions";
 import { FinishPage } from "./FinishPage";
-import { GradeGrid } from "./GradeGrid";
 import { GymSheet } from "./GymSheet";
 import { LiveClimbEditor } from "./LiveClimbEditor";
 import { ProjectSentPanel } from "./ProjectSentPanel";
@@ -367,7 +367,7 @@ export function TallyScreen(): React.ReactElement {
             ))}
           </View>
         )}
-        <GradeGrid chips={chips} usual={tally.startIndex} onPick={tally.pick} />
+        <GradeChips layout="grid" chips={chips} startIndex={tally.startIndex} onPick={tally.pick} />
       </ClimbDock>
     );
   })();

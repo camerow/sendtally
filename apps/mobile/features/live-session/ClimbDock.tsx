@@ -1,6 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { colors, fonts } from "@sendtally/design/tokens";
+import { RunDock } from "../../components/RunDock";
 
 export type ClimbDockProps = {
   /** "First climb" or "Next climb" over the grades; none over a climb on now. */
@@ -11,7 +12,7 @@ export type ClimbDockProps = {
   tone?: "soft" | "gold";
 };
 
-/** The live session's bottom dock: what the climber does next, one thumb away. */
+/** The live session's body in the shared dock: a title over the grades, or the climb on now. */
 export function ClimbDock({
   title,
   aside,
@@ -19,35 +20,25 @@ export function ClimbDock({
   tone = "soft",
 }: ClimbDockProps): React.ReactElement {
   return (
-    <View
-      style={{
-        gap: 12,
-        paddingTop: 16,
-        paddingHorizontal: 18,
-        paddingBottom: 10,
-        borderTopLeftRadius: 24,
-        borderTopRightRadius: 24,
-        borderTopWidth: tone === "soft" ? 1 : 0,
-        borderColor: colors.lineOnLight,
-        backgroundColor: tone === "soft" ? colors.surfaceSoft : colors.gold,
-      }}
-    >
-      {(title !== undefined || aside !== undefined) && (
-        <View
-          style={{
-            minHeight: 32,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 17, color: colors.gunmetal }}>
-            {title}
-          </Text>
-          {aside}
-        </View>
-      )}
-      {children}
-    </View>
+    <RunDock tone={tone}>
+      <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
+        {(title !== undefined || aside !== undefined) && (
+          <View
+            style={{
+              minHeight: 32,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 17, color: colors.gunmetal }}>
+              {title}
+            </Text>
+            {aside}
+          </View>
+        )}
+        {children}
+      </View>
+    </RunDock>
   );
 }
