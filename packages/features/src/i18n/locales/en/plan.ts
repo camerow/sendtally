@@ -157,4 +157,8 @@ export const plan = {
   "plan.finished": "Finished",
   "plan.blockFinished": "Block finished",
   "plan.addToBlockMenu": "Add to block",
+  "plan.now": "Now",
+  "plan.endedOn": "Ended {date}",
+  "plan.dateSpan": "{from} to {to}",
+  "plan.workoutsDoneOf": "{done} of {planned} workouts",
 } as const;

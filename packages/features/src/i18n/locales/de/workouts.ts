@@ -207,4 +207,7 @@ export const workouts = {
   "workouts.lastSession": "Letzte Einheit",
   "workouts.inTheseWorkouts": "In diesen Workouts",
   "workouts.addToAWorkout": "Zu einem Workout hinzufügen",
+  "workouts.yours": "Deins",
+  "workouts.checkSpelling": "Prüf die Schreibweise oder leg sie selbst an.",
+  "workouts.createNamed": "„{name}“ anlegen",
 } as const;
