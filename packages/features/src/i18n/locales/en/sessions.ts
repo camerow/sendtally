@@ -87,7 +87,8 @@ export const sessions = {
   "sessions.allCount": "All {n} sessions",
   "sessions.earlierIn": "Earlier in {month}",
   "sessions.emptyTitle": "Your first session goes here",
-  "sessions.emptyBody": "Start a session when you get to the wall, or log one you've already climbed. Each one gets an RPE, and your trend builds from there.",
+  "sessions.emptyBody":
+    "Start a session when you get to the wall, or log one you've already climbed. Each one gets an RPE, and your trend builds from there.",
   "sessions.logPastSession": "Log a past session",
   "sessions.importLogbook": "Import a logbook",
   "sessions.allSessions": "All sessions",

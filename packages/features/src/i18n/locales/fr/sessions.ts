@@ -88,7 +88,8 @@ export const sessions = {
   "sessions.allCount": "Les {n} séances",
   "sessions.earlierIn": "Plus tôt en {month}",
   "sessions.emptyTitle": "Ta première séance s'affichera ici",
-  "sessions.emptyBody": "Démarre une séance en arrivant au mur, ou saisis-en une déjà grimpée. Chacune reçoit un RPE, et ta tendance se construit à partir de là.",
+  "sessions.emptyBody":
+    "Démarre une séance en arrivant au mur, ou saisis-en une déjà grimpée. Chacune reçoit un RPE, et ta tendance se construit à partir de là.",
   "sessions.logPastSession": "Saisir une séance passée",
   "sessions.importLogbook": "Importer un carnet",
   "sessions.allSessions": "Toutes les séances",

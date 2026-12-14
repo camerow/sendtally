@@ -100,10 +100,14 @@ export function LogHome(): React.ReactElement {
             })}
           >
             <Icon name="pin" size={16} strokeWidth={2} color={colors.white} />
-            <Text style={{ flex: 1, fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.white }}>
+            <Text
+              style={{ flex: 1, fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.white }}
+            >
               {t("sessions.addWhereYouClimb")}
             </Text>
-            <Text style={{ fontFamily: fonts.sans, fontSize: 15, color: colors.textOnDarkSecondary }}>
+            <Text
+              style={{ fontFamily: fonts.sans, fontSize: 15, color: colors.textOnDarkSecondary }}
+            >
               {t("gyms.addGym")}
             </Text>
           </Pressable>
@@ -154,7 +158,9 @@ export function LogHome(): React.ReactElement {
               accessibilityRole="button"
               style={press({ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44 })}
             >
-              <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.azureInk }}>
+              <Text
+                style={{ fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.azureInk }}
+              >
                 {t("sessions.allCount", { n: formatNumber(sessions?.length ?? 0) })}
               </Text>
               <Icon name="chevron" size={13} strokeWidth={2.2} color={colors.azureInk} />

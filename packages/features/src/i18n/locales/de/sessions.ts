@@ -87,7 +87,8 @@ export const sessions = {
   "sessions.allCount": "Alle {n} Sessions",
   "sessions.earlierIn": "Früher im {month}",
   "sessions.emptyTitle": "Hier landet deine erste Session",
-  "sessions.emptyBody": "Starte eine Session, wenn du an der Wand bist, oder trage eine nach. Jede bekommt einen RPE, und daraus entsteht dein Verlauf.",
+  "sessions.emptyBody":
+    "Starte eine Session, wenn du an der Wand bist, oder trage eine nach. Jede bekommt einen RPE, und daraus entsteht dein Verlauf.",
   "sessions.logPastSession": "Eine vergangene Session nachtragen",
   "sessions.importLogbook": "Ein Logbuch importieren",
   "sessions.allSessions": "Alle Sessions",

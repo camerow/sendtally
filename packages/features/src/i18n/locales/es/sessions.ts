@@ -88,7 +88,8 @@ export const sessions = {
   "sessions.allCount": "Las {n} sesiones",
   "sessions.earlierIn": "Antes en {month}",
   "sessions.emptyTitle": "Tu primera sesión aparecerá aquí",
-  "sessions.emptyBody": "Empieza una sesión al llegar a la pared, o registra una que ya escalaste. Cada una recibe un RPE y tu tendencia se construye a partir de ahí.",
+  "sessions.emptyBody":
+    "Empieza una sesión al llegar a la pared, o registra una que ya escalaste. Cada una recibe un RPE y tu tendencia se construye a partir de ahí.",
   "sessions.logPastSession": "Registrar una sesión pasada",
   "sessions.importLogbook": "Importar un registro",
   "sessions.allSessions": "Todas las sesiones",
