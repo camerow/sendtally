@@ -126,4 +126,5 @@ export const statistics = {
   "statistics.metricTrained": "trained",
   "statistics.loadIs": "Load is RPE × minutes",
   "statistics.change": "Change",
+  "statistics.bestSetWord": "best set",
 } as const;

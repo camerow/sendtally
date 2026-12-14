@@ -184,13 +184,20 @@ describe("Sets player", () => {
     expect(screen.getAllByText("Row").length).toBeGreaterThan(1);
   });
 
-  it("opens an exercise's history from its head, with no History where it has no screen", async () => {
+  it("opens an exercise's one history view from every head, by name where it has no page", async () => {
     await renderWithHang(<SetsScreen run={run} />, hangData(), {
       exercises: [anExercise("e2", "Back squat", "strength")],
     });
-    expect(screen.queryByLabelText("History of Row")).toBeNull();
+    await fireEvent.press(screen.getByLabelText("History of Row"));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/exercise/history",
+      params: { name: "Row" },
+    });
     await fireEvent.press(screen.getByLabelText("History of Back squat"));
-    expect(router.push).toHaveBeenCalledWith({ pathname: "/exercise/[id]", params: { id: "e2" } });
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/exercise/history",
+      params: { id: "e2", name: "Back squat" },
+    });
   });
 
   it("names no exercise position in the header once every set is ticked", async () => {

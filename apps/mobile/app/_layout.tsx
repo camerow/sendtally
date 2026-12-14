@@ -73,6 +73,7 @@ const SIGNED_IN_SCREENS = [
   "activity/[id]",
   "activity/[id]/edit",
   "exercise/[id]",
+  "exercise/history",
   "exercise/edit",
   "exercise/category",
   "grip/[id]",

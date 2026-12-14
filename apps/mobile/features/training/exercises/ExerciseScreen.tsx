@@ -1,10 +1,10 @@
 import { router } from "expo-router";
 import React from "react";
-import { libraryPictures } from "@sendtally/features/library";
-import { Alert, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import type { Exercise } from "@sendtally/api-client";
-import { colors } from "@sendtally/design/tokens";
-import { kindLabel, useWeightUnit } from "@sendtally/features/activities";
+import { colors, fonts } from "@sendtally/design/tokens";
+import { kindLabel, setText, useWeightUnit } from "@sendtally/features/activities";
+import { shortDate } from "@sendtally/features/hang";
 import {
   builtInExercise,
   exerciseDescription,
@@ -15,6 +15,7 @@ import { t } from "@sendtally/features/i18n";
 import { deleteCopy } from "@sendtally/features/training";
 import {
   exerciseKey,
+  exerciseSummary,
   useExerciseSeries,
   useExercises,
   workoutsUsing,
@@ -25,21 +26,21 @@ import { Toast } from "../../../components/Toast";
 import { useApi } from "../../../lib/api";
 import { AddToSheet } from "../components/AddToSheet";
 import { DashedPanel } from "../components/DashedPanel";
-import { Description } from "../components/Description";
 import { DetailActions } from "../components/DetailActions";
 import { deleteRow } from "../components/deleteRow";
+import { Button } from "../components/Button";
 import { Label } from "../components/Label";
+import { useHangData } from "../data/HangDataContext";
+import { ExerciseLine } from "../library-detail/ExerciseLine";
 import { Title } from "../components/Title";
 import { LoadState } from "../data/LoadState";
 import { LockedPage } from "../components/LockedPage";
 import { useCreateGate, useLocks } from "../locks";
 import { pickedOf } from "../exercise-picker/usePick";
-import { CategoryMark } from "../library/CategoryMark";
 import { useLibrary } from "../library/useLibrary";
 import { BuiltInExerciseScreen } from "./BuiltInExerciseScreen";
-import { ExerciseTrendCard } from "./ExerciseTrendCard";
 import { MergeExerciseSheet } from "./MergeExerciseSheet";
-import { ExerciseHistory } from "./ExerciseHistory";
+import { openExerciseHistory } from "./openExerciseHistory";
 import { useAddToWorkout } from "./useAddToWorkout";
 import { useExerciseInPlan } from "./useExerciseInPlan";
 import { useMergeExercise } from "./useMergeExercise";
@@ -56,6 +57,7 @@ function Detail({ exercise, all }: DetailProps): React.ReactElement {
   const library = useLibrary().state;
   const locks = useLocks();
   const unit = useWeightUnit(api);
+  const { today } = useHangData();
   const [merging, setMerging] = React.useState(false);
   const merge = useMergeExercise();
   const actions = useExerciseActions(api, failed);
@@ -95,12 +97,19 @@ function Detail({ exercise, all }: DetailProps): React.ReactElement {
         remove,
       ];
 
+  const summary = logged === undefined ? null : exerciseSummary(logged, today);
+  const latest = logged?.sessions.at(-1);
+  const bestSet =
+    summary?.best === null || summary?.best === undefined || unit === null
+      ? null
+      : setText(summary.best.best, unit);
+  const kicker = kindLabel(exercise.kind);
   return (
     <ScreenFrame
       overlay={toast && <Toast {...toast} />}
-      hero={libraryPictures("exercise", exercise.builtIn)}
       action={
         <DetailActions
+          onHistory={openExerciseHistory([exercise], exercise.name)}
           onEdit={() =>
             router.push({
               pathname: "/exercise/edit",
@@ -110,30 +119,51 @@ function Detail({ exercise, all }: DetailProps): React.ReactElement {
           menu={menu}
         />
       }
-    >
-      <View style={{ gap: 8 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <CategoryMark kind={exercise.kind} size={28} />
-          <Label color={colors.textSecondary}>{kindLabel(exercise.kind)}</Label>
+      band={
+        <View style={{ gap: 8 }}>
+          <Label color={colors.textOnDarkSecondary}>{kicker}</Label>
+          <Title size={40} color={colors.white}>
+            {name}
+          </Title>
+          {bestSet !== null && logged?.untracked !== true && (
+            <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 18, color: colors.gold }}>
+              {t("workouts.bestValue", { value: bestSet })}
+            </Text>
+          )}
+          {exerciseDescription(exercise) !== "" && (
+            <Text
+              numberOfLines={4}
+              style={{
+                fontFamily: fonts.sans,
+                fontSize: 15,
+                lineHeight: 21,
+                color: colors.textOnDarkSecondary,
+              }}
+            >
+              {exerciseDescription(exercise)}
+            </Text>
+          )}
         </View>
-        <Title size={38}>{name}</Title>
-        <Description text={exerciseDescription(exercise)} fold />
-      </View>
-      {logged === undefined ? (
+      }
+    >
+      {latest === undefined || unit === null ? (
         <DashedPanel body={t("workouts.exerciseNothingLogged")} />
       ) : (
-        unit !== null && (
-          <>
-            {logged.untracked !== true && (
-              <ExerciseTrendCard series={logged} chart="best" unit={unit} />
-            )}
-            <ExerciseHistory series={logged} unit={unit} />
-          </>
-        )
+        <View style={{ gap: 4 }}>
+          <Text style={sectionHead}>{t("workouts.lastSession")}</Text>
+          <ExerciseLine
+            name={setText(latest.best, unit)}
+            lines={[]}
+            trailing={shortDate(latest.date)}
+            onPress={() =>
+              router.push({ pathname: "/activity/[id]", params: { id: latest.activityId } })
+            }
+          />
+        </View>
       )}
       {usedIn.length > 0 && (
         <View style={{ gap: 4 }}>
-          <Label color={colors.gunmetal}>{t("workouts.usedIn")}</Label>
+          <Text style={sectionHead}>{t("workouts.inTheseWorkouts")}</Text>
           {usedIn.map((w) => (
             <LinkRow
               key={w.id}
@@ -143,6 +173,16 @@ function Detail({ exercise, all }: DetailProps): React.ReactElement {
             />
           ))}
         </View>
+      )}
+      {addTo.row !== null && !exercise.archived && (
+        <Button
+          label={t("workouts.addToAWorkout")}
+          onPress={gate(addTo.row).onPress}
+          variant="link"
+          icon="plus"
+          height={44}
+          style={{ alignSelf: "flex-start", paddingHorizontal: 0 }}
+        />
       )}
       {addTo.sheet && <AddToSheet {...addTo.sheet} />}
       {inPlan.block.sheet && <AddToSheet {...inPlan.block.sheet} />}
@@ -178,3 +218,10 @@ export function ExerciseScreen({ id }: ExerciseScreenProps): React.ReactElement 
   const builtIn = builtInExercise(id);
   return builtIn === undefined ? null : <BuiltInExerciseScreen builtIn={builtIn} />;
 }
+
+const sectionHead = {
+  fontFamily: fonts.sansSemiBold,
+  fontSize: 16,
+  color: colors.gunmetal,
+  paddingTop: 4,
+} as const;

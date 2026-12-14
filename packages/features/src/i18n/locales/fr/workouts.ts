@@ -195,4 +195,16 @@ export const workouts = {
   "workouts.targetMoves_other": "{n} mouvements",
   "workouts.targetOnOff": "{on} on, {off} off",
   "workouts.noSessionsYet": "Aucune séance pour l’instant",
+  "workouts.rpeEachSession": "RPE par séance",
+  "workouts.dashedTarget": "En pointillés : RPE cible {n}/10",
+  "workouts.noSessionsBody":
+    "Chaque fois que tu termines {name}, la séance apparaît ici, avec sa RPE face à la cible.",
+  "workouts.noExerciseSessionsBody":
+    "Chaque fois que tu fais {name} dans une séance, ta meilleure série apparaît ici.",
+  "workouts.earlierSessions": "Séances précédentes",
+  "workouts.changeSince": "{change} depuis le {date}",
+  "workouts.bestValue": "Record {value}",
+  "workouts.lastSession": "Dernière séance",
+  "workouts.inTheseWorkouts": "Dans ces séances",
+  "workouts.addToAWorkout": "Ajouter à une séance",
 } as const;

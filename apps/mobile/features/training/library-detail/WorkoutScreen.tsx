@@ -30,7 +30,7 @@ import { Button } from "../components/Button";
 import { DetailActions } from "../components/DetailActions";
 import { useHangData } from "../data/HangDataContext";
 import { LoadState } from "../data/LoadState";
-import { openExerciseHistory } from "../exercises/openExerciseHistory";
+import { openExercisePage } from "../exercises/openExercisePage";
 import { useLibrary, useNextSession } from "../library/useLibrary";
 import type { AddFlow } from "@sendtally/features/training";
 import { AddButton } from "../planning/AddButton";
@@ -78,7 +78,7 @@ function Detail({ workout, grip, adding, run }: DetailProps): React.ReactElement
     ...(minutes === null ? [] : [t("hang.minutes", { n: minutes })]),
   ].join(" · ");
 
-  const openExercise = (name: string): (() => void) | undefined => openExerciseHistory(mine, name);
+  const openExercise = (name: string): (() => void) | undefined => openExercisePage(mine, name);
   const missed = run?.status === "missed";
   const loggable = shown.items.length > 0 || workout.kind === "climbing";
   const logRow: DetailMenuRow[] = loggable
