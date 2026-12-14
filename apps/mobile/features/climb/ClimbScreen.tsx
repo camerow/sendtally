@@ -32,6 +32,7 @@ export function ClimbScreen({
   ];
   return (
     <TabPages<ClimbPage>
+      hero
       options={pages}
       value={page}
       onChange={setPage}

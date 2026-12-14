@@ -11,6 +11,8 @@ export type SegmentTabsProps<T extends string> = {
   onChange: (value: T) => void;
   /** The page in view as a fractional index, as a SegmentPager drags it. */
   progress: SharedValue<number>;
+  /** In a tab's hero: words from the leading edge, the one in view underlined in white. */
+  onDark?: boolean;
 };
 
 const HEIGHT = 40;
@@ -22,10 +24,44 @@ export function SegmentTabs<T extends string>({
   value,
   onChange,
   progress,
+  onDark = false,
 }: SegmentTabsProps<T>): React.ReactElement {
   const underline = useAnimatedStyle(() => ({
     transform: [{ translateX: `${progress.get() * 100}%` }],
   }));
+  if (onDark)
+    return (
+      <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 22 }}>
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <Pressable
+              key={o.value}
+              onPress={() => onChange(o.value)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              style={{
+                height: 46,
+                justifyContent: "center",
+                borderBottomWidth: LINE,
+                borderBottomColor: on ? colors.white : "transparent",
+              }}
+            >
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontFamily: on ? fonts.sansSemiBold : fonts.sans,
+                  fontSize: 15,
+                  color: on ? colors.white : colors.textOnDarkSecondary,
+                }}
+              >
+                {o.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
   return (
     <View
       accessibilityRole="tablist"
