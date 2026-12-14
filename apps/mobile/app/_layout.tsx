@@ -54,6 +54,8 @@ const SIGNED_IN_SCREENS = [
   "journal/[id]",
   "journal/[id]/edit",
   "climb/[id]",
+  "climb/[id]/history",
+  "climb/search",
   "climb/log",
   "gym/[id]",
   "account",

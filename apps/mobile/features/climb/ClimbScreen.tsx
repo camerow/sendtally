@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import React from "react";
 import { t } from "@sendtally/features/i18n";
 import { TabPages } from "../../components/TabPages";
+import { ProjectsPage } from "../climbs/ProjectsPage";
 import { SessionsLog } from "../sessions/SessionsLog";
 import { StatsScreen } from "../stats/StatsScreen";
 
@@ -38,12 +39,10 @@ export function ClimbScreen({
       renderPage={(p) =>
         p === "stats" ? (
           <StatsScreen side="climbing" />
+        ) : p === "projects" ? (
+          <ProjectsPage />
         ) : (
-          <SessionsLog
-            framed={false}
-            scope={p === "log" ? "climbing" : "projects"}
-            link={p === "log" ? link : null}
-          />
+          <SessionsLog framed={false} scope="climbing" link={link} />
         )
       }
     />
