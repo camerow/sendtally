@@ -13,8 +13,22 @@ const row = (key: string, name: string, total: number): WorkoutDoneVM => ({
   kind: "hangboard",
   meta: `${total} times`,
   sessions: [
-    { id: `${key}-1`, dateLabel: "Sat, Nov 1", detail: "38m", rpe: "RPE 8" },
-    { id: `${key}-2`, dateLabel: "Wed, Oct 29", detail: null, rpe: null },
+    {
+      id: `${key}-1`,
+      dateLabel: "Sat, Nov 1",
+      date: "2026-11-01",
+      detail: "38m",
+      rpe: "RPE 8",
+      rpeValue: 8,
+    },
+    {
+      id: `${key}-2`,
+      dateLabel: "Wed, Oct 29",
+      date: "2026-10-29",
+      detail: null,
+      rpe: null,
+      rpeValue: null,
+    },
   ],
   total,
 });
