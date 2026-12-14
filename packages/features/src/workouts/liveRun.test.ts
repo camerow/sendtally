@@ -141,6 +141,10 @@ describe("a timer's run ended for its review", () => {
     expect(liveRunEndedAt(live({ player: "timer", run }))).toBeNull();
   });
 
+  it("reads Paused on the live bar once it goes back to its player", () => {
+    expect(liveRunWhere(reopenedRun(ended)).where).toMatch(/ · Paused$/);
+  });
+
   it("goes back to its timer paused where it ended", () => {
     const back = reopenedRun(ended);
     expect(back.state).toMatchObject({

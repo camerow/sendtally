@@ -176,7 +176,8 @@ export function liveRunWhere({ state, params }: LiveRun): { name: string | null;
     if (state.run.finished !== null) return { name: null, where: t("workouts.runEnded") };
     const { set } = currentPhase(state.run);
     const sets = { set, sets: state.run.sets };
-    return { name: null, where: `${t("hang.setOf", sets)} · ${phaseLabel(state.run)}` };
+    const phase = state.run.pausedAt === null ? phaseLabel(state.run) : t("hang.paused");
+    return { name: null, where: `${t("hang.setOf", sets)} · ${phase}` };
   }
   if (state.player === "checklist")
     return {
