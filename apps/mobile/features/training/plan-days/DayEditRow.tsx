@@ -54,7 +54,7 @@ export function DayEditRow({
         backgroundColor: selected ? colors.surfaceSoft : colors.white,
       })}
     >
-      <View style={{ width: LEAD, paddingLeft: 18 }}>
+      <View style={{ minWidth: LEAD, paddingLeft: 18, paddingRight: 12 }}>
         {selected && onRemove !== undefined ? (
           <Pressable
             onPress={onRemove}
@@ -63,7 +63,10 @@ export function DayEditRow({
             hitSlop={8}
             style={press({ minHeight: 44, justifyContent: "center" })}
           >
-            <Text style={[type.bodyBold, { fontSize: 14, color: colors.watermelonInk }]}>
+            <Text
+              numberOfLines={1}
+              style={[type.bodyBold, { fontSize: 14, color: colors.watermelonInk }]}
+            >
               {t("plan.removeAction")}
             </Text>
           </Pressable>

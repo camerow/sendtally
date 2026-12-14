@@ -275,10 +275,16 @@ describe("Week", () => {
 
   it("removes a repeating plan's day as a skip, and reschedules from the selected row", async () => {
     await renderWithHang(<TodayScreen />, hangData(), { plan: plan("max10") });
+    const todays = screen.queryAllByText("Today").length;
     await fireEvent.press(screen.getByLabelText(/^More for Max hangs/));
+    expect(screen.getAllByText("Today")).toHaveLength(todays + 1);
     await fireEvent.press(screen.getByText("Edit today"));
     await fireEvent.press(screen.getByLabelText("Max hangs"));
+    expect(screen.getByText("Remove")).toHaveProp("numberOfLines", 1);
     await fireEvent.press(screen.getAllByLabelText("Reschedule Max hangs").at(-1)!);
+    expect(
+      screen.getByText("Today · Fingers · 13\u00a0min", { normalizer: (text) => text })
+    ).toBeTruthy();
     expect(screen.getByText("Today · Fingers · 13 min")).toBeTruthy();
     await fireEvent.press(screen.getByText("Reschedule to Wed, Sep 30"));
     expect(mockPlanActions.savePlanChange).toHaveBeenLastCalledWith(

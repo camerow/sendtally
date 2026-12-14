@@ -1,11 +1,9 @@
 import React from "react";
 import { View } from "react-native";
-import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
 import { plannedItems, type Occurrence } from "@sendtally/features/training";
 import type { LibraryWorkout } from "@sendtally/features/workouts";
 import { MenuRow } from "../../live-session/MenuRow";
-import { Label } from "../components/Label";
 import { SheetHeader } from "../components/SheetHeader";
 import { HangSheet } from "../data/HangSheet";
 import { logLibraryWorkout } from "../library-detail/startLibraryWorkout";
@@ -71,9 +69,6 @@ export function HeroMenu({
                 onSkip();
               }}
             />
-            <Label color={colors.textSecondary} style={{ marginTop: 12, marginLeft: 14 }}>
-              {t("training.today")}
-            </Label>
           </>
         )}
         <MenuRow
