@@ -7,11 +7,10 @@ import {
   type WeightUnit,
 } from "@sendtally/core/hang";
 import { colors } from "@sendtally/design/tokens";
-import { t } from "@sendtally/features/i18n";
+import { formatNumber, t } from "@sendtally/features/i18n";
 import {
   exerciseName,
   memberSetLabel,
-  restPreviewAfter,
   roundOn,
   setKey,
   supersetRoundTitle,
@@ -22,7 +21,6 @@ import {
 import { useFieldOrder } from "../../../components/useFieldOrder";
 import { Label } from "../components/Label";
 import type { DetailMenuRow } from "../components/types";
-import { RestPreview } from "../rest/RestPreview";
 import { ExerciseBlock } from "./ExerciseBlock";
 import { ExerciseHead } from "./ExerciseHead";
 import { RpeField } from "./RpeField";
@@ -30,6 +28,8 @@ import { SetDoneFields } from "./SetDoneFields";
 import { SetRow } from "./SetRow";
 import { SupersetMembers } from "./SupersetMembers";
 import { useSessionTarget } from "./sessionTarget";
+import { useLoggedAs } from "./useLoggedAs";
+import { setRpeText, setRowText } from "@sendtally/features/activities";
 
 export type SupersetCardProps = {
   group: RunGroup;
@@ -38,13 +38,13 @@ export type SupersetCardProps = {
   done: readonly ItemDone[];
   lifting: (item: number) => boolean;
   ticked: ReadonlySet<string>;
+  /** The set in the run's dock, which reads bolder; null when the dock is elsewhere. */
+  current: SetAt | null;
   selected: SetAt | null;
   unit: WeightUnit;
   onChange: (at: SetAt, value: SetDone) => void;
   onToggle: (at: SetAt) => void;
   holdRow: (at: SetAt) => React.ReactNode;
-  go: (at: SetAt) => React.ReactNode;
-  restUnder: (at: SetAt) => React.ReactNode;
   onSelect: (at: SetAt) => void;
   onRemoveSet: (at: SetAt) => void;
   /** One more round, for every member. */
@@ -53,6 +53,8 @@ export type SupersetCardProps = {
   /** Skip for now, on its head. */
   onSkip?: (() => void) | undefined;
   menu: readonly DetailMenuRow[];
+  /** The rest after it, "Rest 1:30", in its head. */
+  rest?: string;
   /** Opens a member's exercise history; undefined where it has no screen of its own. */
   onHistory: (item: number) => (() => void) | undefined;
 };
@@ -67,19 +69,19 @@ export function SupersetCard({
   done,
   lifting,
   ticked,
+  current,
   selected,
   unit,
   onChange,
   onToggle,
   holdRow,
-  go,
-  restUnder,
   onSelect,
   onRemoveSet,
   onAddRound,
   onFold,
   onSkip,
   menu,
+  rest: restAfter,
   onHistory,
 }: SupersetCardProps): React.ReactElement {
   const sessionRpe = useSessionTarget();
@@ -94,11 +96,41 @@ export function SupersetCard({
       )
     )
   );
+  const all = group.members.reduce((n, m) => n + setsOf(m), 0);
+  const tickedCount = group.members.reduce(
+    (n, item) =>
+      n +
+      Array.from({ length: setsOf(item) }, (_, set) => setKey({ item, set })).filter((k) =>
+        ticked.has(k)
+      ).length,
+    0
+  );
+  const loggedAs = useLoggedAs(
+    selected === null ? null : setKey(selected),
+    selected === null || !ticked.has(setKey(selected))
+      ? null
+      : (() => {
+          const v = done.find((d) => d.item === selected.item)?.sets[selected.set];
+          return v === undefined
+            ? null
+            : [setRowText(v, unit), v.rpe === undefined ? null : `RPE ${formatNumber(v.rpe)}`]
+                .filter((p) => p !== null)
+                .join(", ");
+        })()
+  );
+  const note = loggedAs === null ? undefined : t("workouts.loggedAt", { value: loggedAs });
   return (
     <ExerciseBlock
       head={
         <>
-          <ExerciseHead name={title} onFold={onFold} onSkip={onSkip} menu={menu} />
+          <ExerciseHead
+            name={title}
+            onFold={onFold}
+            onSkip={onSkip}
+            menu={menu}
+            progress={all === 0 ? 0 : tickedCount / all}
+            {...(restAfter !== undefined && { rest: restAfter })}
+          />
           <SupersetMembers
             members={group.members.map((item, letter) => {
               const history = onHistory(item);
@@ -127,10 +159,10 @@ export function SupersetCard({
             const value = done.find((d) => d.item === item)?.sets[set];
             if (value === undefined) return null;
             const name = nameOf(item);
-            const rest = restPreviewAfter(group, (m) => setsOf(m), letter, set);
             const on = ticked.has(setKey(at));
             const label = t("activities.setOf", { exercise: name, n: set + 1 });
             const targetRpe = items[item]?.dose.targetRpe;
+            const isPicked = selected?.item === item && selected.set === set;
             return (
               <React.Fragment key={item}>
                 {holdRow(at) || (
@@ -140,7 +172,17 @@ export function SupersetCard({
                     label={label}
                     ticked={on}
                     onToggle={() => onToggle(at)}
-                    selected={selected?.item === item && selected.set === set}
+                    state={
+                      on
+                        ? "done"
+                        : current?.item === item && current.set === set
+                          ? "current"
+                          : "plan"
+                    }
+                    text={setRowText(value, unit)}
+                    rpeText={setRpeText(value)}
+                    {...(!isPicked && { trailing: null })}
+                    selected={isPicked}
                     onSelect={() => onSelect(at)}
                     onRemove={() => onRemoveSet(at)}
                     removeLabel={t("activities.removeSet", { n: set + 1 })}
@@ -152,6 +194,7 @@ export function SupersetCard({
                           target={targetRpe}
                           slot={rpeOrder.slot(setKey(at))}
                           label={label}
+                          {...(isPicked && note !== undefined && { note })}
                           onChange={(v) => onChange(at, v)}
                         />
                       ) : null,
@@ -162,12 +205,11 @@ export function SupersetCard({
                       lifting={lifting(item)}
                       unit={unit}
                       label={label}
-                      {...(!on && go(at) ? { go: go(at) } : {})}
+                      {...(isPicked && on && note !== undefined && { note })}
                       onChange={(v) => onChange(at, v)}
                     />
                   </SetRow>
                 )}
-                {restUnder(at) || (rest !== null && <RestPreview seconds={rest} />)}
               </React.Fragment>
             );
           })}

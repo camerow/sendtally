@@ -11,6 +11,8 @@ export type RpeFieldProps = {
   target: number | undefined;
   slot: FieldSlot;
   label: string;
+  /** On the keypad under the value, such as what the set was logged at. */
+  note?: string;
   onChange: (set: SetDone) => void;
 };
 
@@ -20,12 +22,14 @@ export function RpeField({
   target,
   slot,
   label,
+  note,
   onChange,
 }: RpeFieldProps): React.ReactElement {
   return (
     <NumberField
       {...slot}
       label="RPE"
+      {...(note !== undefined && { note })}
       accessibilityLabel={`${label} · RPE`}
       compact
       fill

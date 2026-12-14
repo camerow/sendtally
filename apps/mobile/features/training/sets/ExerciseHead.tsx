@@ -11,6 +11,7 @@ import { Button } from "../components/Button";
 import { IconButton } from "../components/IconButton";
 import type { DetailMenuRow } from "../components/types";
 import { type } from "../type";
+import { ProgressRing } from "./ProgressRing";
 
 export type ExerciseHeadProps = {
   name: string;
@@ -26,6 +27,10 @@ export type ExerciseHeadProps = {
   onSkip?: (() => void) | undefined;
   /** In the run: its ··· menu, move and remove. */
   menu?: readonly DetailMenuRow[];
+  /** In the run: how much of it is done, as a ring ahead of its name. */
+  progress?: number;
+  /** In the run: the rest after it, "Rest 3:00", quiet beside Skip. */
+  rest?: string;
 };
 
 /** An exercise block's head: the strongest text is its name, then the target it aims for. */
@@ -37,12 +42,19 @@ export function ExerciseHead({
   about,
   onSkip,
   menu,
+  progress,
+  rest,
 }: ExerciseHeadProps): React.ReactElement {
   const lines = [target?.work, target?.rpe].filter((l) => l !== undefined && l !== "");
   return (
     <View style={{ gap: 2, paddingBottom: 4 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 28 }}>
         <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {progress !== undefined && (
+            <View style={{ marginRight: 4 }}>
+              <ProgressRing share={progress} />
+            </View>
+          )}
           <Pressable
             onPress={onFold}
             accessibilityRole={onFold === undefined ? "header" : "button"}
@@ -62,6 +74,9 @@ export function ExerciseHead({
           </Pressable>
           <AboutButton about={about} label={t("workouts.aboutExercise")} color={colors.textMuted} />
         </View>
+        {rest !== undefined && (
+          <Text style={[type.mono, { fontSize: 12, color: colors.textSecondary }]}>{rest}</Text>
+        )}
         {onHistory !== undefined && (
           <View style={{ margin: -8, marginLeft: 0 }}>
             <IconButton

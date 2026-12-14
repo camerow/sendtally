@@ -11,6 +11,30 @@ import { liveRun } from "../../live-session/liveRun";
 import { useLiveHold } from "../hold/useLiveHold";
 import { SetsScreen } from "./SetsScreen";
 
+const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Selects a set's row, which then shows its fields and its tick. */
+async function selectRow(label: string): Promise<void> {
+  await fireEvent.press(screen.getByLabelText(new RegExp(`^${escape(label)}, `)));
+}
+
+/** Ticks a set: the dock's tick when it is the set in hand, else its row's once selected. */
+async function tickSet(label: string): Promise<void> {
+  if (screen.queryByLabelText(label) === null) await selectRow(label);
+  await fireEvent.press(screen.getByLabelText(label));
+}
+
+/** Finish from the dock once nothing is left, else Finish early from Workout options. */
+async function pressFinish(): Promise<void> {
+  const finish = screen.queryByText("Finish");
+  if (finish !== null) {
+    await fireEvent.press(finish);
+    return;
+  }
+  await fireEvent.press(screen.getByLabelText("Workout options"));
+  await fireEvent.press(screen.getByText("Finish early"));
+}
+
 jest.mock("expo-router", () => ({
   router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), canGoBack: () => true },
 }));
@@ -83,38 +107,25 @@ describe("Sets player", () => {
         },
       ],
     });
-    expect(screen.getByText("Strength")).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("Minimize"));
     expect(router.back).toHaveBeenCalled();
     expect(screen.queryByLabelText("About this workout")).toBeNull();
-    expect(screen.getByText("Heavy squats, then rows.")).toBeTruthy();
+    expect(screen.queryByText("Heavy squats, then rows.")).toBeNull();
     expect(screen.getByText("Target RPE 8/10")).toBeTruthy();
-    expect(screen.getByText("Exercise 1 of 3")).toBeTruthy();
     expect(screen.getByText("2 sets × 5 reps · 100 kg")).toBeTruthy();
     expect(screen.getByText("1 set × 8 reps")).toBeTruthy();
     expect(screen.getByText("1 set × 0:30")).toBeTruthy();
     expect(screen.queryByText(/^Last /)).toBeNull();
     expect(screen.queryByText("1:30 rest")).toBeNull();
-    expect(screen.getAllByText("Rest 2:00")).toHaveLength(2);
-    expect(readingOrder("Back squat, set 1", "Rest 1:30", "Back squat, set 2")).toEqual([
-      "Back squat, set 1",
-      "Rest 1:30",
-      "Back squat, set 2",
-    ]);
-    await fireEvent.press(screen.getByLabelText("Back squat, set 1"));
     expect(screen.queryByText("Rest 1:30")).toBeNull();
-    expect(
-      readingOrder("Back squat, set 1", "Rest, 1:30 left", "Back squat, set 2", "Rest 2:00")
-    ).toEqual([
-      "Back squat, set 1",
-      "Rest, 1:30 left",
-      "Back squat, set 2",
-      "Rest 2:00",
-      "Rest 2:00",
-    ]);
+    expect(screen.getAllByText("Rest 2:00")).toHaveLength(2);
+    expect(within(screen.getByTestId("run-dock")).getByText("Back squat")).toBeTruthy();
+    expect(within(screen.getByTestId("run-dock")).getByText("Set 1 of 2")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Back squat, set 1"));
+    expect(within(screen.getByTestId("run-dock")).getByLabelText("Rest, 1:30 left")).toBeTruthy();
+    expect(within(screen.getByTestId("run-dock")).getByText("Set 2 of 2")).toBeTruthy();
     await advance(30_000);
     expect(screen.getByLabelText("Rest, 1:00 left")).toBeTruthy();
-    expect(screen.getAllByText("0:30")).toHaveLength(2);
 
     await fireEvent.press(screen.getByLabelText("Back squat, set 2 · Reps"));
     await fireEvent.press(screen.getByLabelText("4"));
@@ -123,23 +134,16 @@ describe("Sets player", () => {
     expect(screen.queryByLabelText("Rest, 1:00 left")).toBeNull();
     const folded = "Open Back squat, 2 sets × 5 reps · 100 kg";
     expect(screen.getByLabelText(folded)).toBeTruthy();
-    expect(screen.getByText("Exercise 2 of 3")).toBeTruthy();
     expect(screen.queryByTestId("rest-next")).toBeNull();
-    expect(readingOrder(folded, "Rest, 2:00 left", "Row, set 1", "Rest 2:00")).toEqual([
-      folded,
-      "Rest, 2:00 left",
-      "Row, set 1",
-      "Rest 2:00",
-    ]);
+    expect(screen.getByLabelText("Rest, 2:00 left")).toBeTruthy();
     await advance(120_000);
-    expect(screen.queryByTestId("rest-next")).toBeNull();
-    expect(screen.getAllByText("Rest 2:00")).toHaveLength(2);
+    expect(screen.queryByLabelText(/^Rest, /)).toBeNull();
     expect(screen.getByLabelText("Row, set 1 · Weight").props.accessibilityValue).toEqual({
       text: "60 kg",
     });
     await fireEvent.press(screen.getByLabelText("Row, set 1"));
 
-    await fireEvent.press(screen.getByText("Finish"));
+    await pressFinish();
     expect(router.replace).toHaveBeenCalledWith({
       pathname: "/activity/new",
       params: {
@@ -193,12 +197,12 @@ describe("Sets player", () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: "/exercise/[id]", params: { id: "e2" } });
   });
 
-  it("names no exercise position in the header once every set is ticked", async () => {
+  it("puts Finish in the dock once every set is ticked", async () => {
     const one: WorkoutRun = { ...run, items: [{ exercise: "Row", dose: { sets: 1, reps: 8 } }] };
     await renderWithHang(<SetsScreen run={one} />, hangData());
-    expect(screen.getByText(/Exercise 1 of 1/)).toBeTruthy();
+    expect(screen.queryByText("Finish")).toBeNull();
     await fireEvent.press(screen.getByLabelText("Row, set 1"));
-    expect(screen.queryByText(/Exercise \d+ of/)).toBeNull();
+    expect(within(screen.getByTestId("run-dock")).getByText("Finish")).toBeTruthy();
   });
 
   it("keeps a running rest when the player is minimised and opened again", async () => {
@@ -207,11 +211,7 @@ describe("Sets player", () => {
     await view.unmount();
     await advance(30_000);
     await renderWithHang(<SetsScreen run={run} />, hangData());
-    expect(readingOrder("Back squat, set 1", "Rest, 1:00 left", "Back squat, set 2")).toEqual([
-      "Back squat, set 1",
-      "Rest, 1:00 left",
-      "Back squat, set 2",
-    ]);
+    expect(within(screen.getByTestId("run-dock")).getByLabelText("Rest, 1:00 left")).toBeTruthy();
     await fireEvent.press(screen.getByText("Skip"));
     expect(screen.queryByLabelText("Rest, 1:00 left")).toBeNull();
     expect(liveRun.read()?.rest).toBeUndefined();
@@ -227,7 +227,8 @@ describe("Sets player", () => {
     };
     await renderWithHang(<SetsScreen run={targeted} />, hangData());
     expect(screen.getByText("Target RPE 8/10")).toBeTruthy();
-    expect(screen.getAllByText(/RPE/)).toHaveLength(2);
+    expect(screen.getAllByText(/RPE/)).toHaveLength(3);
+    expect(screen.getByText("RPE this set")).toBeTruthy();
   });
 
   it("asks a ticked set's RPE only where the exercise sets a target", async () => {
@@ -239,11 +240,16 @@ describe("Sets player", () => {
       ],
     };
     await renderWithHang(<SetsScreen run={targeted} />, hangData());
-    expect(screen.queryByLabelText("Back squat, set 1 · RPE")).toBeNull();
+    await fireEvent.press(screen.getByLabelText("RPE 7"));
     await fireEvent.press(screen.getByLabelText("Back squat, set 1"));
-    await fireEvent.press(screen.getByLabelText("Row, set 1"));
+    expect(screen.getByLabelText(/^Back squat, set 1, .*, RPE 7$/)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Back squat, set 2"));
+    expect(screen.queryByText("RPE this set")).toBeNull();
+    await fireEvent.press(screen.getByLabelText(/^Open Back squat, /));
+    await selectRow("Back squat, set 1");
     expect(screen.getByLabelText("Back squat, set 1 · RPE")).toBeTruthy();
-    expect(screen.queryByLabelText("Row, set 1 · RPE")).toBeNull();
+    await fireEvent.press(screen.getByLabelText("Back squat, set 1 · RPE"));
+    expect(screen.getByText(/^Logged at .*, RPE 7$/)).toBeTruthy();
   });
 
   it("selects a set from the row outside its inputs, never from a tick or a typed value", async () => {
@@ -282,34 +288,33 @@ describe("Sets player", () => {
   it("adds a set to any exercise, and takes the current one out with Undo", async () => {
     await renderWithHang(<SetsScreen run={run} />, hangData());
     await fireEvent.press(screen.getByLabelText("Add a set to Row"));
-    expect(screen.getByLabelText("Row, set 2")).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText("Back squat, set 2"));
+    expect(screen.getByLabelText(/^Row, set 2, /)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Back squat, set 1"));
     expect(screen.queryByLabelText(/^Remove set/)).toBeNull();
     await fireEvent.press(within(screen.getByTestId("set-row-0-1")).getByText("2"));
     expect(screen.getAllByLabelText(/^Remove set/)).toHaveLength(1);
     await fireEvent.press(screen.getByLabelText("Remove set 2"));
-    expect(screen.queryByLabelText("Back squat, set 2")).toBeNull();
+    expect(screen.queryByLabelText(/^Back squat, set 2/)).toBeNull();
     expect(screen.getByText("Back squat · Set 2 removed")).toBeTruthy();
     await fireEvent.press(screen.getByText("Undo"));
-    expect(screen.getByLabelText("Back squat, set 2")).toHaveProp("accessibilityState", {
-      checked: true,
-    });
+    expect(screen.getByTestId("set-row-0-1")).toBeTruthy();
   });
 
   it("edits any set's numbers in any order, with no Edit step", async () => {
     await renderWithHang(<SetsScreen run={run} />, hangData());
+    await selectRow("Row, set 1");
     await fireEvent.press(screen.getByLabelText("Row, set 1 · Reps"));
     await fireEvent.press(screen.getByLabelText("6"));
     await fireEvent.press(screen.getByLabelText("Done"));
     expect(screen.getByLabelText("Row, set 1 · Reps").props.accessibilityValue).toEqual({
       text: "6",
     });
-    expect(screen.getByLabelText("Back squat, set 2 · Reps")).toBeTruthy();
+    expect(screen.getByLabelText("Back squat, set 1 · Reps")).toBeTruthy();
   });
 
   it("folds a finished exercise, opens it to edit, and folds an open one from its title", async () => {
     await renderWithHang(<SetsScreen run={run} />, hangData());
-    await fireEvent.press(screen.getByLabelText("Row, set 1"));
+    await tickSet("Row, set 1");
     await fireEvent.press(screen.getByLabelText("Open Row, 1 set × 8 reps · 60 kg"));
     expect(screen.getByLabelText("Row, set 1 · Reps")).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("Fold Row"));
@@ -326,13 +331,14 @@ describe("Sets player", () => {
     };
     await renderWithHang(<SetsScreen run={warm} />, hangData());
     expect(screen.getByText("Checklist")).toBeTruthy();
+    expect(screen.queryByTestId("run-dock")).toBeNull();
     await fireEvent.press(screen.getByLabelText("Easy boulders x10"));
     await fireEvent.press(screen.getByLabelText("Jog 5 min"));
     expect(screen.getByLabelText("Jog 5 min").props.accessibilityState).toMatchObject({
       checked: true,
     });
     expect(screen.queryByLabelText("Checklist, set 1")).toBeNull();
-    await fireEvent.press(screen.getByText("Finish"));
+    await pressFinish();
     const { params } = (router.replace as jest.Mock).mock.calls.at(-1)![0] as {
       params: { done: string };
     };
@@ -351,10 +357,9 @@ describe("Sets player", () => {
       <SetsScreen run={{ ...run, items: [warm, run.items[1]!, run.items[2]!, cool] }} />,
       hangData()
     );
-    expect(screen.getByText("Exercise 1 of 2")).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("Jog"));
     await fireEvent.press(screen.getByLabelText("Stretch"));
-    await fireEvent.press(screen.getByText("Finish"));
+    await pressFinish();
     const { params } = (router.replace as jest.Mock).mock.calls.at(-1)![0] as {
       params: { done: string };
     };
@@ -395,14 +400,14 @@ describe("Sets player", () => {
     await renderWithHang(<SetsScreen run={run} />, hangData());
     await fireEvent.press(screen.getByLabelText("Skip Back squat for now"));
     const skipped = "Open Back squat, Skipped";
-    expect(readingOrder("Row, set 1", "Plank, set 1", skipped)).toEqual([
-      "Row, set 1",
-      "Plank, set 1",
+    expect(readingOrder("Fold Row", "Fold Plank", skipped)).toEqual([
+      "Fold Row",
+      "Fold Plank",
       skipped,
     ]);
     await fireEvent.press(screen.getByLabelText(skipped));
-    await fireEvent.press(screen.getByLabelText("Back squat, set 1"));
-    await fireEvent.press(screen.getByText("Finish"));
+    await tickSet("Back squat, set 1");
+    await pressFinish();
     const { params } = (router.replace as jest.Mock).mock.calls.at(-1)![0] as {
       params: { done: string; off: string };
     };
@@ -468,9 +473,7 @@ describe("Sets player", () => {
       disabled: true,
     });
     await fireEvent.press(screen.getByRole("button", { name: "Done" }));
-    expect(screen.getByLabelText("Plank, set 1")).toHaveProp("accessibilityState", {
-      checked: true,
-    });
+    expect(liveRun.read()?.state).toMatchObject({ ticked: ["0:0"] });
     expect(screen.getByLabelText("Rest, 0:20 left")).toBeTruthy();
 
     await fireEvent.press(screen.getAllByLabelText("Start Plank, 0:30")[0]!);
@@ -501,9 +504,7 @@ describe("Sets player", () => {
     await fireEvent.press(screen.getAllByLabelText("Start Plank, 0:30")[0]!);
     await advance(1_000);
     await fireEvent.press(screen.getByRole("button", { name: "Done" }));
-    expect(screen.getByLabelText("Plank, set 1")).toHaveProp("accessibilityState", {
-      checked: false,
-    });
+    expect(liveRun.read()?.state).toMatchObject({ ticked: [] });
     expect(screen.getByLabelText("Start Plank, 0:30")).toBeTruthy();
   });
 
@@ -524,9 +525,7 @@ describe("Sets player", () => {
     });
     expect(liveRun.read()?.rest).toMatchObject({ at: "0:0", seconds: 20 });
     await renderWithHang(<SetsScreen run={planks} />, hangData());
-    expect(screen.getByLabelText("Plank, set 1")).toHaveProp("accessibilityState", {
-      checked: true,
-    });
+    expect(screen.getByLabelText("Plank, set 1, 30s")).toBeTruthy();
     expect(screen.getByLabelText("Rest, 0:18 left")).toBeTruthy();
     await root.unmount();
   });
@@ -542,7 +541,7 @@ describe("Sets player", () => {
     };
     const view = await renderWithHang(<SetsScreen run={mix} />);
     expect(screen.queryByText("Fingerboard")).toBeNull();
-    expect(screen.getByText("Half crimp")).toBeTruthy();
+    expect(screen.getAllByText("Half crimp").length).toBeGreaterThan(0);
     expect(screen.getByLabelText("Half crimp, set 1 · Hangs")).toBeTruthy();
     expect(screen.queryByText("Add exercise")).toBeNull();
     await fireEvent.press(screen.getByText("Start timer"));
@@ -609,7 +608,7 @@ describe("Sets player", () => {
     expect(merged?.player === "sets" && merged.fingers).toBeUndefined();
     await fireEvent.press(screen.getByLabelText("Open Half crimp, 2 sets × 3 hangs · 7s"));
     expect(screen.getByText(/25 mm edge/)).toBeTruthy();
-    await fireEvent.press(screen.getByText("Finish"));
+    await pressFinish();
     const [[{ params }]] = (router.replace as jest.Mock).mock.calls.slice(-1) as [
       [{ params: { done: string } }],
     ];
@@ -710,7 +709,6 @@ describe("Sets player", () => {
       ],
     };
     const view = await renderWithHang(<SetsScreen run={mix} />);
-    expect(screen.getByText("Exercise 1 of 2")).toBeTruthy();
     await view.unmount();
     const live = liveRun.read();
     if (live === null || live.state.player !== "sets") throw new Error("no live run");
@@ -747,14 +745,14 @@ describe("Sets player", () => {
     });
     await renderWithHang(<SetsScreen run={mix} />);
     expect(screen.getByLabelText("Jog")).toHaveProp("accessibilityState", { checked: false });
-    expect(screen.getByText("Exercise 2 of 2")).toBeTruthy();
+    expect(screen.getByLabelText(/^Row, set 1, /)).toBeTruthy();
   });
   it("ends the run at its last tick when it sat open over 20 minutes after", async () => {
     await renderWithHang(<SetsScreen run={run} />, hangData());
     await advance(10 * 60_000);
-    await fireEvent.press(screen.getByLabelText("Row, set 1"));
+    await tickSet("Row, set 1");
     await advance(2 * 60 * 60_000);
-    await fireEvent.press(screen.getByText("Finish"));
+    await pressFinish();
     const { params } = (router.replace as jest.Mock).mock.calls.at(-1)![0] as {
       params: Record<string, string>;
     };
