@@ -161,7 +161,7 @@ export function SupersetCard({
             const name = nameOf(item);
             const on = ticked.has(setKey(at));
             const label = t("activities.setOf", { exercise: name, n: set + 1 });
-            const targetRpe = items[item]?.dose.targetRpe;
+            const targetRpe = items[item]?.dose.targetRpe ?? sessionRpe ?? undefined;
             const isPicked = selected?.item === item && selected.set === set;
             return (
               <React.Fragment key={item}>
@@ -187,8 +187,8 @@ export function SupersetCard({
                     onRemove={() => onRemoveSet(at)}
                     removeLabel={t("activities.removeSet", { n: set + 1 })}
                     testID={`set-row-${item}-${set}`}
-                    {...(targetRpe !== undefined && {
-                      rpe: on ? (
+                    rpe={
+                      on ? (
                         <RpeField
                           set={value}
                           target={targetRpe}
@@ -197,8 +197,8 @@ export function SupersetCard({
                           {...(isPicked && note !== undefined && { note })}
                           onChange={(v) => onChange(at, v)}
                         />
-                      ) : null,
-                    })}
+                      ) : null
+                    }
                   >
                     <SetDoneFields
                       set={value}

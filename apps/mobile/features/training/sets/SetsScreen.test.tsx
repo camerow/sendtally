@@ -234,11 +234,49 @@ describe("Sets player", () => {
     };
     await renderWithHang(<SetsScreen run={targeted} />, hangData());
     expect(screen.getByText("Target RPE 8/10")).toBeTruthy();
-    expect(screen.getAllByText(/RPE/)).toHaveLength(3);
+    expect(screen.getAllByText(/^Target RPE/)).toHaveLength(1);
     expect(screen.getByText("RPE this set")).toBeTruthy();
   });
 
-  it("asks a ticked set's RPE only where the exercise sets a target", async () => {
+  it("asks every set's RPE with the workout's target ringed where the exercise sets none", async () => {
+    const plain: WorkoutRun = {
+      ...run,
+      items: [
+        { exercise: "Back squat", dose: { sets: 2, reps: 5 } },
+        { exercise: "Row", dose: { sets: 1, reps: 8, targetRpe: 6 } },
+      ],
+    };
+    await renderWithHang(<SetsScreen run={plain} />, hangData(), {
+      workouts: [
+        {
+          id: "w1",
+          kind: "strength",
+          name: "Lower body A",
+          description: "",
+          minutes: 45,
+          targetRpe: 8,
+          items: plain.items.map(({ exercise, dose }) => ({ exercise, doses: [dose] })),
+          exerciseRestS: 0,
+          focus: null,
+          updatedAt: "2026-10-01T00:00:00.000Z",
+        },
+      ],
+    });
+    expect(screen.getAllByText("Set")).toHaveLength(2);
+    expect(screen.getAllByText("RPE")).toHaveLength(2);
+    const dock = within(screen.getByTestId("run-dock"));
+    expect(dock.getByText("RPE this set")).toBeTruthy();
+    expect(dock.getByText("Target 8")).toBeTruthy();
+    await fireEvent.press(dock.getByLabelText("RPE 7"));
+    await fireEvent.press(screen.getByLabelText("Back squat, set 1"));
+    expect(screen.getByLabelText(/^Back squat, set 1, .*, RPE 7$/)).toBeTruthy();
+    await selectRow("Back squat, set 1");
+    expect(screen.getByLabelText("Back squat, set 1 · RPE")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Back squat, set 2"));
+    expect(within(screen.getByTestId("run-dock")).getByText("Target 6")).toBeTruthy();
+  });
+
+  it("asks a ticked set's RPE in its row and logs it", async () => {
     const targeted: WorkoutRun = {
       ...run,
       items: [
@@ -251,7 +289,7 @@ describe("Sets player", () => {
     await fireEvent.press(screen.getByLabelText("Back squat, set 1"));
     expect(screen.getByLabelText(/^Back squat, set 1, .*, RPE 7$/)).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("Back squat, set 2"));
-    expect(screen.queryByText("RPE this set")).toBeNull();
+    expect(screen.getByText("RPE this set")).toBeTruthy();
     await fireEvent.press(screen.getByLabelText(/^Open Back squat, /));
     await selectRow("Back squat, set 1");
     expect(screen.getByLabelText("Back squat, set 1 · RPE")).toBeTruthy();
@@ -471,7 +509,7 @@ describe("Sets player", () => {
     await renderWithHang(<SetsScreen run={planks} />, hangData());
     await fireEvent.press(screen.getAllByLabelText("Start Plank, 0:30")[0]!);
     expect(screen.getByText("Ready")).toBeTruthy();
-    expect(screen.getByText("3")).toBeTruthy();
+    expect(screen.getAllByText("3").length).toBeGreaterThan(0);
     await advance(13_000);
     expect(screen.getByText("0:10")).toBeTruthy();
     expect(screen.getByText("of 0:30")).toBeTruthy();

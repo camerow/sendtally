@@ -335,7 +335,7 @@ function SetsScreenBody({
       ?.trim();
     const grip = gripOf(c.item);
     const label = t("activities.setOf", { exercise: name, n: c.set + 1 });
-    const rated = item.dose.targetRpe !== undefined || grip !== undefined;
+    const rpeTarget = item.dose.targetRpe ?? runWorkout?.targetRpe ?? undefined;
     const history =
       grip !== undefined
         ? () => router.push({ pathname: "/grip/[id]", params: { id: item.exercise } })
@@ -364,15 +364,11 @@ function SetsScreenBody({
       },
       children: body,
       tick: { label, onPress: () => player.toggle(c) },
-      ...(rated && {
-        rpe: {
-          value: set.rpe ?? null,
-          ...((item.dose.targetRpe ?? runWorkout?.targetRpe) != null && {
-            target: item.dose.targetRpe ?? runWorkout?.targetRpe ?? undefined,
-          }),
-          onChange: (n: number | null) => change(withRpe(set, n ?? 0)),
-        },
-      }),
+      rpe: {
+        value: set.rpe ?? null,
+        ...(rpeTarget !== undefined && { target: rpeTarget }),
+        onChange: (n: number | null) => change(withRpe(set, n ?? 0)),
+      },
     };
   }
 

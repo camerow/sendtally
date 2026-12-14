@@ -84,7 +84,7 @@ export function SetsCard({
   const sessionRpe = useSessionTarget();
   const name = grip?.name ?? exerciseName(item.exercise);
   const { targetRpe } = item.dose;
-  const rated = targetRpe !== undefined || grip !== undefined;
+  const rpeTarget = targetRpe ?? sessionRpe ?? undefined;
   const target = targetText(item.dose, grip === undefined ? "strength" : "hangboard", unit, {
     eachSide,
     sessionRpe,
@@ -135,7 +135,7 @@ export function SetsCard({
       }}
       {...(grip !== undefined && grip.timer !== null && { action: grip.timer })}
     >
-      {rated && <SetHeadings position={t("activities.colSet")} fields="" rpe tick={false} />}
+      <SetHeadings position={t("activities.colSet")} fields="" rpe tick={false} />
       {done.sets.map((set, i) => {
         const on = ticked.has(setKey({ item: done.item, set: i }));
         const label = t("activities.setOf", { exercise: name, n: i + 1 });
@@ -157,18 +157,18 @@ export function SetsCard({
                 onRemove={() => onRemoveSet(i)}
                 removeLabel={t("activities.removeSet", { n: i + 1 })}
                 testID={`set-row-${done.item}-${i}`}
-                {...(rated && {
-                  rpe: on ? (
+                rpe={
+                  on ? (
                     <RpeField
                       set={set}
-                      target={targetRpe}
+                      target={rpeTarget}
                       slot={rpeOrder.slot(String(i))}
                       label={label}
                       {...(isPicked && note !== undefined && { note })}
                       onChange={(value) => onChange(i, value)}
                     />
-                  ) : null,
-                })}
+                  ) : null
+                }
               >
                 <SetDoneFields
                   set={set}
