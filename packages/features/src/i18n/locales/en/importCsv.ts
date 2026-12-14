@@ -152,7 +152,7 @@ export const importCsv = {
   "import.match.boulderGrade": "Boulder grade",
   "import.match.routeGrade": "Route grade",
   "import.match.result": "Sent or attempt",
-  "import.match.tries": "Tries",
+  "import.match.tries": "Attempts",
   "import.match.where": "Where",
   "import.match.notes": "Climb notes",
   "import.match.none": "Not in this file",

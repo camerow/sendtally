@@ -78,6 +78,8 @@ export type TrainingInsightsVM = {
   /** Every focus trained, in season order, then General. */
   byFocus: TrainedFocusVM[];
   total: string;
+  /** The time trained in range, "3 h 11 min"; empty when none was timed. */
+  time: string;
   exercises: ExerciseGroupVM[];
   workouts: WorkoutsDoneVM;
   workload: WorkloadVM;
@@ -224,15 +226,18 @@ function mix<K>(
 const kindMinutes = (d: Done, kind: WorkoutKind): number =>
   (d.kind === kind ? d.minutes - d.fingers : 0) + (kind === "hangboard" ? d.fingers : 0);
 
+/** "2.6 sessions a week"; a few sessions over a long range read as under 0.1, never as 0. */
+export function perWeekLabel(perWeek: number): string {
+  const n = Math.round(perWeek * 10) / 10;
+  if (n === 0 && perWeek > 0)
+    return t("statistics.perWeekUnder", { n: formatNumber(0.1, { maximumFractionDigits: 1 }) });
+  return t("statistics.perWeek", { count: n, n: formatNumber(n, { maximumFractionDigits: 1 }) });
+}
+
 /**
  * Training over a range: effort and sessions per bucket, the mix of kinds by sessions and time,
  * and each exercise grouped by kind, the most done first, with its change on its own metric.
  */
-function perWeekLabel(perWeek: number): string {
-  const n = Math.round(perWeek * 10) / 10;
-  return t("statistics.perWeek", { count: n, n: formatNumber(n, { maximumFractionDigits: 1 }) });
-}
-
 export function trainingInsightsVM(
   log: SessionLogWithClimbs,
   range: TrendRange,
@@ -296,6 +301,7 @@ export function trainingInsightsVM(
       t("statistics.sessionCount", { count: shown.length }),
       ...(minutes === 0 ? [] : [durationLabel(minutes)]),
     ].join(" · "),
+    time: minutes === 0 ? "" : durationLabel(minutes),
     exercises: groups.filter((g) => g.rows.length > 0),
     workouts: workoutsDone(log, within, kinds),
     workload: workloadVM(all, workloadWeeks, now),

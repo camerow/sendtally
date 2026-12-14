@@ -67,6 +67,7 @@ import { useLatest } from "./useLatest";
 import {
   afterKey,
   allSets,
+  currentSet,
   exercisePosition,
   isLifting,
   itemDone,
@@ -142,6 +143,10 @@ export type SetsPlayer = {
   items: readonly SessionItem[];
   /** "Exercise 2 of 3": where the current set's card sits, of how many. */
   position: { at: number; of: number } | null;
+  /** The set the dock holds, the first not yet ticked; null when a climbing card is on or nothing is left. */
+  current: SetAt | null;
+  /** Every set is ticked and every climbing card done: the dock's primary is Finish. */
+  allDone: boolean;
   rest: RestClock;
   hold: HoldClock;
   tallyOf: (item: number) => TallyMeasure | null;
@@ -577,8 +582,12 @@ export function useSetsPlayer({
     climbAt !== null && next !== null
       ? (cards.order.find((k) => k === climbAt || k === next.item) ?? -1)
       : (next?.item ?? climbAt ?? -1);
+  const current = currentSet(cards.order, next, climbAt);
+  const climbLeft = cards.order.some((k) => tallyOf(k) !== null && !climbDone(k));
   return {
     startedAt,
+    current,
+    allDone: next === null && !climbLeft,
     shown,
     ticked,
     selected,

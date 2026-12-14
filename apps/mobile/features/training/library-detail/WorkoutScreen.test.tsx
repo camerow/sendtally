@@ -12,7 +12,10 @@ jest.mock("expo-router", () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() },
 }));
 jest.mock("../../../lib/api", () => ({ useApi: () => undefined }));
-jest.mock("../../../components/Sheet", () => ({ Sheet: () => null }));
+jest.mock("../../../components/Sheet", () => ({
+  Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
+    visible ? children : null,
+}));
 jest.mock("expo-crypto", () => ({ randomUUID: () => "copy" }));
 let mockAccess: boolean | null = null;
 let mockRunning: string | null = null;
@@ -71,7 +74,7 @@ const planned: Plan = {
 
 const labels = (): string[] =>
   screen
-    .getAllByText(/^(Exercises|Over time|History · .*|Scheduled in)$/)
+    .queryAllByText(/^(Exercises|Over time|History · .*|Scheduled in)$/)
     .map((n) => String(n.props.children));
 
 beforeEach(() => {
@@ -98,21 +101,19 @@ describe("A locked workout", () => {
 });
 
 describe("Hangboard workout", () => {
-  it("shows the first dose before any session", async () => {
+  it("shows the first dose before any session, as one flat row", async () => {
     await renderWithHang(<WorkoutScreen id="fingers-ab" />);
-    expect(screen.getByLabelText("Sets 6")).toBeTruthy();
-    expect(screen.getByLabelText("Hangs a set 1")).toBeTruthy();
+    expect(screen.getByText(/^6 sets × 1 hang/)).toBeTruthy();
   });
 
   it("shows the dose the next session takes, as Start runs it", async () => {
     await renderWithHang(<WorkoutScreen id="fingers-ab" />, hangData({ sessions: [logged] }));
-    expect(screen.getByLabelText("Sets 3")).toBeTruthy();
-    expect(screen.getByLabelText("Hangs a set 6")).toBeTruthy();
+    expect(screen.getByText(/^3 sets × 6 hangs/)).toBeTruthy();
   });
 
-  it("opens its grip's progress from the grip's History button", async () => {
+  it("opens its grip's page from the grip's row", async () => {
     await renderWithHang(<WorkoutScreen id="fingers-ab" />);
-    await fireEvent.press(screen.getByLabelText("History of Half crimp"));
+    await fireEvent.press(screen.getByLabelText(/^Half crimp/));
     expect(router.push).toHaveBeenCalledWith({ pathname: "/grip/[id]", params: { id: "half" } });
   });
 
@@ -124,7 +125,7 @@ describe("Hangboard workout", () => {
 
   it("never run, holds only its exercises", async () => {
     await renderWithHang(<WorkoutScreen id="fingers-ab" />);
-    expect(labels()).toEqual(["Exercises"]);
+    expect(labels()).toEqual([]);
   });
 
   it("left empty on purpose, has no Exercises row", async () => {
@@ -137,7 +138,7 @@ describe("Hangboard workout", () => {
 
   it("keeps its past sessions behind the History button", async () => {
     await renderWithHang(<WorkoutScreen id="fingers-ab" />, hangData({ sessions: [logged] }));
-    expect(labels()).toEqual(["Exercises"]);
+    expect(labels()).toEqual([]);
     await fireEvent.press(screen.getByText("History"));
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/workout/history",
@@ -187,11 +188,11 @@ describe("Other workouts", () => {
       activities: [ran("a1", "2026-09-20", 6), ran("a2", "2026-09-27", 8)],
       plan: planned,
     });
-    expect(labels()).toEqual(["Exercises", "Scheduled in"]);
+    expect(labels()).toEqual(["Scheduled in"]);
     expect(screen.queryByText("RPE 8")).toBeNull();
   });
 
-  it("shows only this session, every number with its word, and its Target RPE as a tile", async () => {
+  it("shows only this session, every number with its word, and its Target RPE in the hero", async () => {
     const ab: WorkoutRecord = {
       ...legs,
       targetRpe: 8,
@@ -212,9 +213,8 @@ describe("Other workouts", () => {
     expect(screen.getByText("2 sets × 3 reps")).toBeTruthy();
     expect(screen.queryByText(/5 reps/)).toBeNull();
     expect(screen.queryByText(/Alternates|Next session|Used/)).toBeNull();
-    expect(screen.getByText("8/10")).toBeTruthy();
-    expect(screen.getByText("Target RPE")).toBeTruthy();
-    expect(screen.getByText("50 min")).toBeTruthy();
+    expect(screen.getByText("Target RPE 8/10")).toBeTruthy();
+    expect(screen.getByText("Strength · 50 min")).toBeTruthy();
   });
 
   it("opened from a plan day, leaves out Scheduled in", async () => {
@@ -237,9 +237,10 @@ describe("Other workouts", () => {
     );
   });
 
-  it("starts or schedules it from its footer", async () => {
+  it("starts it from its footer, and schedules it from its menu", async () => {
     await renderWithHang(<WorkoutScreen id="legs" />, hangData(), { workouts: [legs] });
     expect(screen.getByText("Start")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("More"));
     await fireEvent.press(screen.getByText("Schedule"));
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/plan/schedule",
@@ -271,8 +272,9 @@ describe("Other workouts", () => {
     );
     expect(screen.getByText("Missed Mon, Sep 28")).toBeTruthy();
     expect(screen.getByText("Reschedule")).toBeTruthy();
-    expect(screen.queryByText("Schedule")).toBeNull();
     expect(screen.queryByText("Edit")).toBeNull();
+    await fireEvent.press(screen.getByLabelText("More"));
+    expect(screen.queryByText("Schedule")).toBeNull();
     await fireEvent.press(screen.getByText("Log it"));
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/activity/new",
@@ -282,6 +284,7 @@ describe("Other workouts", () => {
 
   it("logs it without the timer on its review, every set as planned", async () => {
     await renderWithHang(<WorkoutScreen id="legs" />, hangData(), { workouts: [legs] });
+    await fireEvent.press(screen.getByLabelText("More"));
     await fireEvent.press(screen.getByText("Log it"));
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/activity/new",
@@ -300,7 +303,7 @@ describe("Its length", () => {
     expect(screen.getByText("13m")).toBeTruthy();
 
     await renderWithHang(<WorkoutScreen id="max10" />);
-    expect(screen.getByText("13 min")).toBeTruthy();
+    expect(screen.getByText(/· 13 min$/)).toBeTruthy();
   });
 });
 
@@ -315,9 +318,9 @@ describe("A climbing workout", () => {
     focus: "power",
   };
 
-  it("names only its kind and focus in its kicker, even for the user's own", async () => {
+  it("names only its kind, focus and length in its kicker, even for the user's own", async () => {
     await renderWithHang(<WorkoutScreen id="boulders" />, hangData(), { workouts: [boulders] });
-    expect(screen.getByText("Climbing · Power")).toBeTruthy();
+    expect(screen.getByText("Climbing · Power · 60 min")).toBeTruthy();
     expect(screen.queryByText(/Mine/)).toBeNull();
   });
 

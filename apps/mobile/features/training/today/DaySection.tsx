@@ -37,8 +37,8 @@ export type DaySectionProps = {
 };
 
 /** Amber, as a missed day needs the user: a tint behind ink dark enough to read on it. */
-const MISSED_TINT = "rgba(194,124,14,0.14)";
-const MISSED_INK = "#7A4E07";
+const MISSED_TINT = colors.amberTint;
+const MISSED_INK = colors.amberInk;
 
 /** A day in plan order: each plan as it stands, a done one as the session that did it, then what else was logged. */
 export function DaySection({

@@ -11,13 +11,7 @@ function Picker({ chips }: { chips: GradeChip[] }): React.ReactElement {
   const [active, setActive] = React.useState<string | null>(null);
   const at = chips.findIndex((c) => c.key === active);
   return (
-    <GradeChips
-      chips={chips}
-      active={active}
-      startIndex={at < 0 ? 4 : at}
-      light
-      onPick={setActive}
-    />
+    <GradeChips chips={chips} active={active} startIndex={at < 0 ? 4 : at} onPick={setActive} />
   );
 }
 

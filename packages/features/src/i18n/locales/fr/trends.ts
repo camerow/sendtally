@@ -51,7 +51,7 @@ export const trends = {
   "trends.flashRate": "Taux de flash",
   "trends.onsightFlashRate": "Taux d’à vue + flash",
   "trends.firstTrySends": "Croix du premier coup",
-  "trends.triesPerSend": "Essais par croix",
+  "trends.triesPerSend": "Tentatives par croix",
   "trends.avgGoesBeforeSend": "Essais moyens avant une croix",
   "trends.avgSessionRpe": "RPE moyen par séance",
   "trends.daysClimbing": "Jours de grimpe",

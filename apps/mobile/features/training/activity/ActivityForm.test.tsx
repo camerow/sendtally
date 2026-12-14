@@ -7,6 +7,8 @@ import React from "react";
 import type { ActivityRecord } from "@sendtally/api-client";
 import type * as Activities from "@sendtally/features/activities";
 import { activityFromDraft, justLogged, newActivityDraft } from "@sendtally/features/activities";
+import { endRun, startRun } from "@sendtally/core/hang";
+import { liveRun } from "../../live-session/liveRun";
 import { readingOrder } from "../data/renderWithHang";
 import { ActivityForm } from "./ActivityForm";
 
@@ -35,6 +37,8 @@ jest.mock("expo-router", () => ({
   },
 }));
 jest.mock("expo-crypto", () => ({ randomUUID: () => "w-new" }));
+jest.mock("../../../lib/liveRunStorage");
+jest.mock("../../../lib/exerciseTallyStorage");
 jest.mock("@sendtally/features/workouts", () => ({
   ...jest.requireActual<object>("@sendtally/features/workouts"),
   useWorkoutActions: () => mockWorkouts,
@@ -83,6 +87,13 @@ async function removeSetRow(n: number, of: number, position = n): Promise<void> 
   await fireEvent.press(screen.getByLabelText(`Remove set ${position}`));
 }
 
+const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Selects a set's row, which reads as text until selected, to show its fields. */
+async function selectRow(label: string): Promise<void> {
+  await fireEvent.press(screen.getByLabelText(new RegExp(`^${escape(label)}, `)));
+}
+
 async function keys(...pressed: string[]): Promise<void> {
   for (const key of pressed) await fireEvent.press(screen.getByLabelText(key));
 }
@@ -95,7 +106,7 @@ describe("Log activity", () => {
     );
     await fireEvent.press(screen.getByText("Mobility"));
     await keys("Duration", "5", "4", "3", "0", "Done");
-    await fireEvent.press(screen.getByLabelText("Effort 7 of 10"));
+    await fireEvent.press(screen.getByLabelText("RPE 7"));
     expect(screen.queryByText("Training load")).toBeNull();
     expect(screen.getAllByText("Save")).toHaveLength(1);
     await fireEvent.press(screen.getByText("Save"));
@@ -172,7 +183,8 @@ describe("Log activity", () => {
     expect(screen.queryByTestId("activity-date")).toBeNull();
     expect(screen.queryByTestId("activity-time")).toBeNull();
     expect(screen.queryByText("Focus")).toBeNull();
-    await fireEvent.press(screen.getByLabelText(/^Started, /));
+    expect(screen.getByText("Thu, Oct 22 · 7:00 AM · 4m")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Edit"));
     expect(screen.getByTestId("activity-time")).toBeTruthy();
     expect(screen.getByText("Started")).toBeTruthy();
     expect(screen.queryByLabelText("Clear")).toBeNull();
@@ -196,7 +208,7 @@ describe("Log activity", () => {
         planned={[{ exercise: "Back squat", dose: { sets: 2, reps: 5, weightKg: 100 } }]}
       />
     );
-    expect(screen.getByRole("header", { name: "Strength" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Strength, done." })).toBeTruthy();
     expect(screen.queryByTestId("activity-title")).toBeNull();
     expect(screen.getByText("Back squat")).toBeTruthy();
     expect(screen.getByText("2 sets × 5 reps · 100 kg")).toBeTruthy();
@@ -229,8 +241,9 @@ describe("Log activity", () => {
       ],
     };
     await render(<ActivityForm id="a1" initial={initial} logged={null} />);
-    expect(screen.getByRole("header", { name: "Lower body" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Lower body, done." })).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("Add a set to Back squat"));
+    await selectRow("Back squat, set 2");
     await keys("Back squat, set 2 · Reps", "4", "Done");
     await removeSetRow(3, 4, 1);
     await fireEvent.press(screen.getByText("Save"));
@@ -283,8 +296,8 @@ describe("Log activity", () => {
       "2026-10-22"
     );
     await render(<ActivityForm id="a1" initial={initial} logged={null} />);
-    expect(screen.getByText("Log workout")).toBeTruthy();
-    expect(screen.getAllByText("Mobility").length).toBeGreaterThan(0);
+    expect(screen.getByText("Mobility, done.")).toBeTruthy();
+    await selectRow("Pigeon, set 1");
     expect(screen.getByLabelText("Pigeon, set 1 · Hold")).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: "Jefferson curl, set 1" })).not.toBeChecked();
     await fireEvent.press(screen.getByRole("checkbox", { name: "Jefferson curl, set 1" }));
@@ -323,6 +336,8 @@ describe("Log activity", () => {
         ]}
       />
     );
+    expect(screen.getByText("What you did")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(/^Open Pull-ups, /));
     expect(screen.getByText("3 sets × 8 reps")).toBeTruthy();
   });
 
@@ -339,12 +354,17 @@ describe("Log activity", () => {
         timed
         kindSet
         live
-        idleEnd={{ minutes: 47, line: "Ended at your last set, 6:42 PM · left open 2h 23m after" }}
+        idleEnd={{
+          minutes: 47,
+          line: "Ended at your last set, 6:42 PM · left open 2h 23m after",
+          timerMinutes: 190,
+          choice: "47m is up to your last set. The timer ran 3h 10m.",
+        }}
       />
     );
-    expect(
-      readingOrder("Duration, 47m", "Ended at your last set, 6:42 PM · left open 2h 23m after")
-    ).toEqual(["Duration, 47m", "Ended at your last set, 6:42 PM · left open 2h 23m after"]);
+    expect(screen.getByText("47m is up to your last set. The timer ran 3h 10m.")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Use 3h 10m"));
+    expect(screen.queryByText("47m is up to your last set. The timer ran 3h 10m.")).toBeNull();
   });
 
   it("drops that line once the duration is not the one the run was cut to", async () => {
@@ -360,12 +380,15 @@ describe("Log activity", () => {
         timed
         kindSet
         live
-        idleEnd={{ minutes: 47, line: "Ended at your last set, 6:42 PM · left open 2h 23m after" }}
+        idleEnd={{
+          minutes: 47,
+          line: "Ended at your last set, 6:42 PM · left open 2h 23m after",
+          timerMinutes: 190,
+          choice: "47m is up to your last set. The timer ran 3h 10m.",
+        }}
       />
     );
-    expect(
-      screen.queryByText("Ended at your last set, 6:42 PM · left open 2h 23m after")
-    ).toBeNull();
+    expect(screen.queryByText("47m is up to your last set. The timer ran 3h 10m.")).toBeNull();
   });
 
   it("states a circuit's target as laps of moves, its laps as the run's lap rows", async () => {
@@ -385,6 +408,7 @@ describe("Log activity", () => {
         planned={[{ exercise: "Circuit laps", dose: { sets: 3, reps: 40 } }]}
       />
     );
+    await fireEvent.press(screen.getByLabelText(/^Open Circuit laps, /));
     expect(screen.getByText("3 laps × 40 moves")).toBeTruthy();
     expect(screen.queryByText("8 of 40 moves")).toBeNull();
     expect(screen.queryByText("Lap")).toBeNull();
@@ -412,6 +436,7 @@ describe("Log activity", () => {
         planned={[{ exercise: "Circuit laps", dose: { sets: 2, onS: 270 } }]}
       />
     );
+    await fireEvent.press(screen.getByLabelText(/^Open Circuit laps, /));
     await fireEvent.press(screen.getByLabelText("Lap 2 · Time"));
     for (const key of ["3", "0", "0", "Done"]) await fireEvent.press(screen.getByLabelText(key));
     expect(screen.queryByText("3:20")).toBeNull();
@@ -490,6 +515,7 @@ describe("Log activity", () => {
       />
     );
     expect(screen.queryByText("Not started")).toBeNull();
+    await fireEvent.press(screen.getByLabelText(/^Open Volume climbing, /));
     expect(screen.getByText("2 sets")).toBeTruthy();
     expect(screen.getByLabelText("Climb in set 2")).toBeTruthy();
     expect(screen.getAllByLabelText("V3")).toHaveLength(1);
@@ -580,22 +606,61 @@ describe("Log activity", () => {
         planned={[{ exercise: "Ring row", dose: { sets: 3, reps: 10 } }]}
       />
     );
-    expect(screen.getAllByText("Strength").length).toBeGreaterThan(0);
+    expect(screen.getByText("Strength, done.")).toBeTruthy();
     expect(screen.queryByText(/^From the timer/)).toBeNull();
+    await fireEvent.press(screen.getByLabelText(/^Open Ring row, /));
     expect(screen.getByText("3 sets × 10 reps")).toBeTruthy();
     expect(screen.queryByText("7 of 10 reps")).toBeNull();
     expect(screen.queryByText("Remove last set")).toBeNull();
-    await fireEvent.press(screen.getByText("Discard"));
-    expect(router.back).not.toHaveBeenCalled();
-    await act(async () =>
-      jest
-        .mocked(Alert.alert)
-        .mock.calls.at(-1)?.[2]
-        ?.find((b) => b.style === "destructive")
-        ?.onPress?.()
-    );
+    expect(screen.queryByText("Discard")).toBeNull();
+    await fireEvent.press(screen.getByText("Back to workout"));
+    expect(alert).not.toHaveBeenCalled();
     expect(router.back).toHaveBeenCalled();
     expect(mockActions.saveActivity).not.toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
+  it("goes back from an ended timer's review to its timer, paused where it ended, and offers Discard", async () => {
+    jest.clearAllMocks();
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const run = endRun(
+      startRun(
+        { name: "Max hangs", kind: "hang", hangS: 10, restS: 3, reps: 2, sets: 5, setRestS: 180 },
+        0
+      ),
+      9_000
+    );
+    liveRun.writeAsIs({
+      title: "Max hangs",
+      workoutId: "w3",
+      pathname: "/workout/timer",
+      params: { workoutId: "w3", gripId: "half" },
+      startedAt: 0,
+      state: { player: "timer", run },
+    });
+    const done = [{ item: 0, exercise: "Ring row", sets: [{ reps: 10 }] }];
+    const initial = newActivityDraft(
+      { kind: "strength", workoutId: "w3", done: JSON.stringify(done), off: "[]" },
+      "2026-10-22"
+    );
+    await render(<ActivityForm id="a1" initial={initial} logged={null} timed kindSet live />);
+    expect(screen.getByTestId("status-bar-band")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Edit"));
+    expect(screen.getByText("Back to workout")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Discard workout"));
+    expect(alert).toHaveBeenCalledWith(
+      "Discard this workout?",
+      expect.any(String),
+      expect.any(Array)
+    );
+    await fireEvent.press(screen.getByText("Back to workout"));
+    expect(router.back).not.toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith({
+      pathname: "/workout/timer",
+      params: { workoutId: "w3", gripId: "half" },
+    });
+    expect(liveRun.read()?.state).toMatchObject({ run: { finished: null, pausedAt: 9_000 } });
+    liveRun.clear();
     alert.mockRestore();
   });
 
@@ -612,10 +677,15 @@ describe("Log activity", () => {
     await render(
       <ActivityForm id="a1" initial={initial} logged={null} timed kindSet live targetRpe={7} />
     );
-    expect(screen.getByText("Target RPE 7/10")).toBeTruthy();
+    expect(screen.getByLabelText("RPE 7, Target")).toBeTruthy();
+    for (const name of ["Pull-ups", "Dips", "Rows"])
+      await fireEvent.press(screen.getByLabelText(new RegExp(`^Open ${name}, `)));
+    expect(screen.getByLabelText("Pull-ups, set 1, 5 reps")).toBeTruthy();
+    expect(screen.getByLabelText("Rows, set 1, 8 reps, RPE 7")).toBeTruthy();
+    await selectRow("Pull-ups, set 1");
     expect(screen.getByLabelText("Pull-ups, set 1 · RPE")).toBeTruthy();
+    await selectRow("Dips, set 1");
     expect(screen.queryByLabelText("Dips, set 1 · RPE")).toBeNull();
-    expect(screen.getByLabelText("Rows, set 1 · RPE")).toBeTruthy();
   });
 
   it("selects a set by pressing its row, and a press off the rows unselects it", async () => {
@@ -625,12 +695,29 @@ describe("Log activity", () => {
       "2026-11-19"
     );
     await render(<ActivityForm id="a1" initial={initial} logged={null} timed kindSet live />);
+    await fireEvent.press(screen.getByLabelText(/^Open Dips, /));
     const row = screen.getAllByTestId("review-set")[0];
     if (row === undefined) throw new Error("no set row");
     await fireEvent.press(within(row).getByText("1"));
     expect(screen.getByLabelText("Remove set 1")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("review-body"));
     expect(screen.queryByLabelText("Remove set 1")).toBeNull();
+  });
+
+  it("keeps a run's review on a failed save under a red banner, its Save become Try again", async () => {
+    mockActions.saveActivity.mockClear();
+    mockActions.saveActivity.mockResolvedValueOnce(false);
+    const done = [{ item: 0, exercise: "Dips", sets: [{ reps: 8 }] }];
+    const initial = newActivityDraft(
+      { kind: "strength", workoutId: "w8", done: JSON.stringify(done), off: "[]" },
+      "2026-11-19"
+    );
+    await render(<ActivityForm id="a1" initial={initial} logged={null} timed kindSet live />);
+    await fireEvent.press(screen.getByText("Save"));
+    expect(screen.getByText("Couldn’t save. Your workout is kept on this phone.")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Try again"));
+    expect(screen.queryByText("Couldn’t save. Your workout is kept on this phone.")).toBeNull();
+    expect(mockActions.saveActivity).toHaveBeenCalledTimes(2);
   });
 
   it("asks Focus only of an activity with no workout, and saves Log it with the workout's focus", async () => {
@@ -650,13 +737,13 @@ describe("Log activity", () => {
     );
   });
 
-  it("leaves Log it at once on Discard, with nothing to confirm", async () => {
+  it("leaves Log it at once on Back, with nothing to confirm", async () => {
     jest.clearAllMocks();
     const alert = jest.spyOn(Alert, "alert");
     const initial = newActivityDraft({ kind: "strength", workoutId: "w3" }, "2026-10-22");
     await render(<ActivityForm id="a1" initial={initial} logged={null} kindSet />);
     expect(screen.queryByText("Cancel")).toBeNull();
-    await fireEvent.press(screen.getByText("Discard"));
+    await fireEvent.press(screen.getByText("Back"));
     expect(alert).not.toHaveBeenCalled();
     expect(router.back).toHaveBeenCalled();
     alert.mockRestore();

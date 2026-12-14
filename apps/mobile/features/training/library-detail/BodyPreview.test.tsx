@@ -6,7 +6,7 @@ import { readingOrder } from "../data/renderWithHang";
 import { BodyPreview } from "./BodyPreview";
 
 describe("A workout's body with a superset", () => {
-  it("heads the members with their rounds and rests between them by the superset's rest", async () => {
+  it("draws the superset as one flat row naming its members, its rounds and each member's work", async () => {
     const group = { id: "s1", rounds: 3, restBetweenS: 30, restRoundS: 120 };
     const workout = {
       id: "w1",
@@ -26,27 +26,19 @@ describe("A workout's body with a superset", () => {
     await render(
       <BodyPreview
         items={sessionItems(workout.items, 0)}
-        exerciseRestS={workout.exerciseRestS}
         unit="kg"
         kindOf={() => "strength"}
         eachSide={() => false}
       />
     );
-    expect([
-      ...new Set(
-        readingOrder(
-          "Superset · 3 rounds",
-          "Rest 0:30",
-          "Rest 1:30",
-          "Pull-ups",
-          "Push-ups",
-          "Plank"
-        )
-      ),
-    ]).toEqual(["Superset · 3 rounds", "Pull-ups", "Rest 0:30", "Push-ups", "Rest 1:30", "Plank"]);
-    expect(screen.getByText("6 reps")).toBeTruthy();
+    expect(readingOrder("Pull-ups & Push-ups", "Superset · 3 rounds", "Plank")).toEqual([
+      "Pull-ups & Push-ups",
+      "Superset · 3 rounds",
+      "Plank",
+    ]);
+    expect(screen.getByText("Pull-ups: 6 reps")).toBeTruthy();
     expect(screen.getByText("3 sets × 0:45")).toBeTruthy();
-    expect(screen.getAllByText("Superset · 3 rounds")).toHaveLength(1);
+    expect(screen.getByText("Rest 2:00")).toBeTruthy();
   });
 });
 
@@ -64,7 +56,6 @@ describe("A workout's body with a checklist", () => {
           ],
           0
         )}
-        exerciseRestS={90}
         unit="kg"
         kindOf={() => "strength"}
         eachSide={() => false}

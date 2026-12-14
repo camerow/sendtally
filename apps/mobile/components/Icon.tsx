@@ -35,7 +35,9 @@ export type IconName =
   | "external"
   | "arrowUpRight"
   | "moveUp"
-  | "moveDown";
+  | "moveDown"
+  | "alert"
+  | "pin";
 
 const SHAPES: Record<IconName, React.ReactElement> = {
   sessions: (
@@ -99,6 +101,13 @@ const SHAPES: Record<IconName, React.ReactElement> = {
   more: <Path d="M6 12h.01M12 12h.01M18 12h.01" />,
   stop: <Rect x={7} y={7} width={10} height={10} rx={1.5} />,
   x: <Path d="M6 6l12 12M18 6L6 18" />,
+  alert: <Path d="M12 4l9 15.5H3zM12 10v4.5M12 17v.5" />,
+  pin: (
+    <>
+      <Path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z" />
+      <Circle cx={12} cy={10} r={2.3} />
+    </>
+  ),
   insights: <Path d="M5 19V11M10 19V5M15 19v-6M20 19V8" />,
   star: <Path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />,
   copy: <Path d="M9 9h11v11H9zM5 15H4V4h11v1" />,

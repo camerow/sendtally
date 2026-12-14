@@ -1,7 +1,7 @@
 export const common = {
   "common.duration": "Duración",
-  "common.effort": "Esfuerzo",
-  "common.effortValue": "Esfuerzo {n} de 10",
+  "common.effort": "RPE",
+  "common.effortValue": "RPE {n}/10",
   "common.route": "Vía",
   "common.boulder": "Bloque",
   "common.sessions": "Sesiones",
@@ -100,4 +100,8 @@ export const common = {
   "common.targetRpeLabel": "RPE objetivo",
   "common.history": "Historial",
   "common.historyOf": "Historial de {name}",
+  "common.couldntLoad": "No se pudo cargar. Revisa tu conexión y vuelve a intentarlo.",
+  "common.retry": "Reintentar",
+  "common.offlineSaved":
+    "Estás sin conexión. Lo que registres se guarda en este teléfono y se sincroniza después.",
 } as const;

@@ -199,7 +199,6 @@ export function AddClimbsStep({ wizard, api }: Parameters<StepComponent>[0]): Re
         </View>
         <View style={{ marginHorizontal: -18 }}>
           <GradeChips
-            light
             chips={ladder.map((g) => ({ key: g, label: g }))}
             active={at < 0 ? null : climb.grade}
             startIndex={Math.max(0, at)}
@@ -246,7 +245,6 @@ export function AddClimbsStep({ wizard, api }: Parameters<StepComponent>[0]): Re
         {day === null ? (
           <View style={{ marginHorizontal: -18 }}>
             <GradeChips
-              light
               chips={years.map((y) => ({ key: y, label: y }))}
               active={String(year)}
               startIndex={0}

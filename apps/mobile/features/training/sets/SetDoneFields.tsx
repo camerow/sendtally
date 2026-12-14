@@ -34,6 +34,10 @@ export type SetDoneFieldsProps = {
   todo?: boolean;
   /** The hangs a hang set aims for, read after a count short of it: "3 of 6". */
   hangsOf?: number;
+  /** Large boxes, for the set in the run's dock. */
+  big?: boolean;
+  /** On the keypad under the value, such as what the set was logged at. */
+  note?: string;
   onChange: (set: SetDone) => void;
 };
 
@@ -72,6 +76,8 @@ export function SetDoneFields({
   todo = false,
   hangsOf,
   go,
+  big = false,
+  note,
   onChange,
 }: SetDoneFieldsProps): React.ReactElement {
   const reps = lifting || hangs || set.reps !== undefined;
@@ -84,11 +90,20 @@ export function SetDoneFields({
   ]);
   const named = (
     name: string
-  ): { label: string; accessibilityLabel: string; compact: true; fill: true } => ({
+  ): {
+    label: string;
+    accessibilityLabel: string;
+    compact: true;
+    fill: true;
+    big: boolean;
+    note?: string;
+  } => ({
     label: name,
     accessibilityLabel: `${label} · ${name}`,
     compact: true,
     fill: true,
+    big,
+    ...(note !== undefined && { note }),
   });
   const fields: { key: string; mark: string; field: React.ReactElement }[] = [
     ...(reps
@@ -210,8 +225,12 @@ function LoadValue({
   unit,
   label,
   accessibilityLabel,
+  big,
+  note,
   onChange,
 }: {
+  big: boolean;
+  note?: string;
   slot: FieldSlot | undefined;
   kg: number;
   dim: boolean;
@@ -229,6 +248,8 @@ function LoadValue({
       accessibilityLabel={accessibilityLabel}
       compact
       fill
+      big={big}
+      {...(note !== undefined && { note })}
       mode={{
         kind: "number",
         unit,

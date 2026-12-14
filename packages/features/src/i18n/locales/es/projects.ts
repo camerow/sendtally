@@ -56,4 +56,13 @@ export const projects = {
     "Los {attempts} intentos en {sessions} sesiones se quedan en tu registro y tus notas se quedan en la vía, así que puedes volver a marcarla cuando quieras.",
   "projects.unmarkFailed": "No se pudo desmarcar el proyecto. Inténtalo de nuevo.",
   "projects.unmarking": "Desmarcando…",
+  "projects.notAttemptedYet": "Aún sin intentar",
+  "projects.allSent": "Todos los proyectos encadenados",
+  "projects.attemptToday": "Intentar hoy",
+  "projects.betaNotes": "Notas de beta",
+  "projects.noOpen": "Ningún proyecto abierto. Añade uno con Nuevo proyecto.",
+  "projects.emptyTitle": "Aún no hay proyectos",
+  "projects.emptyBody":
+    "Un proyecto es una vía que trabajas durante varias sesiones. Sus intentos y notas de beta se reúnen en su propia página.",
+  "projects.next": "Siguiente",
 } as const;

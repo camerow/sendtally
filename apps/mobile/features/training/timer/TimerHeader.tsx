@@ -1,10 +1,10 @@
 import React from "react";
 import { View } from "react-native";
 import { t } from "@sendtally/features/i18n";
-import { ON_DARK, ON_DARK_LINE } from "@sendtally/features/workouts";
 import { LIVE_HEADER, MinimiseButton } from "../../../components/MinimiseButton";
 import { Button } from "../components/Button";
 import { IconButton } from "../components/IconButton";
+import { useTimerSurface } from "./TimerSurface";
 
 export type TimerHeaderProps = {
   muted: boolean;
@@ -14,19 +14,25 @@ export type TimerHeaderProps = {
 
 /** Minimise, which leaves the run going on the live bar, then mute and End. */
 export function TimerHeader({ muted, onEnd, onToggleMute }: TimerHeaderProps): React.ReactElement {
+  const s = useTimerSurface();
   return (
     <View style={LIVE_HEADER}>
-      <MinimiseButton color={ON_DARK} />
+      <MinimiseButton color={s.ink} />
       <View style={{ flex: 1 }} />
       <IconButton
         icon={muted ? "muted" : "sound"}
         label={muted ? t("hang.unmute") : t("hang.mute")}
         onPress={onToggleMute}
-        color={ON_DARK}
-        border={ON_DARK_LINE}
+        color={s.ink}
+        border={s.line}
         iconSize={20}
       />
-      <Button label={t("hang.end")} onPress={onEnd} variant="goldText" height={44} />
+      <Button
+        label={t("hang.end")}
+        onPress={onEnd}
+        variant={s.dark ? "goldText" : "plain"}
+        height={44}
+      />
     </View>
   );
 }

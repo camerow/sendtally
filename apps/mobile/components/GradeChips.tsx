@@ -7,95 +7,142 @@ export type GradeChip = { key: string; label: string; colour?: string };
 
 export type GradeChipsProps = {
   chips: readonly GradeChip[];
-  active: string | null;
-  /** The chip the row opens at, so the user's range is in view; a pick never scrolls it. */
+  /** The grade picked, filled in a row; a grid adds a climb on each press and holds none. */
+  active?: string | null;
+  /** The user's usual grade: a row opens at it, and a grid opens at its row and raises the grades either side. */
   startIndex: number;
-  /** Space before the first chip and after the last: the screen's gutter, or none inside a card. */
+  /** One line that scrolls sideways, as a form has, or six to a row with two rows in view, as a dock has. */
+  layout?: "row" | "grid";
+  /** In a row, space before the first chip and after the last: the screen's gutter, or none inside a card. */
   inset?: number;
-  /** Grey chips on white, for a form; the tally's own are on its dark ground. */
-  light?: boolean;
   onPick: (key: string) => void;
 };
 
-const CHIP = 56;
-const GAP = 8;
+const ROW = { chip: 56, height: 44, gap: 8 } as const;
+const GRID = { columns: 6, height: 52, gap: 8, spread: 2 } as const;
 
+/** The one grade picker: grades, or a gym's circuit colours, to press. */
 export function GradeChips({
   chips,
-  active,
+  active = null,
   startIndex,
-  light = false,
+  layout = "row",
   inset = 18,
   onPick,
 }: GradeChipsProps): React.ReactElement {
   const scroller = React.useRef<ScrollView>(null);
   const first = chips[0]?.key;
+  const grid = layout === "grid";
   const open = React.useEffectEvent(() => {
-    scroller.current?.scrollTo({ x: Math.max(0, startIndex - 1) * (CHIP + GAP), animated: false });
+    scroller.current?.scrollTo(
+      grid
+        ? {
+            y:
+              Math.max(0, Math.floor((startIndex - GRID.spread) / GRID.columns)) *
+              (GRID.height + GRID.gap),
+            animated: false,
+          }
+        : { x: Math.max(0, startIndex - 1) * (ROW.chip + ROW.gap), animated: false }
+    );
   });
   React.useEffect(() => open(), [first]);
+  const chip = (c: GradeChip, index: number): React.ReactElement => {
+    const on = c.key === active;
+    const plain = c.colour === undefined;
+    const near = Math.abs(index - startIndex) <= GRID.spread;
+    return (
+      <Pressable
+        key={c.key}
+        onPress={() => onPick(c.key)}
+        accessibilityRole="button"
+        accessibilityState={{ selected: on }}
+        accessibilityLabel={c.label}
+        style={press([
+          { borderRadius: 12, alignItems: "center", justifyContent: "center" },
+          grid
+            ? {
+                flex: 1,
+                height: GRID.height,
+                borderWidth: 1,
+                borderColor: colors.lineOnLightStrong,
+                backgroundColor: c.colour ?? (near ? colors.white : "transparent"),
+              }
+            : {
+                minWidth: ROW.chip,
+                height: ROW.height,
+                flexDirection: "row",
+                gap: 5,
+                paddingHorizontal: 10,
+                backgroundColor: on ? colors.gunmetal : colors.surfaceSoft,
+              },
+        ])}
+      >
+        {!grid && !plain && (
+          <View
+            style={{
+              width: 10,
+              height: 10,
+              borderRadius: 5,
+              backgroundColor: c.colour,
+              borderWidth: 1,
+              borderColor: colors.lineOnLightStrong,
+            }}
+          />
+        )}
+        {(!grid || plain) && (
+          <Text
+            numberOfLines={1}
+            style={
+              grid
+                ? {
+                    fontFamily: near ? fonts.sansSemiBold : fonts.sans,
+                    fontSize: 17,
+                    color: colors.gunmetal,
+                  }
+                : {
+                    fontFamily: fonts.monoSemiBold,
+                    fontSize: 14,
+                    color: on ? colors.white : colors.gunmetal,
+                  }
+            }
+          >
+            {c.label}
+          </Text>
+        )}
+      </Pressable>
+    );
+  };
+  if (!grid)
+    return (
+      <ScrollView
+        ref={scroller}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: ROW.gap, paddingHorizontal: inset }}
+      >
+        {chips.map(chip)}
+      </ScrollView>
+    );
+  const rows = Array.from({ length: Math.ceil(chips.length / GRID.columns) }, (_, r) =>
+    chips.slice(r * GRID.columns, r * GRID.columns + GRID.columns)
+  );
   return (
     <ScrollView
       ref={scroller}
-      horizontal
-      showsHorizontalScrollIndicator={false}
+      style={{ maxHeight: GRID.height * 2 + GRID.gap }}
+      contentContainerStyle={{ gap: GRID.gap }}
+      showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ gap: GAP, paddingHorizontal: inset }}
     >
-      {chips.map((chip) => {
-        const on = chip.key === active;
-        const plain = chip.colour === undefined;
-        return (
-          <Pressable
-            key={chip.key}
-            onPress={() => onPick(chip.key)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={chip.label}
-            style={press({
-              minWidth: CHIP,
-              height: light ? 44 : CHIP,
-              flexDirection: "row",
-              gap: 5,
-              paddingHorizontal: plain || light ? 10 : 0,
-              borderRadius: light ? 12 : 14,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: light
-                ? on
-                  ? colors.gunmetal
-                  : colors.surfaceSoft
-                : (chip.colour ?? "rgba(255,255,255,0.1)"),
-              borderWidth: light ? 0 : 2,
-              borderColor: on ? colors.gold : plain ? "transparent" : "rgba(255,255,255,0.25)",
-            })}
-          >
-            {light && !plain && (
-              <View
-                style={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: 5,
-                  backgroundColor: chip.colour,
-                  borderWidth: 1,
-                  borderColor: colors.lineOnLightStrong,
-                }}
-              />
-            )}
-            {(plain || light) && (
-              <Text
-                style={{
-                  fontFamily: fonts.monoSemiBold,
-                  fontSize: light ? 14 : 16,
-                  color: light && !on ? colors.gunmetal : colors.white,
-                }}
-              >
-                {chip.label}
-              </Text>
-            )}
-          </Pressable>
-        );
-      })}
+      {rows.map((row, r) => (
+        <View key={r} style={{ flexDirection: "row", gap: GRID.gap }}>
+          {row.map((c, i) => chip(c, r * GRID.columns + i))}
+          {Array.from({ length: GRID.columns - row.length }, (_, i) => (
+            <View key={`gap-${i}`} style={{ flex: 1 }} />
+          ))}
+        </View>
+      ))}
     </ScrollView>
   );
 }

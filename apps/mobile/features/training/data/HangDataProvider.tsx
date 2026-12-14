@@ -11,9 +11,19 @@ export type HangDataProviderProps = {
   fallback?: React.ReactNode;
   /** The default fallback inside a detail screen's frame. */
   framed?: boolean;
+  /** The default fallback's shapes while it loads. */
+  skeleton?: React.ReactNode;
+  /** The default fallback's banner when it fails. */
+  failed?: string;
 };
 
-function Loader({ children, fallback, framed }: HangDataProviderProps): React.ReactElement {
+function Loader({
+  children,
+  fallback,
+  framed,
+  skeleton,
+  failed,
+}: HangDataProviderProps): React.ReactElement {
   const api = useApi();
   const { state, reload } = useHang(api);
   const actions = useHangActions(api);
@@ -28,7 +38,13 @@ function Loader({ children, fallback, framed }: HangDataProviderProps): React.Re
     return (
       <>
         {fallback === undefined ? (
-          <LoadState state={state} onRetry={reload} framed={framed} />
+          <LoadState
+            state={state}
+            onRetry={reload}
+            framed={framed}
+            skeleton={skeleton}
+            {...(failed !== undefined && { title: failed })}
+          />
         ) : (
           fallback
         )}

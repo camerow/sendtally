@@ -32,6 +32,8 @@ export type LapsCardProps = {
   about?: About | undefined;
   onHistory?: (() => void) | undefined;
   onFold: () => void;
+  /** Skip for now, on its head. */
+  onSkip?: (() => void) | undefined;
   menu: readonly DetailMenuRow[];
   /** A lap was taken out, for its Undo. */
   onLapRemoved: (lap: number) => void;
@@ -54,6 +56,7 @@ export function LapsCard({
   about,
   onHistory,
   onFold,
+  onSkip,
   menu,
   onLapRemoved,
 }: LapsCardProps): React.ReactElement {
@@ -107,6 +110,7 @@ export function LapsCard({
           about={about}
           {...(onHistory !== undefined && { onHistory })}
           onFold={onFold}
+          onSkip={onSkip}
           menu={menu}
         />
       }

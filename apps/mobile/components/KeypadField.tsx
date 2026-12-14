@@ -16,6 +16,8 @@ export type KeypadFieldProps = FieldSlot & {
   fill?: boolean;
   /** A small box filling its table column, gold when `marked`. Implies no label, like `compact`. */
   cell?: { marked: boolean };
+  /** A tall box with a large number, as the run's dock asks for the set in hand. */
+  big?: boolean;
   /** On the keypad under the value, with Reset when `onReset` is given. */
   note?: string;
   onReset?: () => void;
@@ -55,6 +57,7 @@ export function KeypadField({
   compact = false,
   fill = false,
   cell,
+  big = false,
   note,
   onReset,
   accessibilityLabel = label,
@@ -191,6 +194,13 @@ export function KeypadField({
               shadowOpacity: open ? 0.6 : 0.06,
               shadowRadius: open ? 3 : 0,
             },
+            big && {
+              minHeight: 84,
+              justifyContent: "center",
+              alignItems: "baseline",
+              paddingTop: 18,
+              borderRadius: radius.card,
+            },
           ]}
         >
           <Text
@@ -198,7 +208,7 @@ export function KeypadField({
             style={{
               flexShrink: 1,
               fontFamily: fonts.monoSemiBold,
-              fontSize: cell !== undefined ? 14 : compact ? 15 : 17,
+              fontSize: big ? 40 : cell !== undefined ? 14 : compact ? 15 : 17,
               color: colors.gunmetal,
             }}
           >
@@ -209,7 +219,7 @@ export function KeypadField({
             <Text
               style={{
                 fontFamily: fonts.mono,
-                fontSize: compact ? 12 : 13,
+                fontSize: big ? 15 : compact ? 12 : 13,
                 color: colors.textSecondary,
               }}
             >

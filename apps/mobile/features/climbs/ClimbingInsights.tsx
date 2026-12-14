@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import React from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { CLIMB_PLACES, climbPlaceLabel, useClimbingInsights } from "@sendtally/features/climbs";
@@ -5,138 +6,138 @@ import { t } from "@sendtally/features/i18n";
 import { disciplineLabel } from "@sendtally/features/log-session";
 import type { TrendRange } from "@sendtally/features/trends";
 import { colors, fonts } from "@sendtally/design/tokens";
-import { Pyramid } from "../../components/Pyramid";
-import { PyramidLegend } from "../../components/PyramidLegend";
 import { Segmented } from "../../components/Segmented";
+import { StatTile } from "../../components/StatTile";
 import { useApi } from "../../lib/api";
-import { ClimbsByGrade } from "./ClimbsByGrade";
-import { CountTile } from "./CountTile";
+import { MiniBars } from "../training/insights/MiniBars";
 import { DaysClimbing } from "./DaysClimbing";
-import { GradeBadge } from "./GradeBadge";
-import { sectionLabel } from "./sectionLabel";
+import { InsightsHero } from "./InsightsHero";
+import { SentBar } from "./SentBar";
+
+const GRADES_SHOWN = 4;
+
+function Count({ value, label }: { value: number; label: string }): React.ReactElement {
+  return (
+    <Text
+      style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 38, color: colors.gunmetal }}
+    >
+      {value}
+      <Text style={{ fontFamily: fonts.sans, fontSize: 14, color: colors.textSecondary }}>
+        {` ${label}`}
+      </Text>
+    </Text>
+  );
+}
+
+export type ClimbingInsightsProps = { range: TrendRange };
 
 /**
- * The pyramid of what was sent, the average send, sends, flashes and projects, the days
- * climbed and the top send, counting the climbs workouts logged on the tally alongside the
- * sessions.
+ * Climbing over a range: the hardest send in the hero, then the average RPE, sends by grade and
+ * the days climbed, counting the climbs workouts logged on the tally alongside the sessions.
  */
-export function ClimbingInsights({ range }: { range: TrendRange }): React.ReactElement {
+export function ClimbingInsights({ range }: ClimbingInsightsProps): React.ReactElement {
   const { state, vm, days, discipline, setDiscipline, place, setPlace } = useClimbingInsights(
     useApi(),
     range
   );
+  const [grid, setGrid] = React.useState(false);
+  const grades = vm?.byGrade.slice(0, GRADES_SHOWN) ?? [];
+  const most = Math.max(1, ...grades.map((g) => g.tried));
 
   return (
-    <>
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        <View style={{ flex: 2 }}>
-          <Segmented
-            soft
-            label={t("climbs.discipline")}
-            segments={(["boulder", "route"] as const).map((d) => ({
-              key: d,
-              label: disciplineLabel(d),
-              on: d === discipline,
-              onPress: () => setDiscipline(d),
-            }))}
-          />
-        </View>
-        <View style={{ flex: CLIMB_PLACES.length }}>
-          <Segmented
-            soft
-            label={t("climbs.where")}
-            segments={CLIMB_PLACES.map((p) => ({
-              key: p,
-              label: climbPlaceLabel(p),
-              on: p === place,
-              onPress: () => setPlace(p),
-            }))}
-          />
-        </View>
-      </View>
-      {vm === null ? (
-        state.status === "error" ? (
-          <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.watermelonInk }}>
-            {t("climbs.loadFailed")}
-          </Text>
-        ) : (
-          <ActivityIndicator color={colors.gunmetal} style={{ alignSelf: "flex-start" }} />
-        )
-      ) : (
-        <>
-          <View
-            style={{
-              gap: 8,
-              padding: 14,
-              borderRadius: 16,
-              borderWidth: 1,
-              borderColor: colors.lineOnLight,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <Text accessibilityRole="header" style={sectionLabel}>
-                {t("climbs.sendsByGrade")}
-              </Text>
-              <PyramidLegend inner={t("common.sent")} outer={t("sessionDetail.notYet")} />
-            </View>
-            {vm.pyramid.length === 0 ? (
-              <Text style={{ fontFamily: fonts.sans, fontSize: 14, color: colors.textSecondary }}>
-                {t("climbs.insightsEmpty")}
-              </Text>
-            ) : (
-              <Pyramid
-                rows={vm.pyramid}
-                label={vm.pyramid.map((r) => `${r.gradeLabel}: ${r.countLabel}`).join(". ")}
-              />
-            )}
-          </View>
-          {vm.byGrade.length > 0 && <ClimbsByGrade grades={vm.byGrade} total={vm.byGradeTotal} />}
-          <View style={{ flexDirection: "row", gap: 6 }}>
-            <CountTile value={vm.avgSend ?? "–"} label={t("climbs.avgSendWord")} />
-            <CountTile value={vm.sends} label={t("climbs.sendsWord", { count: vm.sends })} />
-            <CountTile value={vm.flashed} label={t("climbs.flashedWord")} />
-            <CountTile
-              value={vm.projects}
-              label={t("climbs.projectsWord", { count: vm.projects })}
+    <View>
+      {vm?.hardest != null && <InsightsHero hardest={vm.hardest} />}
+      <View style={{ gap: 10, paddingHorizontal: 18, paddingTop: 14 }}>
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={{ flex: 2 }}>
+            <Segmented
+              soft
+              label={t("climbs.discipline")}
+              segments={(["boulder", "route"] as const).map((d) => ({
+                key: d,
+                label: disciplineLabel(d),
+                on: d === discipline,
+                onPress: () => setDiscipline(d),
+              }))}
             />
           </View>
-          <DaysClimbing vm={days} />
-          {vm.hardest !== null && (
-            <View
-              style={{
-                minHeight: 52,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 10,
-                borderBottomWidth: 1,
-                borderBottomColor: colors.lineOnLightSoft,
-              }}
-            >
-              <GradeBadge label={vm.hardest.gradeLabel} />
-              <Text
-                numberOfLines={1}
-                style={{
-                  flex: 1,
-                  fontFamily: fonts.sansSemiBold,
-                  fontSize: 14.5,
-                  color: colors.gunmetal,
-                }}
-              >
-                {vm.hardest.name ?? t("climbs.hardestSend")}
-              </Text>
-              <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.textSecondary }}>
-                {vm.hardest.dateLabel}
-              </Text>
-            </View>
-          )}
-        </>
-      )}
-    </>
+          <View style={{ flex: CLIMB_PLACES.length }}>
+            <Segmented
+              soft
+              label={t("climbs.where")}
+              segments={CLIMB_PLACES.map((p) => ({
+                key: p,
+                label: climbPlaceLabel(p),
+                on: p === place,
+                onPress: () => setPlace(p),
+              }))}
+            />
+          </View>
+        </View>
+        {vm === null ? (
+          state.status === "error" ? (
+            <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.watermelonInk }}>
+              {t("climbs.loadFailed")}
+            </Text>
+          ) : (
+            <ActivityIndicator color={colors.gunmetal} style={{ alignSelf: "flex-start" }} />
+          )
+        ) : (
+          <>
+            <StatTile
+              title={t("climbs.effortAverage")}
+              value={vm.effort.average === null ? "–" : `RPE ${vm.effort.average}/10`}
+              metric={vm.effort.average === null ? undefined : t("climbs.averageWord")}
+              picture={
+                vm.effort.values.length > 1 ? <MiniBars values={vm.effort.values} /> : undefined
+              }
+            />
+            <StatTile
+              title={t("climbs.sendsByGrade")}
+              accessibilityLabel={[
+                t("climbs.sendsByGrade"),
+                ...grades.map(
+                  (g) => `${g.gradeLabel} ${t("climbs.sentOf", { sent: g.sent, tried: g.tried })}`
+                ),
+              ].join(", ")}
+              line={grades.length === 0 ? t("climbs.insightsEmpty") : undefined}
+              picture={
+                grades.length === 0 ? undefined : (
+                  <View style={{ gap: 8 }}>
+                    {grades.map((g) => (
+                      <SentBar
+                        key={g.key}
+                        gradeLabel={g.gradeLabel}
+                        sent={g.sent}
+                        tried={g.tried}
+                        most={most}
+                        short
+                      />
+                    ))}
+                  </View>
+                )
+              }
+              onPress={() =>
+                router.push({ pathname: "/climb/grades", params: { range, discipline } })
+              }
+            />
+            <StatTile
+              title={t("climbs.daysClimbing")}
+              accessibilityLabel={days.label}
+              picture={
+                <View style={{ gap: 14 }}>
+                  <View style={{ flexDirection: "row", gap: 28 }}>
+                    <Count value={days.gym} label={t("climbs.inTheGym")} />
+                    <Count value={days.outside} label={t("climbs.outside")} />
+                  </View>
+                  {grid && <DaysClimbing vm={days} bare />}
+                </View>
+              }
+              onPress={() => setGrid(!grid)}
+            />
+          </>
+        )}
+      </View>
+    </View>
   );
 }

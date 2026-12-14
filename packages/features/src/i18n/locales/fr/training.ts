@@ -13,4 +13,7 @@ export const training = {
   "training.reminderPromptBody":
     "Une notification à {time} les jours où quelque chose est prévu. Modifiable à tout moment dans les réglages.",
   "training.logWorkout": "Noter une séance",
+  "training.couldntLoadWeek": "Impossible de charger ta semaine. Vérifie ta connexion et réessaie.",
+  "training.couldntLoadWeekStale":
+    "Impossible de charger ta semaine. Voici ce que ce téléphone avait.",
 } as const;

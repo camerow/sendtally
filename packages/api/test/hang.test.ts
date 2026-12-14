@@ -60,9 +60,9 @@ const read = async (userId: string): Promise<HangData> =>
 
 async function connectStrava(userId: string): Promise<void> {
   await env.DB.prepare(
-    `INSERT OR IGNORE INTO users (id, timezone, created_at) VALUES (?, 'UTC', '')`
+    `INSERT OR IGNORE INTO users (id, timezone, created_at) VALUES (?, 'UTC', ?)`
   )
-    .bind(userId)
+    .bind(userId, new Date().toISOString())
     .run();
   await env.DB.prepare(
     `INSERT INTO strava_connections

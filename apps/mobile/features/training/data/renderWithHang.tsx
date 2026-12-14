@@ -120,6 +120,8 @@ export type HangWorld = {
   status?: ConnectionStatus;
   /** The built-in library; the test one when left out. */
   library?: BuiltInLibrary;
+  /** The day the screen takes as today; TODAY when left out. */
+  today?: string;
 };
 
 /**
@@ -134,7 +136,11 @@ export async function renderWithHang(
 ): Promise<RenderResult & { actions: MockActions }> {
   const actions = world.actions ?? mockActions();
   const workouts = world.workouts ?? [];
-  const value = { model: hangModel(data, libraryOf(workouts)), actions, today: TODAY };
+  const value = {
+    model: hangModel(data, libraryOf(workouts)),
+    actions,
+    today: world.today ?? TODAY,
+  };
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity, staleTime: Infinity } },
   });

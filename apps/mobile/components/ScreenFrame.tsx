@@ -7,8 +7,9 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import type { LibraryPicture } from "@sendtally/core/hang";
 import { colors } from "@sendtally/design/tokens";
 import { BackButton } from "./BackButton";
+import { DarkBand } from "./DarkBand";
 import { DetailHero } from "./DetailHero";
-import { FloatingBar } from "./FloatingBar";
+import { DarkBar, FloatingBar } from "./FloatingBar";
 import { KeypadScrollView } from "./KeypadScrollView";
 import { ToastFooter } from "./Toast";
 
@@ -95,6 +96,8 @@ export type ScreenFrameProps = {
   sticky?: number[];
   /** Short content sits midway between the header and the footer; long content scrolls as ever. */
   center?: boolean;
+  /** A dark hero at the top of the body, the bar above it on the same gunmetal. */
+  band?: React.ReactNode;
 };
 
 /** A full screen, planning or detail: back, a scrolling body that keeps a field being typed in above the keys, and a footer. */
@@ -110,6 +113,7 @@ export function ScreenFrame({
   dark = false,
   sticky,
   center = false,
+  band,
 }: ScreenFrameProps): React.ReactElement {
   const [keypad, setKeypad] = React.useState(false);
   const [footerHeight, setFooterHeight] = React.useState(0);
@@ -119,39 +123,44 @@ export function ScreenFrame({
   const shown = footer !== undefined && !keypad;
   const pictured = hero.length > 0;
   const floating = pictured && !covered;
+  const banded = band !== undefined && !pictured;
   return (
     <SafeAreaView
-      edges={pictured ? ["bottom"] : ["top", "bottom"]}
+      edges={pictured || banded ? ["bottom"] : ["top", "bottom"]}
       style={{ flex: 1, backgroundColor: dark ? colors.gunmetal : colors.white }}
     >
       {pictured && focused && <StatusBar style={floating ? "light" : "dark"} />}
-      {dark && focused && <StatusBar style="light" />}
+      {(dark || banded) && focused && <StatusBar style="light" />}
+      {banded && <View style={{ height: top, backgroundColor: colors.gunmetal }} />}
       {header ?? (
-        <FloatingBar.Provider value={floating}>
-          <View
-            style={[
-              {
-                flexDirection: "row",
-                justifyContent: "space-between",
-                alignItems: "center",
-                paddingHorizontal: 18,
-                paddingTop: 6,
-              },
-              pictured && {
-                position: "absolute",
-                zIndex: 2,
-                left: 0,
-                right: 0,
-                minHeight: top + BAR_HEIGHT,
-                paddingTop: top + 6,
-                backgroundColor: covered ? colors.white : "transparent",
-              },
-            ]}
-          >
-            <BackButton label={backLabel} onPress={onBack} />
-            {action}
-          </View>
-        </FloatingBar.Provider>
+        <DarkBar.Provider value={banded}>
+          <FloatingBar.Provider value={floating}>
+            <View
+              style={[
+                {
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  paddingHorizontal: 18,
+                  paddingTop: 6,
+                },
+                banded && { backgroundColor: colors.gunmetal, paddingBottom: 2 },
+                pictured && {
+                  position: "absolute",
+                  zIndex: 2,
+                  left: 0,
+                  right: 0,
+                  minHeight: top + BAR_HEIGHT,
+                  paddingTop: top + 6,
+                  backgroundColor: covered ? colors.white : "transparent",
+                },
+              ]}
+            >
+              <BackButton label={backLabel} onPress={onBack} />
+              {action}
+            </View>
+          </FloatingBar.Provider>
+        </DarkBar.Provider>
       )}
       <KeyboardAvoider>
         {pictured ? (
@@ -161,7 +170,7 @@ export function ScreenFrame({
         ) : (
           <KeypadScrollView
             onKeypadChange={setKeypad}
-            stickyHeaderIndices={sticky}
+            stickyHeaderIndices={banded ? sticky?.map((i) => i + 1) : sticky}
             contentContainerStyle={{
               gap: 20,
               paddingTop: 8,
@@ -170,6 +179,13 @@ export function ScreenFrame({
               ...(center ? { flexGrow: 1, justifyContent: "center" } : {}),
             }}
           >
+            {banded && (
+              <DarkBand
+                style={{ marginHorizontal: -18, marginTop: -8, marginBottom: -4, paddingTop: 4 }}
+              >
+                {band}
+              </DarkBand>
+            )}
             {children}
           </KeypadScrollView>
         )}

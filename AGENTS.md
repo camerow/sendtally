@@ -186,8 +186,10 @@ A design or a build that breaks one is not ready for review.
   An exercise has one row anatomy in the workout page, the run, the review and the finished workout, and one component per platform draws it for every workout kind.
   A kind adds fields to the shared row; it does not get a row component of its own.
 
-The Workout states artifact (https://claude.ai/artifact/J8ec8noddsaU7kXUz33z1H) draws every workout screen under these rules, for each workout kind, as it was and as approved on 2026-11-19.
-Check a change to a workout screen against it, for every kind, before building.
+The mobile redesign canvas ("Sendtally mobile redesign: everything in one place", https://claude.ai/artifact/Mq9j1mF7ff9uFP3UU31wZm) is the reference for every mobile screen: training, climbing, and the empty, loading and error states, as Will approved it on 2026-12-13.
+Its Start here page lists what is settled and what is still open.
+Check a change to a screen against it, for every workout kind, before building.
+It supersedes the Workout states artifact (https://claude.ai/artifact/J8ec8noddsaU7kXUz33z1H, 2026-11-19): where the two differ, such as the run's dock, flat set rows, and inline Skip for now and Add set, the canvas wins.
 
 ## Migration order
 

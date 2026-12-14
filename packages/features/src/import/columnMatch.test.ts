@@ -51,7 +51,7 @@ describe("requestColumns", () => {
       ["Climb", "Problem", "The Hulk"],
       ["Grade", "Grade", "V6"],
       ["Sent or attempt", "Sent?", "y is a send · n is an attempt"],
-      ["Tries", null, ""],
+      ["Attempts", null, ""],
       ["Where", null, ""],
       ["Climb notes", null, ""],
     ]);

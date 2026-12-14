@@ -71,7 +71,7 @@ export const journal = {
   "journal.hintTrip": "Résume et regroupe des séances dans un voyage",
   "journal.hintInjury": "Suis une nouvelle blessure et son évolution",
   "journal.tripDaysClimbed": "Jours grimpés",
-  "journal.tripAverageRpe": "Effort moyen",
+  "journal.tripAverageRpe": "RPE moyen",
   "journal.dayByDay": "Jour par jour",
   "journal.alreadyOngoing": "Déjà en cours",
   "journal.carriedInNote":

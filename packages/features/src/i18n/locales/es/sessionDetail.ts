@@ -20,4 +20,10 @@ export const sessionDetail = {
   "sessionDetail.backToSession": "Volver a la sesión",
   "sessionDetail.backSession": "Sesión",
   "sessionDetail.notYet": "Intentadas",
+  "sessionDetail.sentAttempt": "Encadenado, intento {n}",
+  "sessionDetail.climbsNewest": "Vías, las más recientes primero",
+  "sessionDetail.topSend": "Mejor encadene",
+  "sessionDetail.readOnly": "{board} · solo lectura",
+  "sessionDetail.legacyNote":
+    "Se guarda como historial de antes de septiembre de 2026. Puedes borrarla, pero no editarla.",
 } as const;

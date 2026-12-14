@@ -5,5 +5,5 @@ export const libraryTitle = (part: LibraryPart): string =>
   part === "blocks"
     ? t("plan.trainingBlocks")
     : part === "workouts"
-      ? t("workouts.workoutLibrary")
-      : t("workouts.exerciseLibrary");
+      ? t("plan.tabWorkouts")
+      : t("workouts.exercises");

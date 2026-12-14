@@ -116,9 +116,11 @@ describe("workoutsDone", () => {
     ]);
     expect(max?.sessions[2]).toEqual({
       id: "h-last",
+      date: "2026-10-25",
       dateLabel: "Sun, Oct 25",
       detail: "1m · 6 of 6 hangs",
       rpe: "RPE 9",
+      rpeValue: 9,
     });
     expect(max?.total).toBe(5);
     expect(vm.category[0]?.rows[0]?.sessions[0]).toMatchObject({ detail: "1h 30m", rpe: null });

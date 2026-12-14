@@ -51,7 +51,7 @@ export const trends = {
   "trends.flashRate": "Porcentaje de flash",
   "trends.onsightFlashRate": "Porcentaje de a vista + flash",
   "trends.firstTrySends": "Encadenes al primer pegue",
-  "trends.triesPerSend": "Pegues por encadene",
+  "trends.triesPerSend": "Intentos por encadene",
   "trends.avgGoesBeforeSend": "Pegues medios antes de encadenar",
   "trends.avgSessionRpe": "RPE medio por sesión",
   "trends.daysClimbing": "Días escalando",

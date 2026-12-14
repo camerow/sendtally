@@ -36,4 +36,6 @@ export const summary = {
   "summary.climbsDown_other": "−{count} escaladas vs. la última vez",
   "summary.sentOf": "{sent} de {of} encadenadas",
   "summary.notRated": "Sin valorar",
+  "summary.stravaFailedBanner": "No se pudo publicar en Strava. Nada se publicó dos veces.",
+  "summary.postedToStrava": "Publicada en Strava",
 } as const;

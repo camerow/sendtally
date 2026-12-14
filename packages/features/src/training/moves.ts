@@ -42,6 +42,15 @@ export function canMoveTo(
   );
 }
 
+/**
+ * The days a run can be offered in a reschedule: from today to the end of its week, or of this
+ * week for a run missed in a week gone by.
+ */
+export function daysLeftFor(o: Occurrence, today: CalendarDate): CalendarDate[] {
+  const monday = weekStart(plannedOn(o) < weekStart(today) ? today : plannedOn(o));
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((d) => d >= today);
+}
+
 /** A planned run moved to a day, kept against the day it was planned on. */
 export const moveOf = (o: Occurrence, to: CalendarDate): PlanChange => ({
   membershipId: o.membership.id,

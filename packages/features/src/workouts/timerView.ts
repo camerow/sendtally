@@ -17,6 +17,7 @@ import type { HangModel } from "../hang/model";
 import { timerText, type TimerText } from "../hang/timerText";
 import { t } from "../i18n";
 import { phaseLook, type PhaseLook } from "./phaseLook";
+import { phaseSurface, type PhaseSurface } from "./phaseSurface";
 import type { TimerRun } from "./runParams";
 import type { PlannedRun } from "./usePlannedRun";
 
@@ -36,6 +37,8 @@ export type TimerView = TimerText & {
   /** "20 mm" on a hang, none on a ground pull. */
   edge: string | null;
   look: PhaseLook;
+  /** The whole screen in the phase's colours. */
+  surface: PhaseSurface;
   working: boolean;
   /** Lifted on a pull, Pause or Resume otherwise. */
   primary: string;
@@ -64,6 +67,7 @@ export function timerView(
     gripId: grips[phase.item] ?? current.grip,
     edge: current.kind === "hang" ? t("hang.edgeMm", { n: setup.edgeMm }) : null,
     look: phaseLook(working, phase.kind === "ready" && run.index === 0),
+    surface: phaseSurface(phase.kind, paused),
     working,
     primary: pull ? t("hang.lifted") : pause,
     ring: pull ? t("hang.logLift") : pause,

@@ -291,3 +291,62 @@ export function withoutClimbNote(
     c.id !== climbId ? c : { ...c, notes: c.notes.filter((n) => n.id !== noteId) }
   );
 }
+
+/** Open projects climbed at a gym before, most recently tried first. */
+export function projectsAtGym(
+  climbs: readonly ClimbSummary[],
+  sessions: readonly SessionWithClimbs[],
+  gymId: string | undefined
+): ClimbSummary[] {
+  if (gymId === undefined) return [];
+  const here = new Set(
+    sessions
+      .filter((s) => s.gym_id === gymId)
+      .flatMap((s) => s.climbs.map((c) => climbKey(c.name)))
+      .filter((key) => key !== "")
+  );
+  return projectsOf([...climbs]).filter(
+    (c) => projectStatus(c) === "open" && here.has(climbKey(c.name))
+  );
+}
+
+export type ProjectSentVM = { attemptsLabel: string; bars: ProjectBar[] };
+
+/**
+ * A project sent in the live session: its attempts over every session with today's added, and
+ * the chain ending at today's send. The live session's own saved copy, when there is one, is
+ * left out of the past so today counts once.
+ */
+export function projectSentVM(
+  climb: ClimbSummary,
+  sessions: readonly SessionWithClimbs[],
+  todayTries: number,
+  liveFingerprint: string | undefined
+): ProjectSentVM {
+  const past = projectSessions(
+    climb,
+    sessions.filter((s) => s.fingerprint !== liveFingerprint)
+  );
+  const rows: ProjectSessionVM[] = [
+    ...past,
+    {
+      fingerprint: "",
+      day: "",
+      weekday: "",
+      dateLabel: t("tally.sentToday"),
+      title: "",
+      metaLabel: "",
+      attempts: todayTries,
+      sent: true,
+      note: null,
+    },
+  ];
+  const attempts = rows.reduce((n, r) => n + r.attempts, 0);
+  return {
+    attemptsLabel: t("tally.attemptsOverSessions", {
+      attempts: t("tally.tryCount", { count: attempts }),
+      sessions: t("sessions.sessionCount", { count: rows.length }),
+    }),
+    bars: bars(rows),
+  };
+}

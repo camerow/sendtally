@@ -42,7 +42,7 @@ describe("exercise trends", () => {
     await renderWithHang(<ExerciseGroups groups={groups} />, hangData(), {
       exercises: [anExercise("e1", "Pull-up", "strength")],
     });
-    const pullUp = screen.getByLabelText("Pull-up, 2 times, +5 kg");
+    const pullUp = screen.getByLabelText("Pull-up, 10 kg, +5 kg");
     expect(pullUp.props.accessibilityRole).toBe("button");
     await fireEvent.press(pullUp);
     expect(router.push).toHaveBeenCalledWith({ pathname: "/exercise/[id]", params: { id: "e1" } });
@@ -73,9 +73,30 @@ describe("exercise trends", () => {
     expect(screen.queryByLabelText("Compare exercises")).toBeNull();
   });
 
-  it("draws a sparkline from two points, none from one", async () => {
+  it("reads a grip's best as the load added to the hang, BW with none, in the user's unit", async () => {
+    const bodyweight: ExerciseGroupVM[] = [
+      {
+        kind: "hangboard",
+        rows: [
+          { key: "half", name: "Half crimp", count: 1, values: [0], change: 0, metric: "load" },
+          { key: "open", name: "Open hand", count: 1, values: [4], change: 0, metric: "load" },
+        ],
+      },
+    ];
+    const base = hangData();
+    await renderWithHang(
+      <ExerciseGroups groups={bodyweight} />,
+      hangData({ settings: { ...base.settings, units: "lb" } })
+    );
+    expect(screen.getByLabelText("Half crimp, BW, Same")).toBeTruthy();
+    expect(screen.queryByText(/^0 (lb|kg)$/)).toBeNull();
+    expect(screen.getByLabelText(/^Open hand, \+\d+(\.\d+)? lb, Same$/)).toBeTruthy();
+  });
+
+  it("heads the rows Best set and Change, and says Same where the best did not move", async () => {
     await renderWithHang(<ExerciseGroups groups={groups} />);
-    expect(screen.getAllByTestId("sparkline")).toHaveLength(1);
+    expect(screen.getByText("Best set · Change")).toBeTruthy();
+    expect(screen.getByLabelText(/^Dips, 0 kg, Same$/)).toBeTruthy();
   });
 
   it("leaves a row with nowhere to go as a plain row", async () => {

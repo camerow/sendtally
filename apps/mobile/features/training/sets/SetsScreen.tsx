@@ -1,14 +1,23 @@
 import { router } from "expo-router";
 import { WithWeightUnit } from "../data/WithWeightUnit";
 import { useHangData } from "../data/HangDataContext";
-import type { WeightUnit } from "@sendtally/core/hang";
+import type { SetDone, WeightUnit } from "@sendtally/core/hang";
 import React from "react";
 import { restAfterItem } from "@sendtally/core/hang";
 import { Alert, Pressable, Text, View } from "react-native";
 import { KeyboardAvoider } from "../../../components/KeyboardAvoider";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors } from "@sendtally/design/tokens";
-import { climbingDoseLine, foldedLine, useActivities } from "@sendtally/features/activities";
+import {
+  climbingDoseLine,
+  foldedLine,
+  useActivities,
+  withRpe,
+} from "@sendtally/features/activities";
+import { elapsedClock } from "@sendtally/features/sessions";
+import { RunDock } from "../../../components/RunDock";
+import { RunOptionsSheet } from "./RunOptionsSheet";
+import { SetDoneFields } from "./SetDoneFields";
 import { exerciseAbout } from "@sendtally/features/exercises";
 import { useGrips } from "@sendtally/features/hang";
 import { formatNumber, t } from "@sendtally/features/i18n";
@@ -16,7 +25,6 @@ import { useLiveSession } from "@sendtally/features/log-session";
 import { useExercises } from "@sendtally/features/statistics";
 import {
   climbRows,
-  afterKey,
   heldSeconds,
   gripTimerLabel,
   setKey,
@@ -24,6 +32,7 @@ import {
   type SetAt,
   type WorkoutRun,
   checklistLine,
+  discardRunBody,
   supersetMembers,
   supersetRoundsTitle,
   type RunGroup,
@@ -35,15 +44,16 @@ import { exerciseTallyStorage } from "../../../lib/exerciseTallyStorage";
 import { GymSheet } from "../../live-session/GymSheet";
 import { LiveClimbEditor } from "../../live-session/LiveClimbEditor";
 import { liveRun } from "../../live-session/liveRun";
+import { confirmDestructive } from "../../../lib/confirmDestructive";
+import { goBack } from "../../../lib/goBack";
 import { ClimbCard } from "../climbing/ClimbCard";
+import { GradePicker } from "../climbing/GradePicker";
 import { LapsCard } from "../climbing/LapsCard";
 import { useWorkoutTally } from "../climbing/useWorkoutTally";
-import { Button } from "../components/Button";
 import { PlayerHeader } from "../components/PlayerHeader";
 import { logRun } from "../data/workoutRunParams";
 import { HoldButton } from "../hold/HoldButton";
 import { HoldRow } from "../hold/HoldRow";
-import { RestPreview } from "../rest/RestPreview";
 import { RestRow } from "../rest/RestRow";
 import { type } from "../type";
 import type { DetailMenuRow } from "../components/types";
@@ -143,10 +153,10 @@ function SetsScreenBody({
     rest.rest?.at === key && (
       <RestRow rest={rest.rest} left={rest.left} onMore={rest.more} onSkip={rest.skip} />
     );
-  const restBetween = (item: number): React.ReactNode =>
-    restAt(afterKey(item)) || (
-      <RestPreview seconds={restAfterItem(items, item, run.exerciseRestS)} />
-    );
+  const restLabel = (item: number): string | undefined => {
+    const seconds = restAfterItem(items, item, run.exerciseRestS);
+    return seconds > 0 ? t("activities.restPreview", { time: elapsedClock(seconds) }) : undefined;
+  };
   const gripOf = (i: number): GripCardProps | undefined => {
     const k = part?.places.indexOf(i) ?? -1;
     const planned = part?.planned.items[k];
@@ -235,7 +245,6 @@ function SetsScreenBody({
     ...g.members.map((m) => removeRow(m, t("workouts.removeExercise", { name: nameOf(m) }))),
   ];
   const menu = (i: number): DetailMenuRow[] => [
-    { icon: "skip", title: t("workouts.skipForNow"), onPress: () => player.skip(i) },
     ...(player.canMove(i, -1)
       ? [
           {
@@ -257,6 +266,112 @@ function SetsScreenBody({
     removeRow(i, t("workouts.removeShort")),
   ];
 
+  const { current } = player;
+  const setsOfItem = (m: number): number => shown.find((d) => d.item === m)?.sets.length ?? 0;
+  const tickedOf = (m: number): number =>
+    Array.from({ length: setsOfItem(m) }, (_, set) => setKey({ item: m, set })).filter((k) =>
+      ticked.has(k)
+    ).length;
+  const shareOf = (members: readonly number[]): number => {
+    const all = members.reduce((n, m) => n + setsOfItem(m), 0);
+    return all === 0 ? 0 : members.reduce((n, m) => n + tickedOf(m), 0) / all;
+  };
+  const allSets = order.reduce((n, m) => n + setsOfItem(m), 0);
+  const progress = allSets === 0 ? 0 : order.reduce((n, m) => n + tickedOf(m), 0) / allSets;
+  const restProp = (item: number): { rest?: string } => {
+    const label = restLabel(item);
+    return label === undefined ? {} : { rest: label };
+  };
+  const [options, setOptions] = React.useState(false);
+  const inlineRest =
+    rest.rest !== null &&
+    items.some((_, k) => player.tallyOf(k) !== null && rest.rest?.at.startsWith(`${k}:`));
+  const bandRest =
+    rest.rest === null || inlineRest ? null : (
+      <RestRow rest={rest.rest} left={rest.left} onMore={rest.more} onSkip={rest.skip} dock />
+    );
+  const climbDockAt =
+    current === null &&
+    !player.allDone &&
+    player.climbAt !== null &&
+    player.tallyOf(player.climbAt) !== "laps"
+      ? player.climbAt
+      : null;
+  const dock =
+    current !== null ? dockFor(current) : climbDockAt !== null ? climbDock(climbDockAt) : null;
+  function climbDock(i: number): React.ComponentProps<typeof RunDock> | null {
+    const item = items[i];
+    if (item === undefined) return null;
+    const picked = climbRows(draft, i, player.climbPlan(i), climbs.now).find((r) => r.picked);
+    const history = openExerciseHistory(mine, item.exercise);
+    return {
+      set: {
+        name: nameOf(i),
+        line: t("tally.setLabel", { set: picked?.set ?? 1 }),
+        ...(history !== undefined && { onHistory: history }),
+      },
+      children: (
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <GradePicker tally={climbs} />
+        </View>
+      ),
+    };
+  }
+  function dockFor(c: SetAt): React.ComponentProps<typeof RunDock> | null {
+    const item = items[c.item];
+    const set = shown.find((d) => d.item === c.item)?.sets[c.set];
+    if (item === undefined || set === undefined) return null;
+    const lines = player.checklist(c.item);
+    if (lines !== null) return null;
+    const group = player.groups.find((x) => x.members.includes(c.item));
+    const rounds = group === undefined ? 0 : Math.max(...group.members.map(setsOfItem));
+    const name = titleOf(c.item);
+    const line =
+      group !== undefined
+        ? t("activities.roundOf", { round: c.set + 1, rounds })
+        : t("hang.setOf", { set: c.set + 1, sets: setsOfItem(c.item) });
+    const cue = exerciseAbout(mine, item.exercise, nameOf(c.item))
+      ?.description.split("\n")[0]
+      ?.trim();
+    const grip = gripOf(c.item);
+    const label = t("activities.setOf", { exercise: name, n: c.set + 1 });
+    const rpeTarget = item.dose.targetRpe ?? runWorkout?.targetRpe ?? undefined;
+    const history =
+      grip !== undefined
+        ? () => router.push({ pathname: "/grip/[id]", params: { id: item.exercise } })
+        : openExerciseHistory(mine, item.exercise);
+    const change = (value: SetDone): void => player.change(c.item, c.set, value);
+    const body =
+      player.holdTarget(c) !== null ? (
+        go(c)
+      ) : (
+        <SetDoneFields
+          set={set}
+          lifting={player.lifting(c.item)}
+          unit={unit}
+          label={label}
+          big
+          {...(grip !== undefined && { hangs: true, defaultLoadKg: grip.loadKg })}
+          onChange={change}
+        />
+      );
+    return {
+      set: {
+        name,
+        line,
+        ...(cue !== undefined && { cue }),
+        ...(history !== undefined && { onHistory: history }),
+      },
+      children: body,
+      tick: { label, onPress: () => player.toggle(c) },
+      rpe: {
+        value: set.rpe ?? null,
+        ...(rpeTarget !== undefined && { target: rpeTarget }),
+        onChange: (n: number | null) => change(withRpe(set, n ?? 0)),
+      },
+    };
+  }
+
   return (
     <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: colors.white }}>
       <KeyboardAvoider>
@@ -275,19 +390,19 @@ function SetsScreenBody({
                 style={{ gap: 10 }}
               >
                 <PlayerHeader
-                  kind={run.kind}
                   title={run.title}
                   workoutId={run.workoutId}
                   startedAt={player.startedAt}
-                  position={player.position}
+                  progress={progress}
                   bare={run.items.length === 0}
+                  onOptions={() => setOptions(true)}
                   gym={
                     climbing
                       ? { name: climbs.gym?.name, onPick: () => setPickingGym(true) }
                       : undefined
                   }
                 />
-                {order.map((i, at) => {
+                {order.map((i) => {
                   const item = items[i];
                   const d = shown.find((x) => x.item === i);
                   if (item === undefined || d === undefined) return null;
@@ -310,6 +425,8 @@ function SetsScreenBody({
                               Math.max(...g.members.map((m) => player.live[m]?.dose.sets ?? 0))
                             )}
                             done={allDone}
+                            progress={shareOf(g.members)}
+                            {...restProp(last)}
                             onOpen={() => g.members.forEach((m) => player.open(m))}
                           />
                         ) : (
@@ -319,28 +436,29 @@ function SetsScreenBody({
                             done={shown}
                             lifting={player.lifting}
                             ticked={ticked}
+                            current={
+                              current !== null && g.members.includes(current.item) ? current : null
+                            }
                             selected={player.selected}
                             unit={unit}
                             onChange={(a, value) => player.change(a.item, a.set, value)}
                             onToggle={player.toggle}
                             holdRow={holdRow}
-                            go={go}
-                            restUnder={(a) => restAt(setKey(a))}
+                            {...restProp(last)}
                             onSelect={player.select}
                             onRemoveSet={player.removeSet}
                             onAddRound={() => player.addSet(i)}
                             onFold={() => g.members.forEach((m) => player.fold(m))}
+                            onSkip={() => g.members.forEach((m) => player.skip(m))}
                             menu={groupMenu(g)}
                             onHistory={(m) => openExerciseHistory(mine, items[m]?.exercise ?? "")}
                           />
                         )}
-                        {order.indexOf(last) < order.length - 1 && restBetween(last)}
                       </React.Fragment>
                     );
                   }
                   const climbItem = player.climbing(i);
                   const skipped = player.skipped(i);
-                  const between = at < order.length - 1 && restBetween(i);
                   if (climbItem !== null) {
                     const about = exerciseAbout(mine, item.exercise, nameOf(i));
                     const card = player.folded(i) ? (
@@ -352,6 +470,8 @@ function SetsScreenBody({
                             : (climbItem.logged ?? climbingDoseLine(item.dose, climbItem.measure))
                         }
                         done={!skipped && climbItem.logged !== null}
+                        progress={0}
+                        {...restProp(i)}
                         onOpen={() => player.open(i)}
                       />
                     ) : climbItem.measure === "laps" ? (
@@ -368,6 +488,7 @@ function SetsScreenBody({
                         about={about}
                         onHistory={openExerciseHistory(mine, item.exercise)}
                         onFold={() => player.fold(i)}
+                        onSkip={() => player.skip(i)}
                         menu={menu(i)}
                         onLapRemoved={(lap) => setLapRemoved({ item: i, name: nameOf(i), lap })}
                       />
@@ -379,6 +500,7 @@ function SetsScreenBody({
                         unit={unit}
                         tally={climbs}
                         picking={player.climbAt === i}
+                        pickerInDock={climbDockAt === i && !keypad}
                         onPress={() => player.climbOn(i)}
                         onPressSet={(set) => player.pressSet(i, set)}
                         onAddSet={() => player.addSet(i)}
@@ -392,17 +514,13 @@ function SetsScreenBody({
                         about={about}
                         onHistory={openExerciseHistory(mine, item.exercise)}
                         onFold={() => player.fold(i)}
+                        onSkip={() => player.skip(i)}
                         menu={menu(i)}
                         onEdit={setEditing}
                         onWallTime={(set, onS) => climbs.setWallTime(i, set, onS)}
                       />
                     );
-                    return (
-                      <React.Fragment key={i}>
-                        {card}
-                        {between}
-                      </React.Fragment>
-                    );
+                    return <React.Fragment key={i}>{card}</React.Fragment>;
                   }
                   const lines = player.checklist(i);
                   const tickedLine = (set: number): boolean => ticked.has(setKey({ item: i, set }));
@@ -421,6 +539,11 @@ function SetsScreenBody({
                                   )
                             }
                             done={!skipped && lines.every((_, n) => tickedLine(n))}
+                            progress={
+                              lines.length === 0
+                                ? 0
+                                : lines.filter((_, n) => tickedLine(n)).length / lines.length
+                            }
                             onOpen={() => player.open(i)}
                           />
                         ) : (
@@ -429,10 +552,10 @@ function SetsScreenBody({
                             ticked={tickedLine}
                             onToggle={(set) => player.toggle({ item: i, set })}
                             onFold={() => player.fold(i)}
+                            onSkip={() => player.skip(i)}
                             menu={menu(i)}
                           />
                         )}
-                        {between}
                       </React.Fragment>
                     );
                   const grip = gripOf(i);
@@ -451,6 +574,8 @@ function SetsScreenBody({
                             d.sets.length > 0 &&
                             d.sets.every((_, set) => ticked.has(setKey({ item: i, set })))
                           }
+                          progress={shareOf([i])}
+                          {...restProp(i)}
                           onOpen={() => player.open(i)}
                         />
                       ) : (
@@ -460,18 +585,19 @@ function SetsScreenBody({
                           lifting={player.lifting(i)}
                           eachSide={player.sided(item.exercise)}
                           ticked={ticked}
+                          current={current?.item === i ? current.set : null}
                           selected={player.selected}
                           unit={unit}
                           onChange={(set, value) => player.change(i, set, value)}
                           onToggle={(set) => player.toggle({ item: i, set })}
                           holdRow={(set) => holdRow({ item: i, set })}
-                          go={(set) => go({ item: i, set })}
-                          restUnder={(set) => restAt(setKey({ item: i, set }))}
+                          {...restProp(i)}
                           about={exerciseAbout(mine, item.exercise, nameOf(i))}
                           onSelect={(set) => player.select({ item: i, set })}
                           onRemoveSet={(set) => player.removeSet({ item: i, set })}
                           onAddSet={() => player.addSet(i)}
                           onFold={() => player.fold(i)}
+                          onSkip={() => player.skip(i)}
                           menu={menu(i)}
                           {...(grip === undefined
                             ? { onHistory: openExerciseHistory(mine, item.exercise) }
@@ -485,7 +611,6 @@ function SetsScreenBody({
                               })}
                         />
                       )}
-                      {between}
                     </React.Fragment>
                   );
                 })}
@@ -547,19 +672,29 @@ function SetsScreenBody({
             onClose={() => setPickingGym(false)}
           />
         )}
-        {!keypad && (
-          <View
-            style={{
-              paddingTop: 12,
-              paddingHorizontal: 18,
-              paddingBottom: 10,
-              borderTopWidth: 1,
-              borderTopColor: colors.lineOnLight,
-            }}
-          >
-            <Button label={t("activities.finish")} onPress={finish} variant="primary" height={54} />
-          </View>
+        {!keypad && (dock !== null || player.allDone || bandRest !== null) && (
+          <RunDock
+            {...(dock ?? {})}
+            {...(player.allDone && { finish: { label: t("activities.finish"), onPress: finish } })}
+            rest={bandRest}
+          />
         )}
+        <RunOptionsSheet
+          visible={options}
+          onClose={() => setOptions(false)}
+          onFinishEarly={finish}
+          onDiscard={() =>
+            confirmDestructive({
+              title: t("hang.discardRunTitle"),
+              body: discardRunBody(liveRun.read()),
+              action: t("hang.discard"),
+              onConfirm: () => {
+                goBack();
+                liveRun.clear();
+              },
+            })
+          }
+        />
       </KeyboardAvoider>
     </SafeAreaView>
   );

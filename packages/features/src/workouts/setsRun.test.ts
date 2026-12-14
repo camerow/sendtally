@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   afterKey,
+  currentSet,
   exercisePosition,
   itemDone,
   restAfterTick,
@@ -88,5 +89,23 @@ describe("the exercise counter beside a checklist", () => {
     const list = (k: number): string | null => (k === 0 ? null : String(k));
     const behind = (k: number): boolean => k === 1 || k === 2;
     expect(exercisePosition([0, 1, 2, 3], 0, list, behind)).toEqual({ at: 3, of: 3 });
+  });
+});
+
+describe("currentSet", () => {
+  it("is the first set not yet ticked", () => {
+    expect(currentSet([0, 1], { item: 1, set: 2 }, null)).toEqual({ item: 1, set: 2 });
+  });
+
+  it("gives way to a climbing card that comes first", () => {
+    expect(currentSet([2, 0, 1], { item: 0, set: 0 }, 2)).toBeNull();
+  });
+
+  it("stays on a set that comes before the climbing card", () => {
+    expect(currentSet([0, 2], { item: 0, set: 1 }, 2)).toEqual({ item: 0, set: 1 });
+  });
+
+  it("is null once every set is ticked", () => {
+    expect(currentSet([0], null, null)).toBeNull();
   });
 });

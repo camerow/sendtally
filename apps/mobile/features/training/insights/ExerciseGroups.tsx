@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import React from "react";
-import { Pressable, View } from "react-native";
-import { colors } from "@sendtally/design/tokens";
+import { Pressable, Text, View } from "react-native";
+import { colors, fonts } from "@sendtally/design/tokens";
 import { kindLabel } from "@sendtally/features/activities";
 import { canCompareGrips } from "@sendtally/features/hang";
 import { t } from "@sendtally/features/i18n";
@@ -16,7 +16,6 @@ import { press } from "../../../lib/press";
 import { HangIcon } from "../components/HangIcon";
 import { Label } from "../components/Label";
 import { useHangData } from "../data/HangDataContext";
-import { KIND_LOOK } from "@sendtally/features/training";
 import { ExerciseTrendRow } from "./ExerciseTrendRow";
 
 /** Every exercise in range, grouped by kind, the most done first; each opens its trend, a grip its own screen. */
@@ -42,8 +41,8 @@ export function ExerciseGroups({
 
   return (
     <View style={{ gap: 12 }}>
-      <Label color={colors.gunmetal} style={{ paddingTop: 2 }}>
-        {t("statistics.exercisesMostDone")}
+      <Label small color={colors.textSecondary} style={{ alignSelf: "flex-end" }}>
+        {`${t("statistics.bestSet")} · ${t("statistics.change")}`}
       </Label>
       {groups.map((g) => (
         <View key={g.kind}>
@@ -55,9 +54,7 @@ export function ExerciseGroups({
                 alignItems: "center",
               }}
             >
-              <Label small color={KIND_LOOK.hangboard.ink}>
-                {kindLabel(g.kind)}
-              </Label>
+              <Text style={groupHead}>{kindLabel(g.kind)}</Text>
               {canCompareGrips(model.sessions) && (
                 <Pressable
                   onPress={() => router.push("/grip/compare")}
@@ -79,15 +76,14 @@ export function ExerciseGroups({
               )}
             </View>
           ) : (
-            <Label small color={colors.textSecondary}>
-              {kindLabel(g.kind)}
-            </Label>
+            <Text style={groupHead}>{kindLabel(g.kind)}</Text>
           )}
           {g.rows.map((row) => (
             <ExerciseTrendRow
               key={row.key}
               row={row}
               unit={unit}
+              hang={g.kind === "hangboard"}
               onPress={openOf(g.kind, row.key)}
             />
           ))}
@@ -96,3 +92,10 @@ export function ExerciseGroups({
     </View>
   );
 }
+
+const groupHead = {
+  paddingTop: 10,
+  fontFamily: fonts.sansSemiBold,
+  fontSize: 16,
+  color: colors.gunmetal,
+} as const;

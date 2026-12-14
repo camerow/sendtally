@@ -1,99 +1,135 @@
 import { router } from "expo-router";
 import React from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import { randomUUID } from "expo-crypto";
-import { useClimb, type ProjectNoteVM } from "@sendtally/features/climbs";
+import {
+  projectBars,
+  summaryGradeLabel,
+  useClimb,
+  useClimbs,
+  type ProjectNoteVM,
+} from "@sendtally/features/climbs";
+import { useDisplayScales } from "@sendtally/features/settings";
 import { t } from "@sendtally/features/i18n";
+import { colors, fonts } from "@sendtally/design/tokens";
+import { HeroFrame } from "../../components/HeroFrame";
 import { NoteRow } from "../../components/NoteRow";
-import { ScreenFrame } from "../../components/ScreenFrame";
 import { SectionHeading } from "../../components/SectionHeading";
 import { useApi } from "../../lib/api";
 import { Button } from "../training/components/Button";
-import { DetailActions } from "../training/components/DetailActions";
+import { DetailMenu } from "../training/components/DetailMenu";
 import { deleteRow } from "../training/components/deleteRow";
+import { Label } from "../training/components/Label";
 import { LoadState } from "../training/data/LoadState";
-import { HistoryList } from "../training/history/HistoryList";
-import { SummaryTiles } from "../training/summary/SummaryTiles";
 import { AddNoteSheet } from "../../components/AddNoteSheet";
-import { ClimbingHero } from "./ClimbingHero";
-import { ClimbPill } from "./ClimbPill";
+import { attemptProject } from "../live-session/attemptProject";
+import { GradeTag } from "./GradeTag";
+import { ProjectChain } from "./ProjectChain";
 
-/** One climb: Project when it is one, its days, tries and best, every session on it, and Log session. */
+/** One climb: its grade and place, attempts per session as a chain, Attempt today, and its beta notes. */
 export function ClimbDetailScreen({ id }: { id: string }): React.ReactElement {
   const api = useApi();
+  const scales = useDisplayScales();
   const { state, saveNote, deleteNote, remove, reload } = useClimb(api, id, randomUUID);
+  const all = useClimbs(api).state;
   const [noting, setNoting] = React.useState<ProjectNoteVM | "new" | null>(null);
 
   if (state.status !== "ready")
     return <LoadState state={state} onRetry={() => void reload()} framed />;
 
   const { climb, vm } = state.data;
+  const bars = all.status === "ready" ? projectBars(climb, all.data.sessions) : [];
+  const open = climb.sent_at === null;
 
   return (
-    <ScreenFrame
+    <HeroFrame
+      backLabel={vm.project ? t("common.projects") : undefined}
       action={
-        <DetailActions
-          menu={[
-            {
-              icon: "pencil",
-              title: t("climbs.editClimb"),
-              onPress: () =>
-                router.push({ pathname: "/climb/log", params: { climbId: climb.id, edit: "1" } }),
-            },
-            deleteRow(
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <Button
+            label={t("common.history")}
+            onPress={() =>
+              router.push({ pathname: "/climb/[id]/history", params: { id: climb.id } })
+            }
+            variant="outlineDark"
+            height={40}
+          />
+          <DetailMenu
+            rows={[
               {
-                item: t("climbs.deleteClimb"),
-                title: t("climbs.deleteClimb"),
-                body: t("climbs.deleteConfirm", { name: vm.name }),
+                icon: "pencil",
+                title: t("climbs.editClimb"),
+                onPress: () =>
+                  router.push({ pathname: "/climb/log", params: { climbId: climb.id, edit: "1" } }),
               },
-              remove
-            ),
-          ]}
-        />
+              deleteRow(
+                {
+                  item: t("climbs.deleteClimb"),
+                  title: t("climbs.deleteClimb"),
+                  body: t("climbs.deleteConfirm", { name: vm.name }),
+                },
+                remove
+              ),
+            ]}
+            button={{ label: t("summary.more"), color: colors.white, iconSize: 22 }}
+          />
+        </View>
       }
-      footer={
-        <Button
-          label={t("climbs.logSession")}
-          onPress={() => router.push({ pathname: "/climb/log", params: { climbId: climb.id } })}
-          variant="primary"
-          height={54}
-        />
+      hero={
+        <View style={{ gap: 14 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <GradeTag label={summaryGradeLabel(climb, scales)} tone={open ? "gold" : "soft"} />
+            {climb.area !== null && (
+              <Text
+                style={{
+                  fontFamily: fonts.mono,
+                  fontSize: 12,
+                  letterSpacing: 0.6,
+                  textTransform: "uppercase",
+                  color: colors.textOnDarkSecondary,
+                }}
+              >
+                {climb.area.name}
+              </Text>
+            )}
+          </View>
+          <Text
+            accessibilityRole="header"
+            style={{
+              fontFamily: fonts.display,
+              fontSize: 40,
+              letterSpacing: -1,
+              color: colors.white,
+            }}
+          >
+            {vm.name}
+          </Text>
+          {bars.length > 0 && (
+            <View style={{ gap: 10 }}>
+              <Label color={colors.textOnDarkSecondary}>{t("projects.attemptsPerSession")}</Label>
+              <ProjectChain bars={bars} size="large" onDark next={open} />
+            </View>
+          )}
+          {open && (
+            <Button
+              label={t("projects.attemptToday")}
+              onPress={() => attemptProject(climb.id)}
+              variant="primary"
+              height={54}
+            />
+          )}
+        </View>
       }
     >
-      <ClimbingHero
-        title={vm.title}
-        meta={vm.meta}
-        kicker={vm.project ? <ClimbPill kind="project" label={t("common.project")} /> : undefined}
-      />
-      <SummaryTiles
-        stats={[
-          { value: vm.days, label: t("climbs.days") },
-          { value: vm.tries, label: t("logSession.tries") },
-          { value: vm.best, label: t("statistics.best") },
-        ]}
-      />
       <View style={{ gap: 2 }}>
         <SectionHeading
-          title={t("common.notes")}
+          title={t("projects.betaNotes")}
           add={{ label: t("climbs.addNote"), onPress: () => setNoting("new") }}
         />
         {vm.notes.map((n) => (
           <NoteRow key={n.id} date={n.dateLabel} body={n.note} onPress={() => setNoting(n)} />
         ))}
       </View>
-      <HistoryList
-        items={vm.sessions.map((s) => ({
-          id: s.fingerprint,
-          date: s.dateLabel,
-          name: s.name,
-          meta: [s.meta, s.triesLabel].filter((p) => p !== "").join(" · "),
-          rpe: s.rpe,
-          opens: s.opens,
-        }))}
-        onOpen={(fingerprint) =>
-          router.push({ pathname: "/session/[fingerprint]", params: { fingerprint } })
-        }
-      />
       <AddNoteSheet
         note={noting}
         onSave={(day, note) =>
@@ -106,6 +142,6 @@ export function ClimbDetailScreen({ id }: { id: string }): React.ReactElement {
         onDelete={() => noting !== "new" && noting !== null && deleteNote(noting)}
         onClose={() => setNoting(null)}
       />
-    </ScreenFrame>
+    </HeroFrame>
   );
 }

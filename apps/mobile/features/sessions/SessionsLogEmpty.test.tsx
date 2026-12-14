@@ -5,14 +5,12 @@ import type * as LogSession from "@sendtally/features/log-session";
 import { SessionsLog } from "./SessionsLog";
 
 const mockPush = jest.fn();
-const mockStart = jest.fn();
 
 jest.mock("expo-router", () => ({
   router: { push: (to: unknown) => mockPush(to), navigate: (to: unknown) => mockPush(to) },
 }));
 jest.mock("../../lib/api", () => ({ useApi: () => undefined }));
 jest.mock("../../lib/review", () => ({ maybeAskForReview: () => undefined }));
-jest.mock("../live-session/startLiveSession", () => ({ startLiveSession: () => mockStart() }));
 jest.mock("../../components/Sheet", () => ({
   Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
     visible ? children : null,
@@ -64,17 +62,15 @@ describe("An empty log", () => {
     jest.clearAllMocks();
   });
 
-  it("shows the preview and every way in, without the bar or the log button", async () => {
+  it("says where the first session goes and every way in, without the bar or the log button", async () => {
     await render(<SessionsLog />);
-    expect(screen.getByText("Evening session", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText("Your first session goes here")).toBeTruthy();
     expect(screen.queryByLabelText("Search the Log")).toBeNull();
     expect(screen.queryByLabelText("Filters")).toBeNull();
     expect(screen.queryByLabelText("More ways to log")).toBeNull();
-    await fireEvent.press(screen.getByText("Live session"));
-    expect(mockStart).toHaveBeenCalled();
-    await fireEvent.press(screen.getByText("Add climb"));
-    expect(mockPush).toHaveBeenCalledWith("/climb/log");
-    await fireEvent.press(screen.getByText("Import a log"));
+    await fireEvent.press(screen.getByText("Log a past session"));
+    expect(mockPush).toHaveBeenCalledWith("/session/new");
+    await fireEvent.press(screen.getByText("Import a logbook"));
     expect(mockPush).toHaveBeenCalledWith("/import");
   });
 });

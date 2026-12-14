@@ -70,7 +70,14 @@ export type ScopeBarProps = {
   filtersActive: boolean;
   onOpenFilters: () => void;
   search: ScopeSearch;
+  /** Only the year chips, each lit while its year is in view. */
+  years?: boolean;
+  /** Off where the screen's header holds search and filters. */
+  buttons?: boolean;
 };
+
+const yearOf = (key: string | null): string | null =>
+  key === null ? null : `year-${key.slice(0, 4)}`;
 
 const barFrame = {
   height: FILTER_BAR_HEIGHT,
@@ -133,6 +140,8 @@ export function ScopeBar({
   filtersActive,
   onOpenFilters,
   search,
+  years = false,
+  buttons = true,
 }: ScopeBarProps): React.ReactElement {
   const strip = React.useRef<ScrollView>(null);
   const positions = React.useRef(new Map<string, number>());
@@ -153,17 +162,23 @@ export function ScopeBar({
         style={{ flex: 1 }}
         contentContainerStyle={{ alignItems: "center", gap: 6, paddingHorizontal: 18 }}
       >
-        {items.map((item) => (
+        {(years ? items.filter((item) => item.kind === "year") : items).map((item) => (
           <ScopeChip
             key={item.key}
             item={item}
-            active={item.sectionKey === currentKey && item.kind !== "year"}
+            active={
+              years
+                ? item.key === yearOf(currentKey)
+                : item.sectionKey === currentKey && item.kind !== "year"
+            }
             onPress={() => onSelect(item.sectionKey)}
             onLayout={(event) => positions.current.set(item.sectionKey, event.nativeEvent.layout.x)}
           />
         ))}
       </ScrollView>
-      <FilterButton active={filtersActive} onPress={onOpenFilters} onSearch={search.onOpen} />
+      {buttons && (
+        <FilterButton active={filtersActive} onPress={onOpenFilters} onSearch={search.onOpen} />
+      )}
     </View>
   );
 }

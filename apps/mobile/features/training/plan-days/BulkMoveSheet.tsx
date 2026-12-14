@@ -1,32 +1,27 @@
 import React from "react";
 import { Text, View } from "react-native";
-import { type CalendarDate } from "@sendtally/core/hang";
+import type { CalendarDate } from "@sendtally/core/hang";
 import { colors } from "@sendtally/design/tokens";
 import { shortDate } from "@sendtally/features/hang";
 import { t } from "@sendtally/features/i18n";
 import {
+  bulkDayRows,
   bulkMove,
   canReschedule,
-  bulkDayRows,
+  daysLeftFor,
+  occurrenceLine,
   trainingDay,
   useTrainingLog,
-  type BulkDayRow,
   type Occurrence,
 } from "@sendtally/features/training";
 import { useApi } from "../../../lib/api";
 import { Button } from "../components/Button";
-import { HangIcon } from "../components/HangIcon";
-import { Label } from "../components/Label";
-import { MonthCalendar } from "../components/MonthCalendar";
 import { SheetHeader } from "../components/SheetHeader";
 import { useHangData } from "../data/HangDataContext";
 import { HangSheet } from "../data/HangSheet";
-import { useLibrary } from "../library/useLibrary";
-import { DayMark } from "../today/DayMark";
 import { type } from "../type";
-
-const STAY_INK = "#7A4E07";
-const STAY_MARK = "#C27C0E";
+import { AlsoHas } from "./AlsoHas";
+import { DayChips } from "./DayChips";
 
 export type BulkMoveSheetProps = {
   picked: readonly Occurrence[];
@@ -35,93 +30,97 @@ export type BulkMoveSheetProps = {
 };
 
 /**
- * Reschedules the picked runs to one day from today on: the day as it will read, what is there
- * and what lands, and each run that stays put, warned in its row.
+ * Reschedules the rest of a day together, to one day left in the week: the runs that go, what
+ * the day picked already holds, and any run that has to stay, with why.
  */
 export function BulkMoveSheet({ picked, onMove, onClose }: BulkMoveSheetProps): React.ReactElement {
   const { today } = useHangData();
   const { log } = useTrainingLog(useApi());
-  const library = useLibrary().state;
-  const workout = (id: string) =>
-    library.status === "ready" ? library.data.workout(id) : undefined;
-  const plansOn = (d: CalendarDate) => trainingDay(log, d, today).plans;
-  const [to, setTo] = React.useState<CalendarDate>(today);
-  const plan = bulkMove(picked, to, plansOn);
-  const rows = bulkDayRows(plan, plansOn(to).filter(canReschedule), to);
-  const row = ({ occurrence: o, note, quiet, warning }: BulkDayRow): React.ReactElement | null => {
-    const w = workout(o.membership.workoutId);
-    if (w === undefined) return null;
-    return (
-      <View key={`${o.membership.id}:${o.date}`} style={{ gap: 2 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 32 }}>
-          <View style={{ width: 20, alignItems: "center" }}>
-            <DayMark kind={w.kind} filled={false} />
-          </View>
-          <Text
-            numberOfLines={1}
-            style={[
-              type.bodyBold,
-              { flex: 1, fontSize: 15, color: quiet ? colors.textSecondary : colors.gunmetal },
-            ]}
-          >
-            {w.name}
-          </Text>
-          {note !== "" && (
-            <Text style={[type.mono, { fontSize: 12, color: colors.textSecondary }]}>{note}</Text>
-          )}
-        </View>
-        {warning !== null && (
-          <View style={{ flexDirection: "row", gap: 6, alignItems: "flex-start", paddingLeft: 32 }}>
-            <View style={{ paddingTop: 2 }}>
-              <HangIcon name="info" color={STAY_MARK} size={14} strokeWidth={2} />
-            </View>
-            <Text style={[type.body, { flex: 1, fontSize: 13, lineHeight: 18, color: STAY_INK }]}>
-              {warning}
-            </Text>
-          </View>
-        )}
-      </View>
-    );
-  };
+  const plansOn = (d: CalendarDate): Occurrence[] => trainingDay(log, d, today).plans;
+  const first = picked[0];
+  const days = first === undefined ? [] : daysLeftFor(first, today);
+  const can = (d: CalendarDate): boolean => bulkMove(picked, d, plansOn).moving.length > 0;
+  const [to, setTo] = React.useState<CalendarDate | null>(() => days.find(can) ?? null);
+  const plan = to === null ? null : bulkMove(picked, to, plansOn);
+  const there = to === null ? [] : plansOn(to).filter(canReschedule);
+  const warnings =
+    plan === null || to === null
+      ? []
+      : bulkDayRows(plan, there, to).filter((r) => r.warning !== null);
   return (
     <HangSheet visible onClose={onClose} closeLabel={t("common.cancel")}>
       <View style={{ gap: 16, paddingBottom: 12 }}>
         <SheetHeader
           kicker={t("plan.workoutCount", { count: picked.length })}
-          title={t("plan.moveTitle")}
+          title={t("plan.rescheduleRest")}
           action={t("common.cancel")}
           onAction={onClose}
         />
-        <MonthCalendar
-          selected={to}
-          picked={[to]}
-          min={today}
-          today={today}
-          shaded={() => false}
-          plansOn={plansOn}
-          onPick={setTo}
-        />
-        {rows.length > 0 && (
-          <View
-            style={{ gap: 6, padding: 14, borderRadius: 14, backgroundColor: colors.surfaceSoft }}
-          >
-            <Label color={colors.gunmetal}>{shortDate(to)}</Label>
-            {rows.map(row)}
-          </View>
+        <View>
+          {picked.map((o) => (
+            <View
+              key={`${o.membership.id}:${o.date}`}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 12,
+                minHeight: 36,
+                borderTopWidth: 1,
+                borderTopColor: colors.lineOnLight,
+              }}
+            >
+              <Text
+                numberOfLines={1}
+                style={[type.bodyBold, { flex: 1, fontSize: 15, color: colors.gunmetal }]}
+              >
+                {o.workout?.name ?? ""}
+              </Text>
+              <Text style={[type.body, { fontSize: 13, color: colors.textSecondary }]}>
+                {occurrenceLine(o)}
+              </Text>
+            </View>
+          ))}
+        </View>
+        {days.some(can) ? (
+          <>
+            <DayChips
+              days={days}
+              selected={to}
+              today={today}
+              onPick={setTo}
+              can={can}
+              busy={(d) => plansOn(d).some(canReschedule)}
+            />
+            {to !== null && <AlsoHas day={to} plans={there} />}
+            {warnings.map((r) => (
+              <Text
+                key={`${r.occurrence.membership.id}:${r.occurrence.date}`}
+                style={[type.body, { fontSize: 13, lineHeight: 18, color: colors.amberInk }]}
+              >
+                {`${r.occurrence.workout?.name ?? ""}: ${r.warning ?? ""}`}
+              </Text>
+            ))}
+            <Button
+              label={
+                to === null || plan === null
+                  ? t("plan.move")
+                  : t("plan.rescheduleNTo", { n: plan.moving.length, day: shortDate(to) })
+              }
+              disabled={plan === null || plan.moving.length === 0}
+              onPress={() => {
+                if (plan === null || to === null) return;
+                onMove(plan.moving, to);
+                onClose();
+              }}
+              variant="primary"
+              height={54}
+            />
+          </>
+        ) : (
+          <Text style={[type.body, { fontSize: 15, lineHeight: 21, color: colors.gunmetal }]}>
+            {t("plan.noDaysLeftAll")}
+          </Text>
         )}
-        <Text style={[type.body, { fontSize: 13, lineHeight: 19, color: colors.textSecondary }]}>
-          {t("plan.bulkMoveCopy")}
-        </Text>
-        <Button
-          label={t("plan.rescheduleNTo", { n: plan.moving.length, day: shortDate(to) })}
-          disabled={plan.moving.length === 0}
-          onPress={() => {
-            onMove(plan.moving, to);
-            onClose();
-          }}
-          variant="primary"
-          height={54}
-        />
       </View>
     </HangSheet>
   );

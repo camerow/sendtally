@@ -53,7 +53,7 @@ export function matchesClimbSearch(
   query: string,
   scales: GradeScales
 ): boolean {
-  const q = query.trim().toLowerCase();
+  const q = foldText(query.trim());
   if (q === "") return true;
   return [
     climb.name,
@@ -61,8 +61,49 @@ export function matchesClimbSearch(
     climb.grade === null ? "" : summaryGradeLabel(climb, scales),
     climb.grade === null ? "" : formatGrade(climb.grade),
   ]
-    .map((s) => s.toLowerCase())
+    .map(foldText)
     .some((s) => s.includes(q));
+}
+
+const FOLDS: Record<string, string> = Object.fromEntries(
+  (
+    [
+      ["a", "àáâãäåāăą"],
+      ["c", "çćĉċč"],
+      ["d", "ďđ"],
+      ["e", "èéêëēĕėęě"],
+      ["g", "ĝğġģ"],
+      ["h", "ĥħ"],
+      ["i", "ìíîïĩīĭįı"],
+      ["j", "ĵ"],
+      ["k", "ķ"],
+      ["l", "ĺļľŀł"],
+      ["n", "ñńņňŉ"],
+      ["o", "òóôõöøōŏő"],
+      ["r", "ŕŗř"],
+      ["s", "śŝşšș"],
+      ["t", "ţťŧț"],
+      ["u", "ùúûüũūŭůűų"],
+      ["w", "ŵ"],
+      ["y", "ýÿŷ"],
+      ["z", "źżž"],
+    ] as const
+  ).flatMap(([plain, marked]) => [...marked].map((c) => [c, plain] as const))
+);
+
+/**
+ * Text as search compares it: lower case with accents dropped, one character for one, so a
+ * match found in the folded text sits at the same place in the original. No `Intl`, which
+ * Hermes lacks.
+ */
+export function foldText(text: string): string {
+  return [...text]
+    .map((c) => {
+      const lower = c.toLowerCase();
+      const folded = FOLDS[lower] ?? lower;
+      return folded.length === c.length ? folded : c;
+    })
+    .join("");
 }
 
 /** In the range's discipline and between its grades, read on the range's own scale. */

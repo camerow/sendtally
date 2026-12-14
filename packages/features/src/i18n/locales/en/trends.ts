@@ -51,7 +51,7 @@ export const trends = {
   "trends.flashRate": "Flash rate",
   "trends.onsightFlashRate": "Onsight + flash rate",
   "trends.firstTrySends": "Sends on the first try",
-  "trends.triesPerSend": "Tries per send",
+  "trends.triesPerSend": "Attempts per send",
   "trends.avgGoesBeforeSend": "Average goes before a send",
   "trends.avgSessionRpe": "Average session RPE",
   "trends.daysClimbing": "Days climbing",

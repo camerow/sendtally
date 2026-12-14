@@ -17,6 +17,8 @@ export type ChecklistCardProps = {
   read?: boolean;
   /** In the run: its title folds it. */
   onFold?: () => void;
+  /** Skip for now, on its head. */
+  onSkip?: (() => void) | undefined;
   /** In the run: its ··· menu. */
   menu?: readonly DetailMenuRow[];
 };
@@ -28,6 +30,7 @@ export function ChecklistCard({
   onToggle,
   read = false,
   onFold,
+  onSkip,
   menu,
 }: ChecklistCardProps): React.ReactElement {
   return (
@@ -36,6 +39,7 @@ export function ChecklistCard({
         <ExerciseHead
           name={t("workouts.checklist")}
           {...(onFold !== undefined && { onFold })}
+          onSkip={onSkip}
           {...(menu !== undefined && { menu })}
         />
       }

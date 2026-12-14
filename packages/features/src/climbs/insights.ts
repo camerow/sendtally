@@ -18,7 +18,7 @@ import { gradeFormatter, type GradeFormatter, type GradeScales } from "../sessio
 import { bucketsFor, windowOf } from "../trends/buckets";
 import type { TrendRange } from "../trends/types";
 import { dayMonth } from "../hang/format";
-import { t } from "../i18n";
+import { formatNumber, t } from "../i18n";
 import type { ClimbLogRowVM } from "./log";
 import { sendStyleText } from "./overview";
 import { dateLabel } from "./projects";
@@ -49,6 +49,8 @@ export type ClimbingInsightsVM = {
   byGrade: GradeClimbsVM[];
   /** Every climb under the grades, a row standing for several counting each. */
   byGradeTotal: number;
+  /** The sessions' RPE in range, oldest first, and their average to one place. */
+  effort: { average: string | null; values: number[] };
 };
 
 /** Where a row under a grade opens: the climb, or for unnamed climbs the session or workout that logged them. */
@@ -62,6 +64,8 @@ export type GradeClimbsVM = {
   key: string;
   gradeLabel: string;
   split: string;
+  sent: number;
+  tried: number;
   climbs: GradeClimbVM[];
 };
 
@@ -90,6 +94,7 @@ export type InsightsSession = Pick<SessionWithClimbs, "fingerprint" | "start_at"
   climbs: readonly InsightsClimb[];
   gym_id?: string | null;
   workout?: boolean;
+  rpe?: number | null;
 };
 
 const insightsClimb = (c: SetClimb): InsightsClimb => ({
@@ -262,6 +267,8 @@ function climbsByGrade(
       key: String(rank),
       gradeLabel: label(rank),
       split: gradeSplit(sent, mine.length - sent),
+      sent,
+      tried: mine.length,
       climbs: rows.map((r) => r.vm),
     };
   });
@@ -289,7 +296,21 @@ export function climbingInsightsVM(
     (a, b) => b.rank - a.rank || (a.sentAt ?? "").localeCompare(b.sentAt ?? "")
   )[0];
   const byGrade = climbsByGrade(tried, climbs, filter.gyms ?? new Map(), format.label);
+  const rated = shown
+    .filter((s) => s.workout !== true && typeof s.rpe === "number")
+    .sort((a, b) => a.start_at.localeCompare(b.start_at))
+    .map((s) => s.rpe ?? 0);
   return {
+    effort: {
+      average:
+        rated.length === 0
+          ? null
+          : formatNumber(rated.reduce((n, r) => n + r, 0) / rated.length, {
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 1,
+            }),
+      values: rated,
+    },
     avgSend: avgSendLabel(
       sent.map((c) => c.rank),
       format

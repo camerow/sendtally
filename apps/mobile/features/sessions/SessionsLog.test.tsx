@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
 import React from "react";
 import type * as LogSession from "@sendtally/features/log-session";
 import { SessionsLog } from "./SessionsLog";
@@ -225,8 +226,8 @@ describe("Log", () => {
   it("lists climbing and training in one list, each row as before", async () => {
     await render(<SessionsLog />);
     expect(screen.getByLabelText(/^Tuesday night session, /)).toBeTruthy();
-    expect(screen.getByLabelText("V4, Pocket Rocket, 1 try, Flash")).toBeTruthy();
-    expect(screen.getByLabelText("V4, Brad Pit, Boulder, 3 tries")).toBeTruthy();
+    expect(screen.getByLabelText("V4, Pocket Rocket, 1 attempt, Flash")).toBeTruthy();
+    expect(screen.getByLabelText("V4, Brad Pit, Boulder, 3 attempts")).toBeTruthy();
     expect(screen.getByText("Leg day")).toBeTruthy();
     expect(screen.queryByText("Logged session")).toBeNull();
     expect(screen.queryByText("Climbing")).toBeNull();
@@ -235,9 +236,11 @@ describe("Log", () => {
   it("shows every grade in the scale picked in settings", async () => {
     mockScales = { boulder: "font", route: "yds" };
     await render(<SessionsLog />);
-    expect(screen.getByLabelText("6B, Pocket Rocket, 1 try, Flash")).toBeTruthy();
-    expect(screen.getByLabelText("6B, Brad Pit, Boulder, 3 tries")).toBeTruthy();
-    expect(screen.getByLabelText(/^Tuesday night session, .* top 6C$/)).toBeTruthy();
+    expect(screen.getByLabelText("6B, Pocket Rocket, 1 attempt, Flash")).toBeTruthy();
+    expect(screen.getByLabelText("6B, Brad Pit, Boulder, 3 attempts")).toBeTruthy();
+    expect(
+      screen.getByLabelText(/^Tuesday night session, .* top 6C(, RPE \d+\/10)?$/)
+    ).toBeTruthy();
     expect(screen.queryByText("V4")).toBeNull();
   });
 
@@ -245,7 +248,7 @@ describe("Log", () => {
     await render(<SessionsLog />);
     await fireEvent.press(screen.getByLabelText("Search the Log"));
     await fireEvent.changeText(screen.getByLabelText("Search the Log"), "brad");
-    expect(screen.getByLabelText("V4, Brad Pit, Boulder, 3 tries")).toBeTruthy();
+    expect(screen.getByLabelText("V4, Brad Pit, Boulder, 3 attempts")).toBeTruthy();
     expect(screen.queryByLabelText(/^Tuesday night session, /)).toBeNull();
     expect(screen.queryByText("Leg day")).toBeNull();
     await fireEvent.press(screen.getByText("Cancel"));
@@ -304,5 +307,15 @@ describe("Log", () => {
     expect(screen.getByText("Journal")).toBeTruthy();
     expect(screen.getByText("Injury")).toBeTruthy();
     expect(screen.queryByText("Past session")).toBeNull();
+  });
+
+  it("as All sessions, keeps search and filters in its header, year chips alone below, and no Log button; search opens the logbook search", async () => {
+    await render(<SessionsLog scope="climbing" heading="All sessions" />);
+    expect(screen.getByText("All sessions")).toBeTruthy();
+    expect(screen.getByLabelText("Jump to 2026")).toBeTruthy();
+    expect(screen.queryByLabelText("Jump to Oct")).toBeNull();
+    expect(screen.queryByTestId("fab")).toBeNull();
+    await fireEvent.press(screen.getByLabelText("Search the Log"));
+    expect(jest.mocked(router.push)).toHaveBeenCalledWith("/climb/search");
   });
 });

@@ -13,3 +13,6 @@ export const FLOATING: ViewStyle = {
   shadowOffset: { width: 0, height: 2 },
   elevation: 3,
 };
+
+/** Whether a screen's bar sits on a dark hero, so its buttons draw in white. */
+export const DarkBar = React.createContext(false);

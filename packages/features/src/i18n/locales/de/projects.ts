@@ -56,4 +56,13 @@ export const projects = {
     "Die {attempts} Versuche über {sessions} Sessions bleiben in deinem Log und deine Notizen bleiben an der Kletterei, du kannst sie also jederzeit wieder markieren.",
   "projects.unmarkFailed": "Das Projekt konnte nicht entfernt werden. Versuch es noch einmal.",
   "projects.unmarking": "Wird entfernt…",
+  "projects.notAttemptedYet": "Noch nicht versucht",
+  "projects.allSent": "Alle geschafften Projekte",
+  "projects.attemptToday": "Heute versuchen",
+  "projects.betaNotes": "Beta-Notizen",
+  "projects.noOpen": "Keine offenen Projekte. Lege eines mit Neues Projekt an.",
+  "projects.emptyTitle": "Noch keine Projekte",
+  "projects.emptyBody":
+    "Ein Projekt ist eine Route, an der du über mehrere Sessions arbeitest. Ihre Versuche und Beta-Notizen sammeln sich auf einer eigenen Seite.",
+  "projects.next": "Nächste",
 } as const;

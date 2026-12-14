@@ -47,20 +47,22 @@ beforeEach(() => {
 });
 
 describe("A workout's history", () => {
-  it("lists only its sessions, newest first, each titled by its day and opening it", async () => {
+  it("lists only its sessions by month, newest first, each on its day and opening it", async () => {
     await renderWithHang(<WorkoutHistoryScreen id="legs" current="a2" />, hangData(), {
       workouts: [legs],
       activities: [ran("a1", "2026-09-20"), ran("a2", "2026-09-27"), ran("x", "2026-09-25", "o")],
     });
     expect(screen.getByRole("header", { name: "Gym, legs" })).toBeTruthy();
-    expect(readingOrder("Sun, Sep 27", "Sun, Sep 20")).toEqual(["Sun, Sep 27", "Sun, Sep 20"]);
-    expect(screen.queryByText("Fri, Sep 25")).toBeNull();
-    await fireEvent.press(screen.getByText("Sun, Sep 20"));
+    expect(screen.getByText("September")).toBeTruthy();
+    expect(readingOrder("27", "20")).toEqual(["27", "20"]);
+    expect(screen.queryByText("25")).toBeNull();
+    await fireEvent.press(screen.getByText("20"));
     expect(router.push).toHaveBeenCalledWith({ pathname: "/activity/[id]", params: { id: "a1" } });
   });
 
   it("says so when it has none", async () => {
     await renderWithHang(<WorkoutHistoryScreen id="legs" />, hangData(), { workouts: [legs] });
     expect(screen.getByText("No sessions yet")).toBeTruthy();
+    expect(screen.getByText(/Each time you finish Gym, legs/)).toBeTruthy();
   });
 });

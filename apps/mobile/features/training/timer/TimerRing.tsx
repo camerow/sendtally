@@ -10,8 +10,8 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
-import { ON_DARK, ON_DARK_TRACK } from "@sendtally/features/workouts";
 import { type } from "../type";
+import { useTimerSurface } from "./TimerSurface";
 import { useAnimatedColor } from "./useAnimatedColor";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -51,6 +51,7 @@ export function TimerRing({
   onPress,
   size = SIZE,
 }: TimerRingProps): React.ReactElement {
+  const s = useTimerSurface();
   const k = size / SIZE;
   const radius = RADIUS * k;
   const circumference = 2 * Math.PI * radius;
@@ -80,7 +81,7 @@ export function TimerRing({
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke={ON_DARK_TRACK}
+            stroke={s.track}
             strokeWidth={STROKE * k}
           />
           <AnimatedCircle
@@ -114,7 +115,7 @@ export function TimerRing({
                 fontSize: bigSize(big) * k,
                 lineHeight: 100 * k,
                 letterSpacing: -4 * k,
-                color: ON_DARK,
+                color: s.ink,
               },
             ]}
             numberOfLines={1}

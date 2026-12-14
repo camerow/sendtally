@@ -141,10 +141,16 @@ describe("exercise screen", () => {
     setLibrary(TEST_LIBRARY);
   });
 
-  it("shows its best set and the workouts that use it", async () => {
+  it("shows its best set in the hero, its last session and the workouts that use it, with History behind its button", async () => {
     await renderWithHang(<ExerciseScreen id="e1" />, hangData(), world);
-    expect(screen.getByText("Heaviest set done")).toBeTruthy();
-    expect(screen.getByText("Used in")).toBeTruthy();
+    expect(screen.getByText(/^Best /)).toBeTruthy();
+    expect(screen.getByText("Last session")).toBeTruthy();
+    expect(screen.getByText("In these workouts")).toBeTruthy();
+    await fireEvent.press(screen.getByText("History"));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/exercise/history",
+      params: { id: "e1", name: "Back squat" },
+    });
     await fireEvent.press(screen.getByText("Gym, legs"));
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/workout/[id]",

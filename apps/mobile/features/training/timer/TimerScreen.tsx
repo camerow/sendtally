@@ -96,15 +96,19 @@ function Timer({
   const kg = loadNow(loads, run);
 
   return (
-    <TimerFrame timer={timer} controls={{ color: view.look.fill, primary: view.primary }}>
+    <TimerFrame
+      timer={timer}
+      surface={view.surface}
+      controls={{ color: view.surface.fill, primary: view.primary }}
+    >
       <TimerColumn
         style={{ flex: 1 }}
         grip={[model.gripName(view.gripId), view.edge].filter((x) => x !== null).join(" · ")}
         ring={
           <TimerRing
             progress={progress}
-            color={view.look.mark}
-            labelColor={view.look.fill}
+            color={view.surface.mark}
+            labelColor={view.surface.ink}
             phaseKey={run.index}
             label={view.label}
             big={view.big}
@@ -116,7 +120,7 @@ function Timer({
         dots={<RepDots reps={view.current.reps} marks={run.marks} working={view.working} />}
       >
         <Stepper
-          surface="dark"
+          surface={view.surface.dark ? "dark" : "plain"}
           text={hangLoadText(kg, unit)}
           label={t("hang.load")}
           onStep={(d) =>
@@ -127,7 +131,7 @@ function Timer({
           decreaseLabel={t("hang.decrease", { field: t("hang.load") })}
           increaseLabel={t("hang.increase", { field: t("hang.load") })}
         />
-        <WorkoutNotes workoutId={workout.id} dark />
+        <WorkoutNotes workoutId={workout.id} dark={view.surface.dark} />
       </TimerColumn>
     </TimerFrame>
   );

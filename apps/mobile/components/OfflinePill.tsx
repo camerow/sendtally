@@ -5,8 +5,28 @@ import { colors, fonts, radius } from "@sendtally/design/tokens";
 import { useOnline } from "../lib/useOnline";
 
 /** Says the phone is offline; what the user does still saves, and syncs once it is back. */
-export function OfflinePill(): React.ReactElement | null {
+export function OfflinePill({ onDark = false }: { onDark?: boolean }): React.ReactElement | null {
   if (useOnline()) return null;
+  if (onDark)
+    return (
+      <View
+        accessibilityRole="text"
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 6,
+          height: 28,
+          paddingHorizontal: 11,
+          borderRadius: radius.pill,
+          backgroundColor: colors.lineOnDark,
+        }}
+      >
+        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.gold }} />
+        <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.white }}>
+          {t("common.offline")}
+        </Text>
+      </View>
+    );
   return (
     <View
       accessibilityRole="text"

@@ -308,7 +308,6 @@ export function AddClimbScreen(): React.ReactElement {
                 </View>
                 <View style={{ marginHorizontal: -18 }}>
                   <GradeChips
-                    light
                     chips={ladder.map((g) => ({ key: g, label: g }))}
                     active={at < 0 ? null : climb.grade}
                     startIndex={at < 0 ? typicalGradeIndex(mine, climb.scale) : at}

@@ -6,8 +6,8 @@ import { t } from "@sendtally/features/i18n";
 import { colors, fonts } from "@sendtally/design/tokens";
 import { press } from "../lib/press";
 
-/** The way to Settings, from every tab's header. */
-export function AccountButton(): React.ReactElement {
+/** The way to Settings, from every tab's header or hero. */
+export function AccountButton({ onDark = false }: { onDark?: boolean }): React.ReactElement {
   const { user } = useUser();
   const name = user?.firstName ?? user?.primaryEmailAddress?.emailAddress ?? "";
   return (
@@ -25,12 +25,14 @@ export function AccountButton(): React.ReactElement {
     >
       <View
         style={{
-          width: 36,
-          height: 36,
+          width: onDark ? 34 : 36,
+          height: onDark ? 34 : 36,
           borderRadius: 18,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: colors.petalInk,
+          ...(onDark
+            ? { borderWidth: 1, borderColor: colors.lineOnDark }
+            : { backgroundColor: colors.petalInk }),
         }}
       >
         <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.white }}>

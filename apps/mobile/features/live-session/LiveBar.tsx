@@ -11,7 +11,9 @@ import { liveSessionStorage } from "../../lib/liveSessionStorage";
 import { press } from "../../lib/press";
 import { LiveClock } from "../../components/LiveClock";
 import { liveRunHref, useLiveRun } from "./liveRun";
-import { liveRunWhere } from "@sendtally/features/workouts";
+import { liveRunEndedAt, liveRunWhere, stripVM } from "@sendtally/features/workouts";
+import { useHold } from "../training/hold/useHold";
+import { useRest } from "../training/rest/useRest";
 
 type Live = {
   name: string;
@@ -22,10 +24,17 @@ type Live = {
   stop: Href;
 };
 
-/** The climbing session or workout running, folded down on top of the tab bar: tap to open it, stop to end it. */
+/**
+ * The climbing session or workout running, folded down on top of the tab bar: tap to open it,
+ * stop to end it. A rest or a timed set running in the minimised player takes the second line,
+ * its clock draining along the bar's foot.
+ */
 export function LiveBar(): React.ReactElement | null {
   const session = useLiveSession(liveSessionStorage);
   const run = useLiveRun();
+  const { rest, left } = useRest();
+  const { hold, now } = useHold();
+  const timed = run === null ? null : stripVM(rest, left, hold, now);
   const gyms = useGyms(useApi());
   const draft = session.stored?.draft;
   const live: Live | null =
@@ -41,7 +50,11 @@ export function LiveBar(): React.ReactElement | null {
         ? {
             name: run.title,
             summary: liveRunWhere(run),
-            elapsed: (now) => Math.max(0, Math.floor((now.getTime() - run.startedAt) / 1000)),
+            elapsed: (now) =>
+              Math.max(
+                0,
+                Math.floor(((liveRunEndedAt(run) ?? now.getTime()) - run.startedAt) / 1000)
+              ),
             open: liveRunHref(run),
             stop: liveRunHref(run, true),
           }
@@ -49,7 +62,7 @@ export function LiveBar(): React.ReactElement | null {
   if (live === null) return null;
   const { name: at, where } = live.summary;
   const summaryText = at === null ? where : `${at} · ${where}`;
-  const summaryStyle = { fontFamily: fonts.mono, fontSize: 12, color: "rgba(255,255,255,0.75)" };
+  const summaryStyle = { fontFamily: fonts.mono, fontSize: 12, color: colors.textOnDarkSecondary };
   return (
     <View
       style={{
@@ -62,7 +75,9 @@ export function LiveBar(): React.ReactElement | null {
       <Pressable
         onPress={() => router.push(live.open)}
         accessibilityRole="button"
-        accessibilityLabel={`${live.name}, ${summaryText}`}
+        accessibilityLabel={`${live.name}, ${
+          timed !== null && draft === undefined && timed.label !== null ? timed.label : summaryText
+        }`}
         style={press({
           flex: 1,
           height: 56,
@@ -80,16 +95,37 @@ export function LiveBar(): React.ReactElement | null {
           >
             {live.name}
           </Text>
-          <View style={{ flexDirection: "row" }}>
-            {at !== null && (
-              <Text numberOfLines={1} style={[summaryStyle, { flexShrink: 1 }]}>
-                {at}
+          {timed === null || draft !== undefined ? (
+            <View style={{ flexDirection: "row" }}>
+              {at !== null && (
+                <Text numberOfLines={1} style={[summaryStyle, { flexShrink: 1 }]}>
+                  {at}
+                </Text>
+              )}
+              <Text numberOfLines={1} style={[summaryStyle, { flexShrink: at === null ? 1 : 0 }]}>
+                {at === null ? where : ` · ${where}`}
               </Text>
-            )}
-            <Text numberOfLines={1} style={[summaryStyle, { flexShrink: at === null ? 1 : 0 }]}>
-              {at === null ? where : ` · ${where}`}
-            </Text>
-          </View>
+            </View>
+          ) : (
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              <Text
+                style={[
+                  summaryStyle,
+                  {
+                    fontFamily: fonts.monoSemiBold,
+                    color: timed.kind === "rest" ? colors.gold : colors.white,
+                  },
+                ]}
+              >
+                {timed.text}
+              </Text>
+              {timed.then !== null && (
+                <Text numberOfLines={1} style={[summaryStyle, { flexShrink: 1 }]}>
+                  {timed.then}
+                </Text>
+              )}
+            </View>
+          )}
         </View>
         <LiveClock
           elapsed={live.elapsed}
@@ -110,6 +146,19 @@ export function LiveBar(): React.ReactElement | null {
       >
         <Icon name="stop" color={colors.gold} size={22} strokeWidth={2.2} />
       </Pressable>
+      {timed !== null && draft === undefined && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: 0,
+            bottom: 0,
+            height: 2,
+            width: `${timed.share * 100}%`,
+            backgroundColor: timed.kind === "rest" ? colors.gold : colors.fern,
+          }}
+        />
+      )}
     </View>
   );
 }

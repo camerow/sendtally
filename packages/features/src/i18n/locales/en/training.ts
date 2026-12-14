@@ -12,4 +12,6 @@ export const training = {
   "training.reminderPromptBody":
     "One notification at {time} on days with something planned. Change it any time in Settings.",
   "training.logWorkout": "Log a workout",
+  "training.couldntLoadWeek": "Couldn’t load your week. Check your connection and try again.",
+  "training.couldntLoadWeekStale": "Couldn’t load your week. Showing what this phone had.",
 } as const;

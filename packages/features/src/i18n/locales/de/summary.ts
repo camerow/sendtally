@@ -36,4 +36,6 @@ export const summary = {
   "summary.climbsDown_other": "−{count} Klettereien ggü. letztem Mal",
   "summary.sentOf": "{sent} von {of} geschafft",
   "summary.notRated": "Nicht bewertet",
+  "summary.stravaFailedBanner": "Konnte nicht auf Strava posten. Nichts wurde doppelt gepostet.",
+  "summary.postedToStrava": "Auf Strava gepostet",
 } as const;

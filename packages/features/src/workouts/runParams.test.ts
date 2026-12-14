@@ -117,6 +117,10 @@ describe("a finished run's review", () => {
     const end = idleEnd(params);
     expect(idleNote(end, 47)).toBe("Ended at your last set, 6:42 PM · left open 2h 23m after");
     expect(idleNote(end, 50)).toBeNull();
+    expect(end).toMatchObject({
+      timerMinutes: 190,
+      choice: "47m is up to your last set. The timer ran 3h 10m.",
+    });
   });
 
   it("keeps the clock when the last tick was 20 minutes ago or less, or there was none", () => {

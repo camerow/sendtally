@@ -34,6 +34,10 @@ export {
   setReadText,
   withRpe,
   withSetClimbs,
+  hangSetText,
+  setRpeText,
+  setRowText,
+  topSetText,
 } from "./done";
 export { doneOfRun, intervalsSummary, stepDose } from "./intervals";
 export {

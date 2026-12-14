@@ -102,6 +102,8 @@ export type LogListProps = {
   onOpenFilters: () => void;
   search: ScopeSearch;
   onRefresh: () => Promise<void>;
+  /** Year chips alone, with search and filters left to the screen's header. */
+  years?: boolean;
 };
 
 export function LogList({
@@ -112,6 +114,7 @@ export function LogList({
   onOpenFilters,
   search,
   onRefresh,
+  years = false,
 }: LogListProps): React.ReactElement {
   const list = React.useRef<SectionList<LogRow, Section>>(null);
   const [refreshing, setRefreshing] = React.useState(false);
@@ -171,6 +174,8 @@ export function LogList({
         filtersActive={filtersActive}
         onOpenFilters={onOpenFilters}
         search={search}
+        years={years}
+        buttons={!years}
       />
       {below}
       <SectionList<LogRow, Section>

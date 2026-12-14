@@ -34,8 +34,22 @@ const climb = (key: string, name: string, kind: "climb" | "session" | "activity"
 });
 
 const grades: GradeClimbsVM[] = [
-  { key: "v5", gradeLabel: "V5", split: "2 sent of 3", climbs: [climb("c1", "Arete", "climb")] },
-  { key: "v4", gradeLabel: "V4", split: "1 sent of 1", climbs: [climb("s1", "Slab", "session")] },
+  {
+    key: "v5",
+    gradeLabel: "V5",
+    split: "2 sent of 3",
+    sent: 2,
+    tried: 3,
+    climbs: [climb("c1", "Arete", "climb")],
+  },
+  {
+    key: "v4",
+    gradeLabel: "V4",
+    split: "1 sent of 1",
+    sent: 1,
+    tried: 1,
+    climbs: [climb("s1", "Slab", "session")],
+  },
 ];
 
 const rows = (): HTMLButtonElement[] =>

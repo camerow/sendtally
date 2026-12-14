@@ -3,6 +3,7 @@ import type { Activity, HangSessionRecord, Plan, SessionRow } from "@sendtally/a
 import type { Protocol, Workout } from "@sendtally/core/hang";
 import {
   dayEntries,
+  dayDisc,
   dayMarks,
   loggedKey,
   oncePerKind,
@@ -255,6 +256,49 @@ describe("plans on a day", () => {
       { kind: "hangboard", filled: false },
       { kind: "strength", filled: false },
     ]);
+  });
+});
+
+describe("dayDisc", () => {
+  const busy = log({
+    climbs: [climb("2026-09-30T18:00:00.000Z")],
+    activities: [activity("2026-09-29"), activity("2026-09-28", { kind: "mobility" })],
+  });
+
+  it("draws a done day with its highest RPE, then missed, planned or rest", () => {
+    const [monday, , wednesday, thursday, friday] = trainingWeek(busy, "2026-09-28", TODAY);
+    expect(dayDisc(monday!).kind).toBe("done");
+    expect(dayDisc(wednesday!).kind).toBe("done");
+    expect(dayDisc(thursday!)).toEqual({ kind: "planned" });
+    expect(dayDisc(friday!)).toEqual({ kind: "rest" });
+  });
+
+  it("rates a done day by the hardest thing in it, or not at all when nothing was rated", () => {
+    const day = (rpes: (number | null)[]) =>
+      dayDisc({
+        date: "2026-09-28",
+        isToday: false,
+        isPast: true,
+        plans: [],
+        logged: rpes.map((rpe) => ({
+          kind: "activity",
+          activity: activity("2026-09-28", { rpe }),
+        })),
+      });
+    expect(day([4, 8, 6])).toEqual({ kind: "done", rpe: 8 });
+    expect(day([null])).toEqual({ kind: "done", rpe: null });
+  });
+
+  it("keeps today a plain ring until every workout planned on it is done", () => {
+    const [monday] = trainingWeek(busy, "2026-09-28", TODAY);
+    const planned = { ...monday!.plans[0]!, status: "planned" as const };
+    expect(dayDisc({ ...monday!, isToday: true, plans: [planned] })).toEqual({ kind: "planned" });
+    expect(dayDisc({ ...monday!, isToday: true, plans: [] }).kind).toBe("done");
+  });
+
+  it("calls a day missed while a missed plan has nothing logged against it", () => {
+    const [monday] = trainingWeek(busy, "2026-09-28", TODAY);
+    expect(dayDisc({ ...monday!, logged: [] })).toEqual({ kind: "missed" });
   });
 });
 

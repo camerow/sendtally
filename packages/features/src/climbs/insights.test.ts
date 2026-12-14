@@ -181,7 +181,7 @@ describe("climbs by grade", () => {
           name: "Gym climbs",
           count: 3,
           meta: "Mission Cliffs · Oct 27",
-          pill: { kind: "tries", label: "6 tries" },
+          pill: { kind: "tries", label: "6 attempts" },
         },
       },
       expect.objectContaining({ row: expect.objectContaining({ count: 1, meta: "Oct 26" }) }),
@@ -228,7 +228,7 @@ describe("climbs by grade", () => {
     const v5 = vm.byGrade.find((g) => g.gradeLabel === "V5");
     expect(v5?.split).toBe("1 sent · 2 attempted");
     expect(v5?.climbs.map((c) => c.row.name)).toEqual(["Blue arete", "Red roof", "Gym climbs"]);
-    expect(v5?.climbs[1]?.row.pill.label).toBe("3 tries");
+    expect(v5?.climbs[1]?.row.pill.label).toBe("3 attempts");
   });
 
   it("shows a climb flagged as a project and not yet sent as a project", () => {

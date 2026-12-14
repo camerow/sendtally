@@ -8,6 +8,10 @@ import { router } from "expo-router";
 import React from "react";
 import { Alert, Text, View } from "react-native";
 import { KeyboardAvoider } from "../../../components/KeyboardAvoider";
+import { StatusBanner } from "../../../components/StatusBanner";
+import { StatusBar } from "expo-status-bar";
+import { useIsFocused } from "expo-router/react-navigation";
+import { DoneHero } from "../components/DoneHero";
 import { TextInput } from "../../../components/TextInput";
 import type { ActivityRecord } from "@sendtally/api-client";
 import { colors, fonts, radius } from "@sendtally/design/tokens";
@@ -19,6 +23,7 @@ import {
   useActivityActions,
   type ActivityDraft,
   plannedDoses,
+  topSetText,
   workoutItemsOfDone,
 } from "@sendtally/features/activities";
 import { shortDate, timeOfDay } from "@sendtally/features/hang";
@@ -35,19 +40,21 @@ import { DateTimeField } from "../../../components/DateTimeField";
 import { KeypadScrollView } from "../../../components/KeypadScrollView";
 import { Toast } from "../../../components/Toast";
 import { TimeField } from "../../../components/TimeField";
+import { keypadFieldLabel } from "../../../components/KeypadField";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { confirmDestructive } from "../../../lib/confirmDestructive";
 import { goBack } from "../../../lib/goBack";
 import { landOnTabRoot } from "../../../lib/landOnTabRoot";
 import { useApi } from "../../../lib/api";
 import { Button } from "../components/Button";
 import { EditorHeader } from "../components/EditorHeader";
-import { EffortField } from "../components/EffortField";
+import { EffortField } from "../../../components/EffortField";
 import { FocusField } from "../components/FocusField";
 import { Label } from "../components/Label";
 import { SheetSection } from "../components/SheetSection";
 import { Title } from "../components/Title";
 import { KIND_LOOK } from "@sendtally/features/training";
-import { liveRun } from "../../live-session/liveRun";
+import { liveRun, reopenLiveRun } from "../../live-session/liveRun";
 import { DoneDetails } from "./DoneDetails";
 import { PartSets } from "./PartSets";
 import { AMBER } from "../components/tints";
@@ -123,7 +130,9 @@ function ActivityFormBody({
 }: ActivityFormProps & { unit: WeightUnit }): React.ReactElement {
   const api = useApi();
   const { isGrip } = useGrips(api);
-  const actions = useActivityActions(api, reportFailure);
+  const reviewing = logged === null && initial.workoutId !== null;
+  const [failed, setFailed] = React.useState(false);
+  const actions = useActivityActions(api, reviewing ? () => undefined : reportFailure);
   const [draft, setDraft] = React.useState(initial);
   const [removed, setRemoved] = React.useState<{ message: string; undo: () => void } | null>(null);
   const update = (patch: Partial<ActivityDraft>): void => setDraft((d) => ({ ...d, ...patch }));
@@ -157,12 +166,14 @@ function ActivityFormBody({
       return;
     }
     setSaving(true);
+    setFailed(false);
     const fingerboard = part && grips && part.body(grips.done, grips.setup);
     const saved = await actions.saveActivity({
       ...activityFromDraft(id, draft),
       ...(fingerboard != null && { fingerboard }),
     });
     setSaving(false);
+    setFailed(!saved);
     if (!saved) return;
     if (live) liveRun.clear();
     if (logged !== null) return goBack();
@@ -182,8 +193,12 @@ function ActivityFormBody({
   const name = draft.title.trim() || kindLabel(draft.kind);
   const look = hang === undefined ? draft.kind : "hangboard";
   const doses = plannedDoses(planned, draft.done);
-  const reviewing = logged === null && draft.workoutId !== null;
   const [opened, setOpened] = React.useState<"date" | "start" | "duration" | null>(null);
+  const [editing, setEditing] = React.useState(note !== null);
+  const [noting, setNoting] = React.useState(false);
+  const [keypad, setKeypad] = React.useState(false);
+  const focused = useIsFocused();
+  const { top } = useSafeAreaInsets();
   const dateField = (
     <SheetSection label={t("activities.date")}>
       <DateTimeField
@@ -197,19 +212,18 @@ function ActivityFormBody({
   );
   // A measured start can be moved, never emptied.
   const startLabel = timed ? t("activities.started") : t("activities.startTime");
-  const startField = (
-    <SheetSection label={startLabel}>
-      <DateTimeField
-        testID="activity-time"
-        mode="time"
-        value={draft.startTime}
-        label={startLabel}
-        placeholder={t("activities.anyTime")}
-        onChange={(startTime) => update({ startTime })}
-        onClear={timed ? undefined : () => update({ startTime: "" })}
-      />
-    </SheetSection>
+  const startPicker = (
+    <DateTimeField
+      testID="activity-time"
+      mode="time"
+      value={draft.startTime}
+      label={startLabel}
+      placeholder={t("activities.anyTime")}
+      onChange={(startTime) => update({ startTime })}
+      onClear={timed ? undefined : () => update({ startTime: "" })}
+    />
   );
+  const startField = <SheetSection label={startLabel}>{startPicker}</SheetSection>;
   const exercises = useExercises(api).state;
   const measureOf = tallyMeasuresOf(
     exercises.status === "ready" ? exercises.data : [],
@@ -224,6 +238,212 @@ function ActivityFormBody({
       onChange={(seconds) => update({ minutes: minutesOf(seconds) })}
     />
   );
+
+  const effortField = (
+    <EffortField
+      title={t("tally.howHard")}
+      value={draft.rpe}
+      {...(targetRpe !== undefined && { target: targetRpe })}
+      onChange={(rpe) => update({ rpe })}
+    />
+  );
+  const partField = part !== undefined && grips !== undefined && (
+    <View style={{ gap: 8 }}>
+      <Label color={KIND_LOOK.hangboard.ink}>{t("workouts.fingerboard")}</Label>
+      <PartSets
+        done={grips.done}
+        planned={part.planned}
+        setup={grips.setup}
+        kind={part.kind}
+        unit={unit}
+        gripName={gripName}
+        onSetup={(setup) => setGrips({ ...grips, setup })}
+        onChange={(done) => setGrips({ ...grips, done })}
+        onRemoved={(message, undo) => setRemoved({ message, undo })}
+      />
+    </View>
+  );
+  const notesField = (
+    <SheetSection label={t("common.notes")}>
+      <TextInput
+        testID="activity-notes"
+        value={draft.notes}
+        multiline
+        maxLength={2000}
+        placeholder={t("common.notesPlaceholder")}
+        placeholderTextColor={colors.textFaint}
+        accessibilityLabel={t("common.notes")}
+        onChangeText={(notes) => update({ notes })}
+        style={{ ...input, minHeight: 96, lineHeight: 22, textAlignVertical: "top" }}
+      />
+    </SheetSection>
+  );
+  const toast = removed !== null && (
+    <Toast
+      message={removed.message}
+      action={{ label: t("tally.undo"), onPress: removed.undo }}
+      onHide={() => setRemoved(null)}
+    />
+  );
+
+  if (reviewing) {
+    const meta = [
+      shortDate(draft.date),
+      ...(draft.startTime === "" || hang !== undefined ? [] : [timeOfDay(draft.startTime)]),
+      ...(hang !== undefined ? [] : [durationLabel(draft.minutes)]),
+    ].join(" · ");
+    const choice = idleEnd !== null && note !== null ? idleEnd : null;
+    return (
+      <KeyboardAvoider>
+        {focused && <StatusBar style="light" />}
+        <KeypadScrollView onKeypadChange={setKeypad} contentContainerStyle={{ paddingBottom: 32 }}>
+          <DoneHero
+            title={t("workouts.doneTitle", { title: name })}
+            meta={editing ? shortDate(draft.date) : meta}
+            compact={editing}
+            back={{
+              label: live ? t("workouts.backToWorkout") : t("common.back"),
+              onPress: () => {
+                if (!live || !reopenLiveRun()) goBack();
+              },
+            }}
+            {...(timed && hang === undefined && { onEdit: () => setEditing(true) })}
+            headline={topSetText(draft.done, unit)}
+          />
+          <View style={{ paddingHorizontal: 18, paddingTop: 18, gap: 18 }}>
+            {effortField}
+            {editing && hang === undefined && (
+              <View style={{ gap: 10 }}>
+                <View style={{ flexDirection: "row", gap: 10 }}>
+                  <View style={{ flex: 1, gap: 8 }}>
+                    <Text numberOfLines={1} style={keypadFieldLabel}>
+                      {startLabel}
+                    </Text>
+                    {startPicker}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <TimeField
+                      label={t("climbs.took")}
+                      value={draft.minutes * 60}
+                      min={60}
+                      onChange={(seconds) => update({ minutes: minutesOf(seconds) })}
+                    />
+                  </View>
+                </View>
+                {choice !== null && (
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 10,
+                      padding: 14,
+                      borderRadius: radius.card,
+                      backgroundColor: colors.surfaceSoft,
+                    }}
+                  >
+                    <Text
+                      style={[
+                        type.body,
+                        { flex: 1, fontSize: 14, lineHeight: 20, color: colors.gunmetal },
+                      ]}
+                    >
+                      {choice.choice}
+                    </Text>
+                    <Button
+                      label={t("workouts.useTimerTime", {
+                        time: durationLabel(choice.timerMinutes),
+                      })}
+                      onPress={() => update({ minutes: choice.timerMinutes })}
+                      variant="link"
+                      height={40}
+                    />
+                  </View>
+                )}
+              </View>
+            )}
+            {partField}
+            {draft.done.length > 0 && (
+              <View style={{ gap: 4 }}>
+                <Text style={[type.bodyBold, { fontSize: 17, color: colors.gunmetal }]}>
+                  {t("workouts.whatYouDid")}
+                </Text>
+                <SessionTargetContext.Provider value={targetRpe ?? null}>
+                  <DoneDetails
+                    done={draft.done}
+                    off={draft.off}
+                    planned={doses}
+                    unit={unit}
+                    kind={draft.kind}
+                    hangs={hang !== undefined}
+                    measure={measureOf}
+                    setup={hang?.setup}
+                    fold={live && hang === undefined}
+                    {...(hang !== undefined && { hangLoadKg: hang.loadKg })}
+                    onRemoved={(message, undo) => setRemoved({ message, undo })}
+                    onChange={(done, off) => update({ done, off })}
+                  />
+                </SessionTargetContext.Provider>
+              </View>
+            )}
+            {hang === undefined && (noting || draft.notes !== "") && notesField}
+            {live && (
+              <Button
+                label={t("workouts.discardWorkout")}
+                onPress={discard}
+                variant="dangerOutline"
+                height={52}
+              />
+            )}
+          </View>
+        </KeypadScrollView>
+        <View
+          pointerEvents="none"
+          testID="status-bar-band"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: top,
+            backgroundColor: colors.gunmetal,
+          }}
+        />
+        {!keypad && (
+          <View
+            style={{
+              gap: 10,
+              paddingTop: 12,
+              paddingHorizontal: 18,
+              paddingBottom: 10,
+              borderTopWidth: 1,
+              borderTopColor: colors.lineOnLight,
+            }}
+          >
+            {failed && <StatusBanner tone="red" text={t("workouts.saveFailedBanner")} />}
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              {hang === undefined && !noting && draft.notes === "" && (
+                <Button
+                  label={t("climbs.addNote")}
+                  onPress={() => setNoting(true)}
+                  variant="outline"
+                  height={54}
+                />
+              )}
+              <Button
+                label={failed ? t("common.tryAgain") : t("common.save")}
+                onPress={() => void save()}
+                disabled={saving}
+                variant="primary"
+                height={54}
+                style={{ flex: 1 }}
+              />
+            </View>
+          </View>
+        )}
+        {toast}
+      </KeyboardAvoider>
+    );
+  }
 
   return (
     <KeyboardAvoider>
@@ -322,32 +542,13 @@ function ActivityFormBody({
           </>
         )}
 
-        <EffortField
-          value={draft.rpe}
-          {...(targetRpe !== undefined && { target: targetRpe })}
-          onChange={(rpe) => update({ rpe })}
-        />
+        {effortField}
 
         {draft.workoutId === null && (
           <FocusField value={draft.focus} onChange={(focus) => update({ focus })} />
         )}
 
-        {part !== undefined && grips !== undefined && (
-          <View style={{ gap: 8 }}>
-            <Label color={KIND_LOOK.hangboard.ink}>{t("workouts.fingerboard")}</Label>
-            <PartSets
-              done={grips.done}
-              planned={part.planned}
-              setup={grips.setup}
-              kind={part.kind}
-              unit={unit}
-              gripName={gripName}
-              onSetup={(setup) => setGrips({ ...grips, setup })}
-              onChange={(done) => setGrips({ ...grips, done })}
-              onRemoved={(message, undo) => setRemoved({ message, undo })}
-            />
-          </View>
-        )}
+        {partField}
 
         {draft.done.length > 0 && (
           <SessionTargetContext.Provider value={targetRpe ?? null}>
@@ -367,21 +568,7 @@ function ActivityFormBody({
           </SessionTargetContext.Provider>
         )}
 
-        {hang === undefined && (
-          <SheetSection label={t("common.notes")}>
-            <TextInput
-              testID="activity-notes"
-              value={draft.notes}
-              multiline
-              maxLength={2000}
-              placeholder={t("common.notesPlaceholder")}
-              placeholderTextColor={colors.textFaint}
-              accessibilityLabel={t("common.notes")}
-              onChangeText={(notes) => update({ notes })}
-              style={{ ...input, minHeight: 96, lineHeight: 22, textAlignVertical: "top" }}
-            />
-          </SheetSection>
-        )}
+        {hang === undefined && notesField}
 
         {logged !== null && items.length > 0 && (
           <Button
@@ -392,13 +579,7 @@ function ActivityFormBody({
           />
         )}
       </KeypadScrollView>
-      {removed !== null && (
-        <Toast
-          message={removed.message}
-          action={{ label: t("tally.undo"), onPress: removed.undo }}
-          onHide={() => setRemoved(null)}
-        />
-      )}
+      {toast}
     </KeyboardAvoider>
   );
 }

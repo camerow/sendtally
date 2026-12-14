@@ -4,7 +4,6 @@ import { router } from "expo-router";
 import React from "react";
 import { Alert } from "react-native";
 import type { WorkoutRecord } from "@sendtally/api-client";
-import { TEST_LIBRARY } from "@sendtally/features/library/testing";
 import { hangData, renderWithHang } from "../data/renderWithHang";
 import { CategoryScreen } from "./CategoryScreen";
 import { WorkoutLibrary } from "./WorkoutLibrary";
@@ -53,19 +52,11 @@ describe("Workout library", () => {
     mockAccess = null;
   });
 
-  it("lists every focus and its first three, an empty one saying what it trains, with See all only where there are more", async () => {
+  it("lists every workout flat with its category and length, the user's own tagged, and opens one", async () => {
     await show(<WorkoutLibrary />);
-    const shelves = ["Strength", "Power", "Power endurance", "Endurance", "Conditioning"];
-    for (const focus of [...shelves, "Skill", "Recovery", "General"])
-      expect(screen.getByLabelText(`New workout in ${focus}`)).toBeTruthy();
-    expect(screen.getByText("Movement and technique, well within your limit.")).toBeTruthy();
-    expect(screen.getByLabelText("See all Strength")).toBeTruthy();
-    const strength = TEST_LIBRARY.workouts.filter((w) => w.spec.focus === "strength").length;
-    expect(screen.getByText(`See all ${strength + 1}`)).toBeTruthy();
-    expect(screen.queryByLabelText("See all Power")).toBeNull();
-    expect(screen.getByText("Max hangs")).toBeTruthy();
-    expect(screen.queryByText(/Built in/)).toBeNull();
-
+    expect(screen.getByLabelText(/^Leg day, Strength · 45/)).toBeTruthy();
+    expect(screen.getAllByText("Yours")).toHaveLength(2);
+    expect(screen.queryByLabelText("See all Strength")).toBeNull();
     await fireEvent.press(screen.getByText("Max hangs"));
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: "/workout/[id]",
@@ -73,50 +64,32 @@ describe("Workout library", () => {
     });
   });
 
-  it("opens a whole focus from its shelf, to search", async () => {
+  it("narrows by category chip, and keeps a whole focus one link away", async () => {
     await show(<WorkoutLibrary />);
-    await fireEvent.press(screen.getByLabelText("See all Strength"));
-    expect(router.push).toHaveBeenLastCalledWith({
-      pathname: "/workout/category",
-      params: { focus: "strength" },
-    });
+    await fireEvent.press(screen.getByRole("button", { name: "Yours" }));
+    expect(screen.getByText("Leg day")).toBeTruthy();
+    expect(screen.queryByText("Max hangs")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Fingers" }));
+    expect(screen.getByText("Max hangs")).toBeTruthy();
+    expect(screen.queryByText("Leg day")).toBeNull();
 
     await show(<CategoryScreen focus="strength" />);
     expect(
       screen.getByText("Heavy efforts with long rests, like max hangs and big lifts.")
     ).toBeTruthy();
     expect(screen.getByText("Leg day")).toBeTruthy();
-    expect(screen.getByText("5x5 strength")).toBeTruthy();
-    expect(screen.getByText("Max hangs")).toBeTruthy();
-    expect(screen.queryByText("Repeaters 7:3")).toBeNull();
-
     await fireEvent.changeText(screen.getByLabelText("Search Strength"), "leg");
     expect(screen.queryByText("5x5 strength")).toBeNull();
-    await fireEvent.press(screen.getByText("Leg day"));
-    expect(router.push).toHaveBeenLastCalledWith({
-      pathname: "/workout/[id]",
-      params: { id: "w1" },
-    });
   });
 
-  it("makes a new workout in a shelf's focus without asking its category", async () => {
-    await show(<WorkoutLibrary />);
-    await fireEvent.press(screen.getByLabelText("New workout in Power"));
-    expect(router.push).toHaveBeenLastCalledWith({
-      pathname: "/workout/edit",
-      params: { focus: "power" },
-    });
-  });
-
-  it("lists the matches in place of the shelves while a search is typed", async () => {
+  it("lists only the matches while a search is typed", async () => {
     await show(<WorkoutLibrary />);
     await fireEvent.changeText(screen.getByLabelText("Search workouts"), "max");
     expect(screen.getByText("Max hangs")).toBeTruthy();
     expect(screen.queryByText("Leg day")).toBeNull();
-    expect(screen.queryByLabelText("See all Strength")).toBeNull();
   });
 
-  it("locks the user's own workout and the shelf plus past the trial, and leaves a built-in open", async () => {
+  it("locks the user's own workout past the trial, and leaves a built-in open", async () => {
     mockAccess = false;
     await show(<WorkoutLibrary />);
     await fireEvent.press(screen.getByLabelText("Leg day, members only"));
@@ -124,12 +97,7 @@ describe("Workout library", () => {
       pathname: "/membership",
       params: { source: "workout" },
     });
-    await fireEvent.press(screen.getByLabelText("New workout in Strength, members only"));
-    expect(router.push).toHaveBeenLastCalledWith({
-      pathname: "/membership",
-      params: { source: "create" },
-    });
-    await fireEvent.press(screen.getByLabelText("Max hangs"));
+    await fireEvent.press(screen.getByText("Max hangs"));
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: "/workout/[id]",
       params: { id: "max10" },
@@ -144,7 +112,7 @@ describe("Workout library", () => {
     expect(row.props.accessibilityActions).toEqual([
       { name: "longpress", label: "Delete workout" },
     ]);
-    expect(screen.queryByLabelText("Max hangs")?.props.accessibilityActions).toBeUndefined();
+    expect(screen.getByLabelText(/^Max hangs, /).props.accessibilityActions).toBeUndefined();
     await fireEvent(row, "longPress");
     expect(screen.getByText("Delete workout")).toBeTruthy();
     for (const other of ["Duplicate", "Add to block", "Edit", "Start", "Log it"])

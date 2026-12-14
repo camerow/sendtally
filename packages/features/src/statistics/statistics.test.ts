@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Activity as Logged, HangHistoryRow, SessionWithClimbs } from "@sendtally/api-client";
 import { hangSessionSeconds } from "@sendtally/core/hang";
 import { durationLabel } from "../sessions/duration";
-import { doneOf, trainingInsightsVM } from "./insights";
+import { doneOf, perWeekLabel, trainingInsightsVM } from "./insights";
 import { TRAINED_KINDS } from "./overview";
 
 const NOW = new Date("2026-10-22T20:00:00");
@@ -118,7 +118,21 @@ describe("trainingInsightsVM", () => {
 
   it("leaves an unscored session out of the effort but in the count", () => {
     const vm = trainingInsightsVM(log, "7d", TRAINED_KINDS, grip, NOW);
-    expect(vm.line).toBe("Effort 6.8, up 0.8 · 5 sessions a week");
+    expect(vm.line).toBe("RPE 6.8, up 0.8 · 5 sessions a week");
+  });
+
+  it("never says 0 sessions a week of a year that has sessions in it", () => {
+    const year = {
+      ...log,
+      sessions: [],
+      hangSessions: [hang("2025-02-01", 6, 2), hang("2025-09-01", 7, 2)],
+      activities: [],
+    };
+    const vm = trainingInsightsVM(year, "y2025", TRAINED_KINDS, grip, NOW);
+    expect(vm.sessions).toBe(2);
+    expect(vm.line).toMatch(/Under 0\.1 sessions a week$/);
+    expect(perWeekLabel(0)).toBe("0 sessions a week");
+    expect(perWeekLabel(0.3)).toBe("0.3 sessions a week");
   });
 
   it("splits what was trained by minutes, each kind's bar its share of the time (Will, 2026-11-17)", () => {

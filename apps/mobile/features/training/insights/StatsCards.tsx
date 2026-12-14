@@ -10,106 +10,107 @@ import {
   useTrainingInsights,
   useWorkloadWeeks,
 } from "@sendtally/features/statistics";
-import { trendRangeLabel, type TrendRange } from "@sendtally/features/trends";
+import type { TrendRange } from "@sendtally/features/trends";
+import { StatTile } from "../../../components/StatTile";
 import { useApi } from "../../../lib/api";
 import { workloadWeeksStorage } from "../../../lib/workloadWeeksStorage";
 import { DashedPanel } from "../components/DashedPanel";
 import { useHangData } from "../data/HangDataContext";
 import { type } from "../type";
+import { DayMarks } from "./DayMarks";
 import { MiniBars } from "./MiniBars";
 import { MiniMix } from "./MiniMix";
-import { StatsCard } from "./StatsCard";
+import { StatsSection } from "./StatsSection";
+import { WorkloadHero } from "./WorkloadHero";
 import { statsPartTitle } from "./statsPartTitle";
 import type { StatsPart } from "./types";
 
-/** Train > Stats: each part of training stats as a card with its one number, opening its page. */
-export function StatsCards({ range }: { range: TrendRange }): React.ReactElement {
+export type StatsCardsProps = {
+  range: TrendRange;
+  /** The range control, drawn under the hero. */
+  control: React.ReactNode;
+};
+
+/** Training > Stats: workload in the hero, the range, then each part as a tile opening its page. */
+export function StatsCards({ range, control }: StatsCardsProps): React.ReactElement {
   const { model } = useHangData();
   const [weeks] = useWorkloadWeeks(workloadWeeksStorage);
   const state = useTrainingInsights(useApi(), range, TRAINED_KINDS, model.gripName, weeks);
-
-  if (state.status === "loading")
-    return <ActivityIndicator color={colors.gunmetal} style={{ alignSelf: "flex-start" }} />;
-  if (state.status === "error")
-    return (
-      <Text style={[type.body, { fontSize: 14, color: colors.textSecondary }]}>
-        {state.message}
-      </Text>
-    );
-  const { workload, load, points, exercises } = state.data;
-  const empty = state.data.sessions === 0;
-  const mix = mixRows(state.data, "category");
-  const top = mix.reduce<(typeof mix)[number] | null>(
-    (best, row) => (best === null || row.share > best.share ? row : best),
-    null
-  );
-  const rows = exercises.flatMap((group) => group.rows);
-  const moved = rows.find((row) => trendChange(row, model.settings.units) !== "");
   const open = (part: StatsPart) => () =>
     router.push({ pathname: "/train/stats", params: { part, range } });
+
+  if (state.status !== "ready")
+    return (
+      <StatsSection control={control}>
+        {state.status === "loading" ? (
+          <ActivityIndicator color={colors.gunmetal} style={{ alignSelf: "flex-start" }} />
+        ) : (
+          <Text style={[type.body, { fontSize: 14, color: colors.textSecondary }]}>
+            {state.message}
+          </Text>
+        )}
+      </StatsSection>
+    );
+  const { workload, load, points, exercises } = state.data;
+  const mix = mixRows(state.data, "category");
+  const [top, ...rest] = [...mix].sort((a, b) => b.share - a.share);
+  const unit = model.settings.units;
+  const rows = exercises.flatMap((group) => group.rows);
+  const moved = rows.find((row) => trendChange(row, unit) !== "");
+  const share = (n: number): string => `${formatNumber(Math.round(n * 100))}%`;
   return (
-    <View style={{ gap: 10 }}>
-      <StatsCard
-        title={t("common.history")}
-        value={formatNumber(state.data.sessions)}
-        metric={`${t("common.sessions")} · ${trendRangeLabel(range)}`}
-        onPress={() => router.push({ pathname: "/train/history", params: { range } })}
-      />
-      <StatsCard
-        title={statsPartTitle("workload")}
-        value={workload.ratio ?? workload.headline}
-        metric={
-          workload.ratio === null ? t("statistics.workloadCaption") : t("statistics.workloadRatio")
-        }
-        line={workload.sentence}
-        picture={<MiniBars values={workload.points.map((p) => p ?? 0)} />}
-        onPress={open("workload")}
-      />
-      {empty ? (
-        <DashedPanel body={t("statistics.empty")} />
-      ) : (
-        <>
-          <StatsCard
-            title={statsPartTitle("load")}
-            value={load.headline}
-            metric={load.unit}
-            line={load.sentence ?? load.caption}
-            picture={<MiniBars values={load.bars.map((bar) => bar.value)} />}
-            onPress={open("load")}
-          />
-          <StatsCard
-            title={statsPartTitle("sessions")}
-            value={formatNumber(state.data.sessions)}
-            metric={trendRangeLabel(range)}
-            line={state.data.line}
-            picture={<MiniBars values={points.map((p) => p.sessions)} />}
-            onPress={open("sessions")}
-          />
-          {top !== null && (
-            <StatsCard
-              title={statsPartTitle("trained")}
-              value={`${formatNumber(Math.round(top.share * 100))}%`}
-              metric={top.name}
-              line={state.data.total}
-              picture={<MiniMix rows={mix} />}
-              onPress={open("trained")}
-            />
-          )}
-          {rows.length > 0 && (
-            <StatsCard
-              title={statsPartTitle("exercises")}
-              value={formatNumber(rows.length)}
-              metric={t("statistics.tracked")}
-              line={
-                moved === undefined
-                  ? null
-                  : `${moved.name} ${trendChange(moved, model.settings.units)}`
-              }
-              onPress={open("exercises")}
-            />
-          )}
-        </>
-      )}
+    <View>
+      <WorkloadHero workload={workload} onOpen={open("workload")} />
+      <StatsSection control={control}>
+        {state.data.sessions === 0 ? (
+          <DashedPanel body={t("statistics.empty")} />
+        ) : (
+          <View style={{ gap: 10 }}>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <StatTile
+                cell
+                title={statsPartTitle("load")}
+                value={load.headline}
+                line={load.sentence ?? load.caption}
+                picture={<MiniBars values={load.bars.map((bar) => bar.value)} />}
+                onPress={open("load")}
+              />
+              <StatTile
+                cell
+                title={statsPartTitle("sessions")}
+                value={formatNumber(state.data.sessions)}
+                line={state.data.line}
+                picture={<DayMarks on={points.map((p) => p.sessions > 0)} />}
+                onPress={open("sessions")}
+              />
+            </View>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <StatTile
+                cell
+                title={statsPartTitle("trained")}
+                value={top === undefined ? "–" : share(top.share)}
+                metric={top?.name}
+                line={rest
+                  .slice(0, 2)
+                  .map((row) => `${row.name} ${share(row.share)}`)
+                  .join("\n")}
+                picture={<MiniMix rows={mix} />}
+                onPress={open("trained")}
+              />
+              <StatTile
+                cell
+                title={statsPartTitle("exercises")}
+                value={moved === undefined ? formatNumber(rows.length) : trendChange(moved, unit)}
+                metric={moved === undefined ? t("statistics.tracked") : undefined}
+                valueColor={moved !== undefined && moved.change > 0 ? colors.fern : colors.gunmetal}
+                line={moved === undefined ? null : t("statistics.bestSetOf", { name: moved.name })}
+                picture={moved === undefined ? undefined : <MiniBars values={moved.values} />}
+                onPress={open("exercises")}
+              />
+            </View>
+          </View>
+        )}
+      </StatsSection>
     </View>
   );
 }

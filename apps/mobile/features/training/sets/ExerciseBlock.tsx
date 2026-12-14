@@ -7,15 +7,15 @@ export type ExerciseBlockProps = {
   /** Its `ExerciseHead`, or a superset's head and member list. */
   head: React.ReactNode;
   children?: React.ReactNode;
-  /** Add set or Add round, under its rows. */
+  /** Add set or Add round, a link under its rows. */
   add?: { label: string; accessibilityLabel?: string; onPress: () => void };
-  /** The card's timer, beside Add set and filling the rest of its line. */
+  /** The block's timer, beside Add set and filling the rest of its line. */
   action?: { label: string; onPress: () => void };
   /** A press on the block outside its controls, such as a climbing card taking the grade picker. */
   onPress?: () => void;
 };
 
-/** One exercise, or one superset, on every screen and for every kind: a frame, a head, its rows. */
+/** One exercise, or one superset, on every screen and for every kind: flat, a head, its rows, a rule under it. */
 export function ExerciseBlock({
   head,
   children,
@@ -30,26 +30,33 @@ export function ExerciseBlock({
       onPress={onPress}
       style={{
         gap: 4,
-        padding: 14,
         paddingTop: 12,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: colors.lineOnLightStrong,
+        paddingBottom: add === undefined ? 12 : 4,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.lineOnLight,
       }}
     >
       {head}
       {children}
       {add !== undefined && (
-        <View style={{ flexDirection: "row", gap: 8, paddingTop: action === undefined ? 6 : 8 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            minHeight: 44,
+            marginLeft: -13,
+          }}
+        >
           <Button
             label={add.label}
             {...(add.accessibilityLabel !== undefined && {
               accessibilityLabel: add.accessibilityLabel,
             })}
             onPress={add.onPress}
-            variant="outline"
+            variant="link"
             icon="plus"
-            height={action === undefined ? 40 : 48}
+            height={44}
           />
           {action !== undefined && (
             <Button
@@ -57,7 +64,7 @@ export function ExerciseBlock({
               onPress={action.onPress}
               variant="primary"
               icon="play"
-              height={48}
+              height={44}
               style={{ flex: 1 }}
             />
           )}
