@@ -93,4 +93,10 @@ export const sessions = {
   "sessions.logPastSession": "Saisir une séance passée",
   "sessions.importLogbook": "Importer un carnet",
   "sessions.allSessions": "Toutes les séances",
+  "sessions.searchLogbook": "Chercher dans ton carnet",
+  "sessions.outcomeSent": "enchaînée le {date}",
+  "sessions.outcomeNotSent": "pas enchaînée, {attempts}",
+  "sessions.notePrefix": "note :",
+  "sessions.noResultsTitle": "Rien dans ton carnet ne correspond à « {query} »",
+  "sessions.noResultsBody": "La recherche parcourt les noms de voies, de séances et les notes.",
 } as const;

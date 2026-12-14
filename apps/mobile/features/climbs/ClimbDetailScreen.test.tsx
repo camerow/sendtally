@@ -8,7 +8,7 @@ import { ClimbDetailScreen } from "./ClimbDetailScreen";
 const mockSaveNote = jest.fn();
 const mockDeleteNote = jest.fn();
 
-let mockProject = false;
+const mockProject = false;
 const mockRemove = jest.fn();
 jest.mock("expo-router", () => ({
   router: { canGoBack: () => true, push: jest.fn(), replace: jest.fn(), back: jest.fn() },
@@ -20,12 +20,49 @@ jest.mock("../../components/Sheet", () => ({
   Sheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
     visible ? children : null,
 }));
+jest.mock("@sendtally/features/settings", () => ({
+  useDisplayScales: () => ({ boulder: "v", route: "yds" }),
+}));
+const mockAttempt = jest.fn();
+jest.mock("../live-session/attemptProject", () => ({
+  attemptProject: (id: string) => mockAttempt(id),
+}));
+let mockSentAt: string | null = null;
 jest.mock("@sendtally/features/climbs", () => ({
+  ...jest.requireActual<object>("@sendtally/features/climbs"),
+  useClimbs: () => ({
+    state: {
+      status: "ready",
+      data: {
+        climbs: [],
+        activities: [],
+        sessions: [
+          {
+            fingerprint: "s1",
+            start_at: "2026-11-20T18:00:00.000Z",
+            climbs: [{ name: "The Arete", kind: "attempt", tries: 2 }],
+          },
+          {
+            fingerprint: "s2",
+            start_at: "2026-12-02T18:00:00.000Z",
+            climbs: [{ name: "The Arete", kind: "attempt", tries: 3 }],
+          },
+        ],
+      },
+    },
+  }),
   useClimb: () => ({
     state: {
       status: "ready",
       data: {
-        climb: { id: "c1", slug: "the-arete" },
+        climb: {
+          id: "c1",
+          slug: "the-arete",
+          name: "The Arete",
+          grade: { scale: "v", value: 5 },
+          area: { id: "a1", name: "The Depot" },
+          sent_at: mockSentAt,
+        },
         vm: {
           id: "c1",
           name: "The Arete",
@@ -73,35 +110,36 @@ describe("Climb detail", () => {
     alert.mockRestore();
   });
 
-  it("introduces the climb and reads its days, tries and best as tiles", async () => {
+  it("leads with its grade, place, name and attempts per session as a chain", async () => {
     await render(<ClimbDetailScreen id="c1" />);
-    expect(screen.queryByText("Boulder")).toBeNull();
-    expect(screen.getByText("The Arete, V5")).toBeTruthy();
-    expect(screen.getByText("The Depot · first tried 2 Sep")).toBeTruthy();
-    for (const text of ["6", "Days", "23", "Attempts", "Flash", "Best"]) {
-      expect(screen.getByText(text)).toBeTruthy();
-    }
+    expect(screen.getByText("V5")).toBeTruthy();
+    expect(screen.getByText("The Depot")).toBeTruthy();
+    expect(screen.getByText("The Arete")).toBeTruthy();
+    expect(screen.getByText("Attempts per session")).toBeTruthy();
+    expect(screen.getByText("Next")).toBeTruthy();
+    expect(screen.getByLabelText("Attempts per session: Nov 20 2, Dec 2 3")).toBeTruthy();
   });
 
-  it("reads Project as status only, set from Edit climb", async () => {
+  it("attempts it today, which starts or joins a live session", async () => {
     await render(<ClimbDetailScreen id="c1" />);
-    expect(screen.queryByText("Project")).toBeNull();
-    expect(screen.queryByText("Mark as project")).toBeNull();
-
-    mockProject = true;
-    await render(<ClimbDetailScreen id="c1" />);
-    expect(screen.getByText("Project")).toBeTruthy();
-    expect(screen.queryByRole("switch")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Project" })).toBeNull();
-    mockProject = false;
+    await fireEvent.press(screen.getByText("Attempt today"));
+    expect(mockAttempt).toHaveBeenCalledWith("c1");
   });
 
-  it("logs a session on it from the footer", async () => {
+  it("offers no Attempt today once sent", async () => {
+    mockSentAt = "2026-12-07T18:00:00.000Z";
     await render(<ClimbDetailScreen id="c1" />);
-    await fireEvent.press(screen.getByText("Log session"));
+    expect(screen.queryByText("Attempt today")).toBeNull();
+    expect(screen.queryByText("Next")).toBeNull();
+    mockSentAt = null;
+  });
+
+  it("opens its history from the History button", async () => {
+    await render(<ClimbDetailScreen id="c1" />);
+    await fireEvent.press(screen.getByText("History"));
     expect(router.push).toHaveBeenCalledWith({
-      pathname: "/climb/log",
-      params: { climbId: "c1" },
+      pathname: "/climb/[id]/history",
+      params: { id: "c1" },
     });
   });
 
@@ -116,11 +154,10 @@ describe("Climb detail", () => {
     });
   });
 
-  it("leads with its own Notes, the only place to add one, and no History without a session", async () => {
+  it("keeps its beta notes below, the only place to add one", async () => {
     await render(<ClimbDetailScreen id="c1" />);
-    expect(screen.getByText("Notes")).toBeTruthy();
+    expect(screen.getByText("Beta notes")).toBeTruthy();
     expect(screen.getAllByLabelText("Add a note")).toHaveLength(1);
-    expect(screen.queryByText(/History/)).toBeNull();
   });
 
   it("adds a dated note to the climb from the + beside Notes", async () => {

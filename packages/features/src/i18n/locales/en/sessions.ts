@@ -92,4 +92,10 @@ export const sessions = {
   "sessions.logPastSession": "Log a past session",
   "sessions.importLogbook": "Import a logbook",
   "sessions.allSessions": "All sessions",
+  "sessions.searchLogbook": "Search your logbook",
+  "sessions.outcomeSent": "sent {date}",
+  "sessions.outcomeNotSent": "not sent, {attempts}",
+  "sessions.notePrefix": "note:",
+  "sessions.noResultsTitle": 'Nothing in your logbook matches "{query}"',
+  "sessions.noResultsBody": "Search looks through climb names, session names and notes.",
 } as const;

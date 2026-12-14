@@ -92,4 +92,10 @@ export const sessions = {
   "sessions.logPastSession": "Eine vergangene Session nachtragen",
   "sessions.importLogbook": "Ein Logbuch importieren",
   "sessions.allSessions": "Alle Sessions",
+  "sessions.searchLogbook": "Logbuch durchsuchen",
+  "sessions.outcomeSent": "geschafft am {date}",
+  "sessions.outcomeNotSent": "nicht geschafft, {attempts}",
+  "sessions.notePrefix": "Notiz:",
+  "sessions.noResultsTitle": "Nichts in deinem Logbuch passt zu „{query}“",
+  "sessions.noResultsBody": "Die Suche durchsucht Routennamen, Session-Namen und Notizen.",
 } as const;

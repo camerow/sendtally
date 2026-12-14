@@ -36,4 +36,7 @@ export const summary = {
   "summary.climbsDown_other": "−{count} climbs vs last",
   "summary.sentOf": "{sent} of {of} sent",
   "summary.notRated": "Not rated",
+  "summary.stravaFailedBanner": "Couldn't post to Strava. Nothing was posted twice.",
+  "summary.postedToStrava": "Posted to Strava",
+  "summary.stravaRetry": "Retry",
 } as const;

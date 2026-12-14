@@ -22,7 +22,10 @@ export {
   projectDetailVM,
   projectSessions,
   projectsOverview,
+  projectsAtGym,
+  projectSentVM,
   weeksBetween,
+  type ProjectSentVM,
   type ProjectBar,
   type ProjectDetailVM,
   type ProjectHighlight,
@@ -90,6 +93,7 @@ export {
   gradeRangeOf,
   inGradeRange,
   matchesClimbSearch,
+  foldText,
   type ClimbLogGroupVM,
   type ClimbLogQuery,
   type ClimbLogRowVM,
@@ -111,3 +115,11 @@ export {
   useClimbingInsights,
   type ClimbingInsightsFeature,
 } from "./useClimbingInsights";
+export {
+  logbookSearch,
+  matchRuns,
+  type ClimbHitVM,
+  type LogbookSearchVM,
+  type MatchRun,
+  type SessionHitVM,
+} from "./search";

@@ -36,4 +36,7 @@ export const summary = {
   "summary.climbsDown_other": "−{count} voies vs la dernière fois",
   "summary.sentOf": "{sent} enchaînées sur {of}",
   "summary.notRated": "Non évalué",
+  "summary.stravaFailedBanner": "Publication sur Strava impossible. Rien n'a été publié deux fois.",
+  "summary.postedToStrava": "Publiée sur Strava",
+  "summary.stravaRetry": "Réessayer",
 } as const;

@@ -3,6 +3,7 @@ import React from "react";
 import { t } from "@sendtally/features/i18n";
 import { TabPages } from "../../components/TabPages";
 import { LogHome } from "../sessions/LogHome";
+import { ProjectsPage } from "../climbs/ProjectsPage";
 import { SessionsLog } from "../sessions/SessionsLog";
 import { StatsScreen } from "../stats/StatsScreen";
 
@@ -42,12 +43,10 @@ export function ClimbScreen({
           <StatsScreen side="climbing" />
         ) : p === "log" && link === null ? (
           <LogHome />
+        ) : p === "projects" ? (
+          <ProjectsPage />
         ) : (
-          <SessionsLog
-            framed={false}
-            scope={p === "log" ? "climbing" : "projects"}
-            link={p === "log" ? link : null}
-          />
+          <SessionsLog framed={false} scope="climbing" link={link} />
         )
       }
     />

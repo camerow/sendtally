@@ -93,4 +93,10 @@ export const sessions = {
   "sessions.logPastSession": "Registrar una sesión pasada",
   "sessions.importLogbook": "Importar un registro",
   "sessions.allSessions": "Todas las sesiones",
+  "sessions.searchLogbook": "Buscar en tu cuaderno",
+  "sessions.outcomeSent": "encadenada el {date}",
+  "sessions.outcomeNotSent": "sin encadenar, {attempts}",
+  "sessions.notePrefix": "nota:",
+  "sessions.noResultsTitle": "Nada en tu cuaderno coincide con «{query}»",
+  "sessions.noResultsBody": "La búsqueda revisa nombres de vías, de sesiones y notas.",
 } as const;

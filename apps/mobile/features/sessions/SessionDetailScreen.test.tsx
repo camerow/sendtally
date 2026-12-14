@@ -81,12 +81,52 @@ const ready = (): unknown => ({
       place: "The Depot",
       when: "Tue 21 Oct · 19:00 · 2h",
       rpe: 7,
+      topSend: "V6",
+      boardLabel: null,
       pyramid: [],
       editable: true,
       startDay: "2026-10-21",
       filterCounts: { all: 14, sent: 9, flash: 2, project: 5 },
     },
-    climbs: [],
+    climbs: [
+      {
+        n: 1,
+        name: "Boulder",
+        named: false,
+        gradeLabel: "V3",
+        result: "flash",
+        attempts: 1,
+        pill: "flash",
+      },
+      {
+        n: 2,
+        name: "Orange arete",
+        named: true,
+        gradeLabel: "V6",
+        result: "sent",
+        attempts: 3,
+        pill: "sent",
+      },
+      {
+        n: 3,
+        name: "The Prow",
+        named: true,
+        gradeLabel: "V5",
+        result: "project",
+        attempts: 4,
+        pill: "project",
+      },
+      {
+        n: 4,
+        name: "Green circuit laps",
+        named: true,
+        gradeLabel: "V2",
+        result: "sent",
+        attempts: 1,
+        pill: "sent",
+        endurance: { unit: "moves", target: 40, laps: [40, 40, 28] },
+      },
+    ],
     rows: [
       {
         id: "p",
@@ -148,39 +188,36 @@ describe("Climbing session detail", () => {
     expect(mockReload).toHaveBeenCalled();
   });
 
-  it("introduces itself as climbing, then reads its climbs, effort and sends as tiles", async () => {
+  it("leads with when and where, its name, its RPE and its top send", async () => {
     await render(<SessionDetailScreen />);
-    expect(screen.getByText("Climbing")).toBeTruthy();
-    expect(screen.getByText("The Depot")).toBeTruthy();
-    expect(screen.queryByText(/Indoor/)).toBeNull();
+    expect(screen.getByText("Tue 21 Oct · 19:00 · 2h · The Depot")).toBeTruthy();
     expect(screen.getByText("Tuesday night session")).toBeTruthy();
-    expect(screen.getByText("Tue 21 Oct · 19:00 · 2h")).toBeTruthy();
-    for (const [value, label] of [
-      ["14", "Climbs"],
-      ["RPE 7", "Hard"],
-      ["9", "sent"],
-    ]) {
-      expect(screen.getByText(value ?? "")).toBeTruthy();
-      expect(screen.getByText(label ?? "")).toBeTruthy();
-    }
-    expect(screen.queryByText("On Strava")).toBeNull();
+    expect(screen.getByText("RPE 7/10")).toBeTruthy();
+    expect(screen.getAllByText("V6")).toHaveLength(2);
+    expect(screen.getByText("Top send")).toBeTruthy();
+    expect(screen.queryByText("Posted to Strava")).toBeNull();
   });
 
-  it("shows where it stands with Strava under the tiles", async () => {
+  it("shows a posted session with View under the climbs", async () => {
     mockStrava = { kind: "posted", url: "https://www.strava.com/activities/9", postedAt: null };
     mockState = ready();
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
     await render(<SessionDetailScreen />);
-    expect(screen.getByText("On Strava")).toBeTruthy();
+    expect(screen.getByText("Posted to Strava")).toBeTruthy();
+    await fireEvent.press(screen.getByText("View"));
+    expect(open).toHaveBeenCalledWith("https://www.strava.com/activities/9");
   });
 
-  it("retries a failed post from the menu and says why it failed", async () => {
+  it("puts a failed post in an amber banner with Retry, and in the menu", async () => {
     mockStrava = { kind: "failed", reason: "Rate limited" };
     mockState = ready();
     await render(<SessionDetailScreen />);
-    expect(screen.getByText("Rate limited")).toBeTruthy();
+    expect(screen.getByText("Couldn't post to Strava. Nothing was posted twice.")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Retry"));
+    expect(mockRun).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByLabelText("More"));
     await fireEvent.press(screen.getByText("Try posting again"));
-    expect(mockRun).toHaveBeenCalled();
+    expect(mockRun).toHaveBeenCalledTimes(2);
   });
 
   it("connects Strava from the menu when it is not connected", async () => {
@@ -192,19 +229,37 @@ describe("Climbing session detail", () => {
     expect(mockConnect).toHaveBeenCalled();
   });
 
-  it("lists its climbs as the log does, opening only a climb with a page", async () => {
+  it("lists every climb newest first, one row each, opening a climb with a page", async () => {
     await render(<SessionDetailScreen />);
-    expect(screen.queryByText("Order climbed")).toBeNull();
-    expect(screen.getByText("Stanage Popular · 4 tries")).toBeTruthy();
+    expect(screen.getByText("Climbs, newest first")).toBeTruthy();
+    expect(
+      screen.getAllByLabelText(/^V\d/).map((row) => row.props.accessibilityLabel as string)
+    ).toEqual([
+      "V2, Green circuit laps",
+      "V5, The Prow, 4 attempts",
+      "V6, Orange arete, Sent, attempt 3",
+      "V3, Flash",
+    ]);
+    expect(screen.getByLabelText("V3, Flash")).toBeTruthy();
     expect(screen.getByText("Project")).toBeTruthy();
-    expect(screen.getByText("3 laps · 2 clean")).toBeTruthy();
     expect(screen.getAllByText(/28/).length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByText("The Prow"));
     expect(router.push).toHaveBeenCalledWith({ pathname: "/climb/[id]", params: { id: "p" } });
-    jest.mocked(router.push).mockClear();
-    await fireEvent.press(screen.getByText("Boulder ×2"));
-    expect(router.push).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("V4, Boulder ×2, 5 tries, Sent")).toBeTruthy();
+  });
+
+  it("keeps a legacy board row read only, with Delete", async () => {
+    const state = ready() as { data: { vm: Record<string, unknown> } };
+    state.data.vm = { ...state.data.vm, editable: false, boardLabel: "Kilter Board" };
+    mockState = state;
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    await render(<SessionDetailScreen />);
+    expect(screen.getByText("Kilter Board · read only")).toBeTruthy();
+    expect(screen.getByText(/can't be edited/)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("More"));
+    expect(screen.queryByText("Edit session")).toBeNull();
+    await fireEvent.press(screen.getByText("Delete session"));
+    expect(alert).toHaveBeenCalled();
+    alert.mockRestore();
   });
 
   it("writes a note in a sheet on the session's day, attached to the session", async () => {

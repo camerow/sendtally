@@ -22,4 +22,10 @@ export const sessionDetail = {
   "sessionDetail.backToSession": "Zurück zur Session",
   "sessionDetail.backSession": "Session",
   "sessionDetail.notYet": "Versucht",
+  "sessionDetail.sentAttempt": "Geschafft, Versuch {n}",
+  "sessionDetail.climbsNewest": "Routen, neueste zuerst",
+  "sessionDetail.topSend": "Beste Begehung",
+  "sessionDetail.readOnly": "{board} · nur lesen",
+  "sessionDetail.legacyNote":
+    "Als Verlauf aus der Zeit vor September 2026 behalten. Du kannst sie löschen, aber nicht bearbeiten.",
 } as const;

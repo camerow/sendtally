@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { ClimbSummary, SessionWithClimbs } from "@sendtally/api-client";
-import { projectDetailVM, projectsOverview, withClimbNote, withoutClimbNote } from "./projects";
+import {
+  projectDetailVM,
+  projectSentVM,
+  projectsAtGym,
+  projectsOverview,
+  withClimbNote,
+  withoutClimbNote,
+} from "./projects";
 import { DEFAULT_GRADE_SCALES as SCALES } from "../settings/transforms";
 
 const NOW = new Date("2026-09-11T12:00:00.000Z");
@@ -217,6 +224,45 @@ describe("page notes", () => {
     const vm = projectDetailVM(climb({ notes: [note] }), [], SCALES);
     expect(vm.notes).toEqual([
       { id: "n1", source: "page", day: "2026-10-30", dateLabel: "Oct 30", note: "heel hook left" },
+    ]);
+  });
+});
+
+describe("projectsAtGym", () => {
+  const atGym = (gymId: string, name: string): SessionWithClimbs => ({
+    ...session("2026-09-01T18:00:00.000Z", [{ name }]),
+    gym_id: gymId,
+  });
+
+  it("offers the open projects climbed at this gym before", () => {
+    const climbs = [
+      climb({ id: "a", name: "Moonraker" }),
+      climb({ id: "b", name: "Elsewhere" }),
+      climb({ id: "c", name: "Done one", sends: 1, sent_at: "2026-09-01T18:00:00.000Z" }),
+    ];
+    const sessions = [
+      atGym("spot", "moonraker"),
+      atGym("other", "Elsewhere"),
+      atGym("spot", "Done one"),
+    ];
+    expect(projectsAtGym(climbs, sessions, "spot").map((c) => c.id)).toEqual(["a"]);
+    expect(projectsAtGym(climbs, sessions, undefined)).toEqual([]);
+  });
+});
+
+describe("projectSentVM", () => {
+  it("adds today's send to the chain and the attempts, leaving the live session's saved copy out", () => {
+    const sessions = [
+      session("2026-09-04T18:00:00.000Z", [{ name: "Moonraker", tries: 7 }]),
+      session("2026-06-03T18:00:00.000Z", [{ name: "Moonraker", tries: 4 }]),
+      session("2026-09-11T18:00:00.000Z", [{ name: "Moonraker", tries: 2 }]),
+    ];
+    const vm = projectSentVM(climb({}), sessions, 3, "fp-2026-09-11T18:00:00.000Z");
+    expect(vm.attemptsLabel).toBe("14 attempts over 3 sessions");
+    expect(vm.bars.map((b) => [b.valueLabel, b.axisLabel, b.sent])).toEqual([
+      ["4", "Jun 3", false],
+      ["7", "Sep 4", false],
+      ["3", "Sent today", true],
     ]);
   });
 });
