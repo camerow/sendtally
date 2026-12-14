@@ -9,7 +9,7 @@ import { hangTotals } from "@sendtally/features/activities";
 import { t } from "@sendtally/features/i18n";
 import { hangTitle } from "@sendtally/features/sessions";
 import { DateField } from "../components/DateField";
-import { EffortField } from "../components/EffortField";
+import { EffortField } from "../../../components/EffortField";
 import { FocusField } from "../components/FocusField";
 import { MonthCalendar } from "../components/MonthCalendar";
 import { SelectField } from "../components/SelectField";

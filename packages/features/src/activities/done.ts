@@ -53,6 +53,18 @@ export const hangSetText = (set: SetDone, unit: WeightUnit, defaultKg: number): 
 export const setRowText = (set: SetDone, unit: WeightUnit): string =>
   set.weightKg !== undefined ? setText(set, unit) : setReadText(set, unit);
 
+/** The heaviest set done, as the finished workout's headline: "5 × 17.5 kg"; null when no set carried a load. */
+export function topSetText(done: readonly ItemDone[], unit: WeightUnit): string | null {
+  const top = done
+    .flatMap((d) => d.sets)
+    .reduce<SetDone | null>(
+      (best, s) =>
+        s.weightKg !== undefined && s.weightKg > 0 && (best?.weightKg ?? 0) < s.weightKg ? s : best,
+      null
+    );
+  return top === null ? null : setText(top, unit);
+}
+
 /** A set's RPE as its column reads it, or null when it has none. */
 export const setRpeText = (set: SetDone): string | null =>
   set.rpe === undefined ? null : formatNumber(set.rpe);

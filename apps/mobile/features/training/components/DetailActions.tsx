@@ -1,5 +1,6 @@
 import React from "react";
 import { View } from "react-native";
+import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
 import { FLOATING, FloatingBar } from "../../../components/FloatingBar";
 import { Button } from "./Button";
@@ -13,6 +14,8 @@ export type DetailActionsProps = {
   onEdit?: () => void;
   editLabel?: string;
   menu?: readonly DetailMenuRow[];
+  /** On a dark hero: outlined in light ink. */
+  dark?: boolean;
 };
 
 /** A detail screen's bar, right of Back: History, Edit when it can change, then ··· when it has more. */
@@ -21,13 +24,14 @@ export function DetailActions({
   onEdit,
   editLabel,
   menu = [],
+  dark = false,
 }: DetailActionsProps): React.ReactElement {
   const floating = React.useContext(FloatingBar);
   const button = (label: string, onPress: () => void): React.ReactElement => (
     <Button
       label={label}
       onPress={onPress}
-      variant={floating ? "plain" : "outline"}
+      variant={dark ? "outlineDark" : floating ? "plain" : "outline"}
       height={40}
       style={floating && [FLOATING, { borderRadius: 20 }]}
     />
@@ -38,7 +42,12 @@ export function DetailActions({
       {onEdit !== undefined && button(editLabel ?? t("common.edit"), onEdit)}
       {menu.length > 0 && (
         <View style={floating && [FLOATING, { borderRadius: 22 }]}>
-          <DetailMenu rows={menu} />
+          <DetailMenu
+            rows={menu}
+            {...(dark && {
+              button: { label: t("summary.more"), color: colors.white, iconSize: 22 },
+            })}
+          />
         </View>
       )}
     </View>

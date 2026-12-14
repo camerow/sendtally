@@ -126,7 +126,12 @@ const saved = (): ActivityDraft["done"] =>
 
 describe("ActivityForm", () => {
   it("says under the duration that a run left open ended at its last set", () => {
-    mount(true, { minutes: 50, line: "Ended at your last set, 6:42 PM · left open 2h 23m after" });
+    mount(true, {
+      minutes: 50,
+      line: "Ended at your last set, 6:42 PM · left open 2h 23m after",
+      timerMinutes: 193,
+      choice: "",
+    });
     const line = container.querySelector(".form-idle-note");
     expect(line?.textContent).toBe("Ended at your last set, 6:42 PM · left open 2h 23m after");
     expect(line?.previousElementSibling?.textContent).toContain("Duration");

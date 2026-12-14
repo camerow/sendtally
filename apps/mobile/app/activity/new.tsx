@@ -56,7 +56,10 @@ export default function NewActivityScreen(): React.ReactElement {
     setInitial({ ...draft, done: draft.done.filter((d) => !grips.isGrip(d.exercise)) });
   }
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={["top", "bottom"]}>
+    <SafeAreaView
+      style={{ flex: 1, backgroundColor: colors.white }}
+      edges={params.workoutId === undefined ? ["top", "bottom"] : ["bottom"]}
+    >
       {initial === null ? (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
           <ActivityIndicator color={colors.gunmetal} />

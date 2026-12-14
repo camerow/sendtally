@@ -149,10 +149,10 @@ beforeEach(() => {
 });
 
 describe("A finished workout's summary", () => {
-  it("shows its kind over the title, length and RPE tiles, and each set as done", async () => {
+  it("shows its title in the hero with its top set, length and RPE, and each set as done", async () => {
     await show("a1", [today, before]);
-    expect(screen.getByText("Strength")).toBeTruthy();
-    expect(screen.getByRole("header", { name: "Lower body strength" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Lower body strength, done." })).toBeTruthy();
+    expect(screen.getByText("5 × 82.5 kg")).toBeTruthy();
     expect(screen.getByText("41 min")).toBeTruthy();
     expect(screen.getByText("RPE 7")).toBeTruthy();
     expect(screen.getByText("Target RPE 7/10")).toBeTruthy();
@@ -243,7 +243,6 @@ describe("A finished workout's summary", () => {
       climbing("c2", "2026-10-28", [true, true, true, false]),
       climbing("c1", "2026-10-21", [true, false, false, false]),
     ]);
-    expect(screen.getByText("Climbing")).toBeTruthy();
     expect(screen.getByText("4x4s")).toBeTruthy();
     expect(screen.queryByText(/vs last/)).toBeNull();
   });

@@ -189,7 +189,12 @@ export function finishedRunParams(
 }
 
 /** Where the review cut a run left open: the minutes it ended on, and the line that says so. */
-export type IdleEnd = { minutes: number; line: string };
+export type IdleEnd = {
+  minutes: number;
+  line: string;
+  timerMinutes: number;
+  choice: string;
+};
 
 /** The cut a finished run's review params carry, or null when the clock ran to Finish. */
 export function idleEnd(p: RawParams): IdleEnd | null {
@@ -197,7 +202,16 @@ export function idleEnd(p: RawParams): IdleEnd | null {
   const minutes = count(str(p.minutes));
   if (idle === null || minutes === null || str(p.endTime) === "") return null;
   const time = timeOfDay(str(p.endTime));
-  return { minutes, line: t("activities.endedAtLastSet", { time, idle: durationLabel(idle) }) };
+  const timerMinutes = minutes + idle;
+  return {
+    minutes,
+    line: t("activities.endedAtLastSet", { time, idle: durationLabel(idle) }),
+    timerMinutes,
+    choice: t("workouts.upToLastSet", {
+      took: durationLabel(minutes),
+      ran: durationLabel(timerMinutes),
+    }),
+  };
 }
 
 /** The cut's line while the duration is still the one it cut to; gone once the climber changes it. */

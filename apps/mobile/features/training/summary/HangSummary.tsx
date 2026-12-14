@@ -1,11 +1,11 @@
 import React from "react";
 import type { HangSessionRecord } from "@sendtally/api-client";
 import { clock, hangSessionSeconds } from "@sendtally/core/hang";
-import { effortTile, hangGrids, kindLabel } from "@sendtally/features/activities";
-import { newBestOf, type HangActions, type HangModel } from "@sendtally/features/hang";
+import { effortTile, hangGrids } from "@sendtally/features/activities";
+import { newBestOf, shortDate, type HangActions, type HangModel } from "@sendtally/features/hang";
 import { t } from "@sendtally/features/i18n";
 import { hangTitle } from "@sendtally/features/sessions";
-import { type TrainingLog, KIND_LOOK } from "@sendtally/features/training";
+import type { TrainingLog } from "@sendtally/features/training";
 import { HangResultCard } from "./HangResultCard";
 import { NewBestCard } from "./NewBestCard";
 import { SummaryFrame } from "./SummaryFrame";
@@ -28,9 +28,8 @@ export function HangSummary({
   const best = newBestOf(session, model.sessions, model.gripName(session.gripId), unit);
   return (
     <SummaryFrame
-      kicker={kindLabel("hangboard")}
-      kickerColor={KIND_LOOK.hangboard.ink}
       title={hangTitle(session)}
+      meta={shortDate(session.date)}
       tiles={[
         { value: clock(hangSessionSeconds(session), true), label: t("summary.length") },
         effortTile(session.rpe, log.workout(session.workoutId)?.targetRpe ?? null),

@@ -92,7 +92,7 @@ export function SetRow({
       hitSlop={{ top: 12, bottom: 12, left: 6 }}
       style={SET_COLUMNS.position}
     >
-      {reading && state === "done" ? (
+      {reading && state === "done" && trailing === null ? (
         <Icon name="check" color={colors.fern} size={14} strokeWidth={2.4} />
       ) : (
         <Text
