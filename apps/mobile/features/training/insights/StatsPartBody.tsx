@@ -10,7 +10,9 @@ import {
   useWorkloadWeeks,
   type TrainedBy,
 } from "@sendtally/features/statistics";
-import type { TrendRange } from "@sendtally/features/trends";
+import { rangeLabel, type TrendRange } from "@sendtally/features/trends";
+import { formatNumber } from "@sendtally/features/i18n";
+import { Headline } from "../../../components/Headline";
 import { useApi } from "../../../lib/api";
 import { workloadWeeksStorage } from "../../../lib/workloadWeeksStorage";
 import { DashedPanel } from "../components/DashedPanel";
@@ -48,27 +50,48 @@ export function StatsPartBody({
         {state.message}
       </Text>
     );
+  const w = state.data.workload;
   if (part === "workload")
-    return <WorkloadCard workload={state.data.workload} weeks={weeks} onWeeks={setWeeks} />;
+    return (
+      <>
+        <Headline
+          value={w.ratio === null ? w.headline : `${w.ratio}×`}
+          metric={w.ratio === null ? "" : t("statistics.workloadYourAverage")}
+          line={w.sentence}
+          faint={w.ratio === null}
+        />
+        <WorkloadCard workload={w} weeks={weeks} onWeeks={setWeeks} headless />
+      </>
+    );
   if (state.data.sessions === 0) return <DashedPanel body={t("statistics.empty")} />;
   if (part === "load") return <LoadCard key={range} load={state.data.load} />;
   if (part === "exercises") return <ExerciseGroups groups={state.data.exercises} />;
   if (part === "sessions")
     return (
       <>
-        <Text style={[type.mono, { fontSize: 12.5, color: colors.textSecondary }]}>
-          {state.data.line}
-        </Text>
+        <Headline
+          value={formatNumber(state.data.sessions)}
+          metric={t("statistics.metricSessions", { count: state.data.sessions })}
+          line={`${rangeLabel(range)} · ${state.data.line}`}
+        />
         <InsightsChart points={state.data.points} />
       </>
     );
   const picked = mixRows(state.data, by).find((r) => r.key === pick) ?? null;
   return (
     <>
+      <Headline
+        value={state.data.time === "" ? formatNumber(state.data.sessions) : state.data.time}
+        metric={
+          state.data.time === ""
+            ? t("statistics.metricSessions", { count: state.data.sessions })
+            : t("statistics.metricTrained")
+        }
+        line={rangeLabel(range)}
+      />
       <TrainedMix
         trained={state.data.trained}
         byFocus={state.data.byFocus}
-        total={state.data.total}
         by={by}
         onBy={(next) => {
           setBy(next);

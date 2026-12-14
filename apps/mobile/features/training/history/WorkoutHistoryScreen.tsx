@@ -1,19 +1,19 @@
 import { router } from "expo-router";
 import React from "react";
 import { Text, View } from "react-native";
-import { colors } from "@sendtally/design/tokens";
+import { colors, fonts } from "@sendtally/design/tokens";
 import { useActivities, workoutHistory } from "@sendtally/features/activities";
-import { t } from "@sendtally/features/i18n";
-import { KIND_LOOK } from "@sendtally/features/training";
+import { formatNumber, t } from "@sendtally/features/i18n";
+import { SessionBars } from "../../../components/SessionBars";
 import { ScreenFrame } from "../../../components/ScreenFrame";
 import { useApi } from "../../../lib/api";
 import { Label } from "../components/Label";
-import { Title } from "../components/Title";
 import { useHangData } from "../data/HangDataContext";
 import { LoadState } from "../data/LoadState";
 import { useLibrary } from "../library/useLibrary";
-import { type } from "../type";
-import { HistoryRow } from "./HistoryRow";
+import { HistoryEmpty } from "./HistoryEmpty";
+import { HistoryHead } from "./HistoryHead";
+import { MonthLog } from "./MonthLog";
 
 export type WorkoutHistoryScreenProps = {
   id: string;
@@ -21,7 +21,7 @@ export type WorkoutHistoryScreenProps = {
   current?: string;
 };
 
-/** Every past session of one workout, newest first, each opening its finished workout. */
+/** A workout's one history view: its RPE each session against its target, then every session by month. */
 export function WorkoutHistoryScreen({
   id,
   current,
@@ -35,29 +35,45 @@ export function WorkoutHistoryScreen({
     return <LoadState state={activities.state} onRetry={() => void activities.reload()} framed />;
   const workout = state.data.workout(id);
   if (workout === undefined) return null;
-  const history = workoutHistory(activities.state.data, model, id, current);
+  const history = workoutHistory(activities.state.data, model, id, current).filter(
+    (item) => item.kind !== "note"
+  );
+  const rated = [...history].reverse().flatMap((item) => (item.rpe === null ? [] : [item]));
   return (
     <ScreenFrame>
-      <View style={{ gap: 6 }}>
-        <Label color={KIND_LOOK[workout.kind].ink}>{t("common.history")}</Label>
-        <Title size={28}>{workout.name}</Title>
-      </View>
-      <View>
+      <HistoryHead name={workout.name} />
+      <View style={{ gap: 10 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+          <Label small color={colors.textSecondary}>
+            {t("workouts.rpeEachSession")}
+          </Label>
+          {workout.targetRpe !== null && (
+            <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.textSecondary }}>
+              {t("workouts.dashedTarget", { n: workout.targetRpe })}
+            </Text>
+          )}
+        </View>
         {history.length === 0 ? (
-          <Text style={[type.body, { fontSize: 15, color: colors.textSecondary }]}>
-            {t("workouts.noSessionsYet")}
-          </Text>
+          <HistoryEmpty body={t("workouts.noSessionsBody", { name: workout.name })} />
         ) : (
-          history.map((item) => (
-            <HistoryRow
-              key={item.id}
-              item={item}
-              byDay
-              onPress={() => router.push({ pathname: "/activity/[id]", params: { id: item.id } })}
-            />
-          ))
+          <SessionBars
+            values={rated.map((item) => item.rpe ?? 0)}
+            label={(v) => formatNumber(v)}
+            target={workout.targetRpe}
+            max={10}
+            from={rated[0]?.date}
+            to={rated.at(-1)?.date}
+            accessibilityLabel={t("workouts.rpeEachSession")}
+          />
         )}
       </View>
+      {history.length > 0 && (
+        <MonthLog
+          items={history}
+          title={(item) => (item.meta === "" ? item.name : item.meta)}
+          onOpen={(open) => router.push({ pathname: "/activity/[id]", params: { id: open } })}
+        />
+      )}
     </ScreenFrame>
   );
 }

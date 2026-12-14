@@ -1,8 +1,6 @@
 import { router } from "expo-router";
 import React from "react";
-import { libraryPictures } from "@sendtally/features/library";
 import { View } from "react-native";
-import { colors } from "@sendtally/design/tokens";
 import { eachSideOf, tallyMeasuresOf } from "@sendtally/features/exercises";
 import { hangWorkoutOf, useGrips } from "@sendtally/features/hang";
 import { t } from "@sendtally/features/i18n";
@@ -14,7 +12,15 @@ import {
   plannedItems,
   blockName,
 } from "@sendtally/features/training";
-import { bodyHeading, workoutMinutes, type LibraryWorkout } from "@sendtally/features/workouts";
+import { kindLabel } from "@sendtally/features/activities";
+import { shortDate } from "@sendtally/features/hang";
+import { focusBeside } from "@sendtally/features/training";
+import { workoutMinutes, type LibraryWorkout } from "@sendtally/features/workouts";
+import { BandLink } from "../../../components/BandLink";
+import { openBlock } from "../blocks/openBlock";
+import type { DetailMenuRow } from "../components/types";
+import { logLibraryWorkout } from "./startLibraryWorkout";
+import { WorkoutHero } from "./WorkoutHero";
 import { ScreenFrame } from "../../../components/ScreenFrame";
 import { Toast } from "../../../components/Toast";
 import { useApi } from "../../../lib/api";
@@ -22,23 +28,17 @@ import { useLiveRun } from "../../live-session/liveRun";
 import { AddToSheet } from "../components/AddToSheet";
 import { Button } from "../components/Button";
 import { DetailActions } from "../components/DetailActions";
-import { Label } from "../components/Label";
 import { useHangData } from "../data/HangDataContext";
 import { LoadState } from "../data/LoadState";
-import { openExerciseHistory } from "../exercises/openExerciseHistory";
+import { openExercisePage } from "../exercises/openExercisePage";
 import { useLibrary, useNextSession } from "../library/useLibrary";
 import type { AddFlow } from "@sendtally/features/training";
 import { AddButton } from "../planning/AddButton";
 import { useDayChanges } from "../plan-days/useDayChanges";
 import { PlanList } from "../plans/PlanList";
 import { startWorkout } from "../timer/startWorkout";
-import { SummaryTiles } from "../summary/SummaryTiles";
 import { ProtocolPanel } from "../workout-detail/ProtocolPanel";
-import { ScheduleFooter } from "./ScheduleFooter";
 import { BodyPreview } from "./BodyPreview";
-import { DayLine } from "./DayLine";
-import { LibraryIntro } from "./LibraryIntro";
-import { LogItButton } from "./LogItButton";
 import { StartButton } from "./StartButton";
 import { usePlannedItems } from "./usePlannedItems";
 import { useWorkoutDetailActions } from "./useWorkoutDetailActions";
@@ -71,29 +71,45 @@ function Detail({ workout, grip, adding, run }: DetailProps): React.ReactElement
   const planned = run === undefined ? undefined : plannedItems(run);
   const shown = usePlannedItems(workout, planned);
   const minutes = workoutMinutes(workout, shown.session);
-  const tiles = [
-    ...(minutes === null
-      ? []
-      : [{ value: t("hang.minutes", { n: minutes }), label: t("summary.length") }]),
-    ...(workout.targetRpe === null
-      ? []
-      : [{ value: `${workout.targetRpe}/10`, label: t("common.targetRpeLabel") }]),
-  ];
   const tally = tallyMeasuresOf(mine, workout.kind, isGrip);
+  const kicker = [
+    kindLabel(workout.kind),
+    ...focusBeside(kindLabel(workout.kind), workout.focus),
+    ...(minutes === null ? [] : [t("hang.minutes", { n: minutes })]),
+  ].join(" · ");
 
-  const openExercise = (name: string): (() => void) | undefined => openExerciseHistory(mine, name);
+  const openExercise = (name: string): (() => void) | undefined => openExercisePage(mine, name);
   const missed = run?.status === "missed";
-  const logIt = (
-    <LogItButton
-      workout={workout}
-      date={run?.date ?? today}
-      label={t("workouts.logIt")}
-      planned={planned}
-      gripId={hang === undefined || run !== undefined ? undefined : gripId}
-      height={48}
-      style={{ flex: 1 }}
-    />
-  );
+  const loggable = shown.items.length > 0 || workout.kind === "climbing";
+  const logRow: DetailMenuRow[] = loggable
+    ? [
+        {
+          icon: "check",
+          title: t("workouts.logIt"),
+          onPress: () =>
+            logLibraryWorkout(
+              workout,
+              run?.date ?? today,
+              shown,
+              hang === undefined || run !== undefined ? undefined : gripId
+            ),
+        },
+      ]
+    : [];
+  const menu: DetailMenuRow[] = [
+    ...(run === undefined
+      ? [
+          {
+            icon: "today" as const,
+            title: t("plan.schedule"),
+            onPress: () =>
+              router.push({ pathname: "/plan/schedule", params: { workoutId: workout.id } }),
+          },
+        ]
+      : []),
+    ...logRow,
+    ...(bar.menu ?? []),
+  ];
   const start =
     run !== undefined ? (
       <StartButton workout={workout} date={run.date} planned={planned} ownPage height={54} />
@@ -110,65 +126,54 @@ function Detail({ workout, grip, adding, run }: DetailProps): React.ReactElement
         icon="play"
       />
     );
-  const secondary =
-    run === undefined ? (
-      <ScheduleFooter workoutId={workout.id}>{logIt}</ScheduleFooter>
-    ) : missed ? (
-      <View style={{ flexDirection: "row", gap: 10 }}>
-        {logIt}
-        <Button
-          label={t("plan.move")}
-          onPress={() => changes.open("move", run, workout.name)}
-          variant="outline"
-          height={48}
-          style={{ flex: 1 }}
-        />
-      </View>
-    ) : (
-      <View style={{ flexDirection: "row" }}>{logIt}</View>
-    );
 
   return (
     <ScreenFrame
       overlay={addToBlock.toast && <Toast {...addToBlock.toast} />}
-      hero={libraryPictures("workout", workout.id)}
       action={
         adding === null && (
           <DetailActions
             {...bar}
+            menu={menu}
             onHistory={() =>
               router.push({ pathname: "/workout/history", params: { id: workout.id } })
             }
           />
         )
       }
-      footer={
-        adding === null ? (
-          <View style={{ gap: 8 }}>
-            {secondary}
-            {start}
-          </View>
-        ) : (
-          <AddButton flow={adding} workoutId={workout.id} />
-        )
+      footer={adding === null ? start : <AddButton flow={adding} workoutId={workout.id} />}
+      band={
+        <WorkoutHero
+          kicker={kicker}
+          name={workout.name}
+          targetRpe={workout.targetRpe}
+          description={workout.description}
+        >
+          {run !== undefined && missed && (
+            <BandLink
+              label={t("plan.missedOn", { day: shortDate(run.date) })}
+              detail={t("plan.move")}
+              onPress={() => changes.open("move", run, workout.name)}
+            />
+          )}
+          {run?.block != null && (
+            <BandLink
+              label={blockName(run.block)}
+              {...(run.week !== null && {
+                detail: t("plan.blockWeek", { at: run.week, of: run.block.weeks }),
+              })}
+              onPress={() => openBlock(run.block?.id ?? "")}
+            />
+          )}
+        </WorkoutHero>
       }
     >
-      <LibraryIntro
-        workout={workout}
-        {...(run !== undefined && run.block !== null && { kicker: blockName(run.block) })}
-        {...(run !== undefined && {
-          day: <DayLine week={run.week} date={run.date} missed={missed} />,
-        })}
-      />
-      {tiles.length > 0 && <SummaryTiles stats={tiles} />}
       {shown.items.length > 0 && (
-        <View style={{ gap: 8 }}>
-          <Label color={colors.gunmetal}>{bodyHeading(shown.items)}</Label>
+        <View>
           {next === undefined ? (
             <SessionTargetContext.Provider value={workout.targetRpe}>
               <BodyPreview
                 items={shown.items}
-                exerciseRestS={workout.exerciseRestS}
                 unit={model.settings.units}
                 kindOf={(exercise) => tally(exercise) ?? workout.kind}
                 eachSide={eachSideOf(mine)}

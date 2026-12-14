@@ -194,4 +194,19 @@ export const workouts = {
   "workouts.targetMoves_other": "{n} moves",
   "workouts.targetOnOff": "{on} on, {off} off",
   "workouts.noSessionsYet": "No sessions yet",
+  "workouts.rpeEachSession": "RPE each session",
+  "workouts.dashedTarget": "Dashed: Target RPE {n}/10",
+  "workouts.noSessionsBody":
+    "Each time you finish {name} it shows here, with its RPE against the target.",
+  "workouts.noExerciseSessionsBody":
+    "Each time you do {name} in a workout, its best set shows here.",
+  "workouts.earlierSessions": "Earlier sessions",
+  "workouts.changeSince": "{change} since {date}",
+  "workouts.bestValue": "Best {value}",
+  "workouts.lastSession": "Last session",
+  "workouts.inTheseWorkouts": "In these workouts",
+  "workouts.addToAWorkout": "Add to a workout",
+  "workouts.yours": "Yours",
+  "workouts.checkSpelling": "Check the spelling, or make it yours.",
+  "workouts.createNamed": 'Create "{name}"',
 } as const;

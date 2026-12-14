@@ -195,4 +195,19 @@ export const workouts = {
   "workouts.targetMoves_other": "{n} movimientos",
   "workouts.targetOnOff": "{on} on, {off} off",
   "workouts.noSessionsYet": "Aún no hay sesiones",
+  "workouts.rpeEachSession": "RPE por sesión",
+  "workouts.dashedTarget": "Discontinua: RPE objetivo {n}/10",
+  "workouts.noSessionsBody":
+    "Cada vez que termines {name} aparecerá aquí, con su RPE frente al objetivo.",
+  "workouts.noExerciseSessionsBody":
+    "Cada vez que hagas {name} en un entrenamiento, tu mejor serie aparecerá aquí.",
+  "workouts.earlierSessions": "Sesiones anteriores",
+  "workouts.changeSince": "{change} desde el {date}",
+  "workouts.bestValue": "Mejor {value}",
+  "workouts.lastSession": "Última sesión",
+  "workouts.inTheseWorkouts": "En estos entrenamientos",
+  "workouts.addToAWorkout": "Añadir a un entrenamiento",
+  "workouts.yours": "Tuyo",
+  "workouts.checkSpelling": "Revisa la ortografía o créalo tú.",
+  "workouts.createNamed": "Crear «{name}»",
 } as const;

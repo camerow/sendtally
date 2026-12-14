@@ -1,37 +1,24 @@
 import React from "react";
 import { View } from "react-native";
-import {
-  intervalsOf,
-  letterOf,
-  restAfterItem,
-  type SessionItem,
-  type WeightUnit,
-} from "@sendtally/core/hang";
+import { clock, type SessionItem, type WeightUnit } from "@sendtally/core/hang";
+import { t } from "@sendtally/features/i18n";
 import {
   itemTitle,
   supersetRoundsTitle,
   targetText,
   type TargetKind,
-  type TargetText,
 } from "@sendtally/features/workouts";
-import { IntervalsBar } from "../components/IntervalsBar";
-import { RestPreview } from "../rest/RestPreview";
-import { ChecklistCard } from "../sets/ChecklistCard";
-import { ExerciseBlock } from "../sets/ExerciseBlock";
-import { ExerciseHead } from "../sets/ExerciseHead";
-import { SupersetMembers } from "../sets/SupersetMembers";
 import { useSessionTarget } from "../sets/sessionTarget";
+import { ExerciseLine } from "./ExerciseLine";
 
 export type BodyPreviewProps = {
   /** This session's items, as Start runs them. */
   items: readonly SessionItem[];
-  /** The rest between exercises the workout sets. */
-  exerciseRestS: number;
   unit: WeightUnit;
   /** What an exercise's target is counted in: the workout's kind, or its climbing measure. */
   kindOf: (exercise: string) => TargetKind;
   eachSide: (exercise: string) => boolean;
-  /** Opens an exercise's history, when it has a screen. */
+  /** Opens an exercise's page, when it has one. */
   openExercise?: (name: string) => (() => void) | undefined;
 };
 
@@ -45,77 +32,63 @@ const blocksOf = (items: readonly SessionItem[]): number[][] =>
     return [...blocks, [i]];
   }, []);
 
-/** This session's exercises, each the shared block with its head only, and the rests between. */
+const restOf = (seconds: number | undefined): string | undefined =>
+  seconds === undefined || seconds <= 0
+    ? undefined
+    : t("activities.restPreview", { time: clock(seconds) });
+
+/** This session's exercises as flat rows: each name, the work it asks, resolved, and its rest. */
 export function BodyPreview({
   items,
-  exerciseRestS,
   unit,
   kindOf,
   eachSide,
   openExercise,
 }: BodyPreviewProps): React.ReactElement {
   const sessionRpe = useSessionTarget();
-  const target = (item: SessionItem, round = false): TargetText =>
-    targetText(item.dose, kindOf(item.exercise), unit, {
+  const work = (item: SessionItem, round = false): string[] => {
+    const target = targetText(item.dose, kindOf(item.exercise), unit, {
       eachSide: eachSide(item.exercise),
       round,
       sessionRpe,
     });
-  const timed = items.length > 0 && items.every((item) => item.dose.onS !== undefined);
-  const history = (item: SessionItem): (() => void) | undefined =>
-    item.checklist === undefined ? openExercise?.(item.exercise) : undefined;
+    return [target.work, target.rpe].filter((l): l is string => l !== undefined && l !== "");
+  };
   return (
-    <View style={{ gap: 4 }}>
-      {timed && (
-        <View style={{ flexDirection: "row", paddingVertical: 8 }}>
-          <IntervalsBar intervals={intervalsOf(items)} height={14} />
-        </View>
-      )}
-      {blocksOf(items).map((block, b) => {
+    <View>
+      {blocksOf(items).map((block) => {
         const first = block[0] ?? 0;
         const item = items[first];
         if (item === undefined) return null;
         const group = block.length > 1 ? item.group : undefined;
+        if (group !== undefined) {
+          const members = block.flatMap((m) => {
+            const member = items[m];
+            return member === undefined ? [] : [member];
+          });
+          return (
+            <ExerciseLine
+              key={first}
+              name={members.map((m) => itemTitle(m)).join(" & ")}
+              lines={[
+                supersetRoundsTitle(group.rounds),
+                ...members.map((m) => `${itemTitle(m)}: ${work(m, true).join(" · ")}`),
+              ]}
+              trailing={restOf(group.restRoundS)}
+            />
+          );
+        }
+        if (item.checklist !== undefined)
+          return <ExerciseLine key={first} name={itemTitle(item)} lines={item.checklist.lines} />;
+        const open = openExercise?.(item.exercise);
         return (
-          <React.Fragment key={first}>
-            {b > 0 && <RestPreview seconds={restAfterItem(items, first - 1, exerciseRestS)} />}
-            {item.checklist !== undefined && group === undefined ? (
-              <ChecklistCard lines={item.checklist.lines} ticked={() => false} read />
-            ) : group === undefined ? (
-              <ExerciseBlock
-                head={
-                  <ExerciseHead
-                    name={itemTitle(item)}
-                    target={target(item)}
-                    {...(history(item) !== undefined && { onHistory: history(item) })}
-                  />
-                }
-              />
-            ) : (
-              <ExerciseBlock head={<ExerciseHead name={supersetRoundsTitle(group.rounds)} />}>
-                {block.map((m, letter) => {
-                  const member = items[m];
-                  if (member === undefined) return null;
-                  const open = history(member);
-                  return (
-                    <React.Fragment key={m}>
-                      {letter > 0 && <RestPreview seconds={group.restBetweenS} />}
-                      <SupersetMembers
-                        members={[
-                          {
-                            letter: letterOf(letter),
-                            name: itemTitle(member),
-                            target: target(member, true),
-                            ...(open !== undefined && { onHistory: open }),
-                          },
-                        ]}
-                      />
-                    </React.Fragment>
-                  );
-                })}
-              </ExerciseBlock>
-            )}
-          </React.Fragment>
+          <ExerciseLine
+            key={first}
+            name={itemTitle(item)}
+            lines={work(item)}
+            trailing={item.dose.sets > 1 ? restOf(item.dose.setRestS) : undefined}
+            {...(open !== undefined && { onPress: open })}
+          />
         );
       })}
     </View>

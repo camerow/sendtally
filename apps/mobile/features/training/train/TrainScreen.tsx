@@ -2,10 +2,6 @@ import { router } from "expo-router";
 import React from "react";
 import { ScrollView, View } from "react-native";
 import { t } from "@sendtally/features/i18n";
-import { Fab } from "../../../components/Fab";
-import type { IconName } from "../../../components/Icon";
-import { Sheet } from "../../../components/Sheet";
-import { MenuRow } from "../../live-session/MenuRow";
 import { TabPages } from "../../../components/TabPages";
 import { StatsScreen } from "../../stats/StatsScreen";
 import { TodayScreen } from "../today/TodayScreen";
@@ -13,11 +9,7 @@ import { WeekLoading } from "../today/WeekLoading";
 import { IconButton } from "../components/IconButton";
 import { colors } from "@sendtally/design/tokens";
 import { HangDataProvider } from "../data/HangDataProvider";
-import { openExerciseEditor } from "../exercises/openExerciseEditor";
-import { ExerciseCategorySheet } from "../exercises/ExerciseCategorySheet";
-import { openMembershipPage, useLocks } from "../locks";
 import { LibraryCards } from "./LibraryCards";
-import { useNewBlock } from "../planning/useNewBlock";
 
 type TrainPage = "week" | "library" | "stats";
 
@@ -43,23 +35,9 @@ function Library(): React.ReactElement {
   );
 }
 
-const icon: Record<TrainView, IconName> = {
-  blocks: "today",
-  workouts: "train",
-  exercises: "pencil",
-};
-
-const label = (v: TrainView): string =>
-  v === "blocks"
-    ? t("plan.createBlock")
-    : v === "workouts"
-      ? t("workouts.createWorkout")
-      : t("workouts.createExercise");
-
 /**
  * The Train tab: the week as planned, the library of blocks, workouts and exercises, and
- * training stats. Create, on the library, opens a sheet to make any of them; an exercise asks
- * its category first.
+ * training stats.
  */
 export function TrainScreen({
   requested = null,
@@ -73,17 +51,6 @@ export function TrainScreen({
   React.useEffect(() => {
     if (asked !== undefined) router.setParams({ view: undefined });
   }, [asked]);
-  const [adding, setAdding] = React.useState(false);
-  const [menuOpen, setMenuOpen] = React.useState(false);
-  const picked = React.useRef<TrainView | null>(null);
-  const newBlock = useNewBlock(t("statistics.training"));
-  const locked = useLocks().create;
-  const create = (v: TrainView): void => {
-    if (locked) openMembershipPage("create");
-    else if (v === "blocks") newBlock();
-    else if (v === "workouts") router.push("/workout/edit");
-    else setAdding(true);
-  };
   const pages = [
     { value: "week" as const, label: t("plan.tabWeek") },
     { value: "library" as const, label: t("plan.tabLibrary") },
@@ -117,34 +84,6 @@ export function TrainScreen({
           )
         }
       />
-      {page === "library" && <Fab label={t("plan.create")} onPress={() => setMenuOpen(true)} />}
-      <Sheet
-        visible={menuOpen}
-        onClose={() => {
-          setMenuOpen(false);
-          if (picked.current !== null) create(picked.current);
-          picked.current = null;
-        }}
-        closeLabel={t("common.cancel")}
-      >
-        <View style={{ gap: 4, paddingTop: 4, paddingHorizontal: 12, paddingBottom: 4 }}>
-          {VIEWS.map((v) => (
-            <MenuRow
-              key={v}
-              icon={icon[v]}
-              title={label(v)}
-              locked={locked}
-              onPress={() => {
-                picked.current = v;
-                setMenuOpen(false);
-              }}
-            />
-          ))}
-        </View>
-      </Sheet>
-      {adding && (
-        <ExerciseCategorySheet onPick={openExerciseEditor} onClose={() => setAdding(false)} />
-      )}
     </View>
   );
 }

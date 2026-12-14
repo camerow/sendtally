@@ -183,4 +183,11 @@ export const plan = {
   "plan.startAWorkout": "Start a workout",
   "plan.moreToday": "More for today: edit today",
   "plan.moreFor": "More for {name}: log as done, skip, edit today",
+  "plan.now": "Now",
+  "plan.endedOn": "Ended {date}",
+  "plan.dateSpan": "{from} to {to}",
+  "plan.workoutsDoneOf": "{done} of {planned} workouts",
+  "plan.blockKickerDates": "Training block · {from} to {to}",
+  "plan.weekDates": "Week {n} · {from} to {to}",
+  "plan.startNamed": "Start {name}",
 } as const;

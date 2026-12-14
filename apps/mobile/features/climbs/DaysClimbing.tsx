@@ -26,7 +26,14 @@ const tiny = {
 } as const;
 
 /** A square a day over the range, a column a week from the latest back: outside, gym or rest. */
-export function DaysClimbing({ vm }: { vm: DaysClimbedVM }): React.ReactElement {
+export function DaysClimbing({
+  vm,
+  bare = false,
+}: {
+  vm: DaysClimbedVM;
+  /** Inside another card: no frame and no title. */
+  bare?: boolean;
+}): React.ReactElement {
   const scroll = React.useRef<ScrollView>(null);
   const legend: [ClimbingDay, string][] = [
     ["outside", t("climbs.daysOutsideCount", { count: vm.outside })],
@@ -35,17 +42,16 @@ export function DaysClimbing({ vm }: { vm: DaysClimbedVM }): React.ReactElement 
   ];
   return (
     <View
-      style={{
-        gap: 10,
-        padding: 14,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: colors.lineOnLight,
-      }}
+      style={[
+        { gap: 10 },
+        !bare && { padding: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.lineOnLight },
+      ]}
     >
-      <Text accessibilityRole="header" style={sectionLabel}>
-        {t("climbs.daysClimbing")}
-      </Text>
+      {!bare && (
+        <Text accessibilityRole="header" style={sectionLabel}>
+          {t("climbs.daysClimbing")}
+        </Text>
+      )}
       {vm.strip.length > 0 ? (
         <View
           accessible

@@ -10,14 +10,12 @@ import {
 } from "@sendtally/features/statistics";
 import { Icon } from "../../../components/Icon";
 import { pressRow } from "../../../lib/press";
-import { Label } from "../components/Label";
 import { Segmented } from "../components/Segmented";
 import { type } from "../type";
 
 export type TrainedMixProps = {
   trained: TrainedKindVM[];
   byFocus: TrainedFocusVM[];
-  total: string;
   by: TrainedBy;
   onBy: (by: TrainedBy) => void;
   /** The legend row picked to narrow the workouts, by its key. */
@@ -29,7 +27,6 @@ export type TrainedMixProps = {
 export function TrainedMix({
   trained,
   byFocus,
-  total,
   by,
   onBy,
   picked,
@@ -38,10 +35,6 @@ export function TrainedMix({
   const rows = mixRows({ trained, byFocus }, by);
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-        <Label color={colors.gunmetal}>{t("statistics.whatYouTrained")}</Label>
-        <Text style={[type.mono, { fontSize: 12, color: colors.textSecondary }]}>{total}</Text>
-      </View>
       <Segmented<TrainedBy>
         value={by}
         onChange={onBy}

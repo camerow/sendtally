@@ -6,7 +6,9 @@ import { Text, View } from "react-native";
 import { colors } from "@sendtally/design/tokens";
 import { t } from "@sendtally/features/i18n";
 import {
+  blockDone,
   blockRecap,
+  trainingDay,
   usePlan,
   useTrainingLog,
   blockDateRange,
@@ -35,6 +37,8 @@ import { BlockRecapView } from "./BlockRecapView";
 import { BlockWeek } from "./BlockWeek";
 import { PlanAgainSheet } from "./PlanAgainSheet";
 import { BlockHeader } from "./BlockHeader";
+import { BlockHero } from "./BlockHero";
+import { openOccurrence } from "../today/openOccurrence";
 import { Description } from "../components/Description";
 import { LockedPage } from "../components/LockedPage";
 import { useLocks } from "../locks";
@@ -90,6 +94,12 @@ export function BlockScreen({
   // Gone, deleted elsewhere: Back still leaves.
   if (page === null) return <ScreenFrame backLabel={backLabel} />;
   const { block, saved, dated, ended, current, shown, schedulable, editing, weekProps } = page;
+  const banded = dated !== null && !ended && !editing;
+  const next = banded
+    ? trainingDay(log, today, today).plans.find(
+        (o) => o.block?.id === block.id && o.status === "planned" && o.workout !== undefined
+      )
+    : undefined;
   const saveTemplate = async (name: string): Promise<void> => {
     const copy = await saveAsTemplate(name);
     if (copy !== null) setTemplate({ id: copy, name });
@@ -98,6 +108,17 @@ export function BlockScreen({
   return (
     <ScreenFrame
       backLabel={backLabel}
+      band={
+        banded ? (
+          <BlockHero
+            block={dated}
+            today={today}
+            week={shown}
+            onPickWeek={weekProps.onPickWeek}
+            done={blockDone(log, dated, today)}
+          />
+        ) : undefined
+      }
       {...(editing && {
         header: (
           <EditorHeader
@@ -150,24 +171,34 @@ export function BlockScreen({
             variant="primary"
             height={54}
           />
+        ) : next?.workout !== undefined ? (
+          <Button
+            label={t("plan.startNamed", { name: next.workout.name })}
+            icon="play"
+            onPress={() => openOccurrence(next)}
+            variant="primary"
+            height={54}
+          />
         ) : undefined
       }
     >
       {dated === null || !ended ? (
         <>
-          <BlockHeader
-            key={editing ? "edit" : "read"}
-            block={block}
-            today={today}
-            editing={editing}
-            savedName={saved.name}
-            autoFocus={fresh}
-            week={shown}
-            onPickWeek={weekProps.onPickWeek}
-            onSave={draft.setBlock}
-            minWeeks={current ?? 1}
-            {...(dated !== null && today < dated.start && { onMoveStart: () => setMoving(true) })}
-          />
+          {!banded && (
+            <BlockHeader
+              key={editing ? "edit" : "read"}
+              block={block}
+              today={today}
+              editing={editing}
+              savedName={saved.name}
+              autoFocus={fresh}
+              week={shown}
+              onPickWeek={weekProps.onPickWeek}
+              onSave={draft.setBlock}
+              minWeeks={current ?? 1}
+              {...(dated !== null && today < dated.start && { onMoveStart: () => setMoving(true) })}
+            />
+          )}
           {dated === null ? (
             <BlockWeek
               block={block}

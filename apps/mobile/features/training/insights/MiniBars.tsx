@@ -2,10 +2,10 @@ import React from "react";
 import { View } from "react-native";
 import { colors } from "@sendtally/design/tokens";
 
-const HEIGHT = 40;
+const HEIGHT = 34;
 const SHOWN = 8;
 
-/** The last few values as small bars, the latest in full ink. */
+/** The last few values as bars across the tile, the latest in gold. */
 export function MiniBars({ values }: { values: readonly number[] }): React.ReactElement {
   const shown = values.slice(-SHOWN);
   const most = Math.max(1, ...shown);
@@ -19,10 +19,10 @@ export function MiniBars({ values }: { values: readonly number[] }): React.React
         <View
           key={i}
           style={{
-            width: 8,
-            height: Math.max(3, Math.round((value / most) * HEIGHT)),
-            borderRadius: 2,
-            backgroundColor: i === shown.length - 1 ? colors.gunmetal : colors.lineOnLightStrong,
+            flex: 1,
+            height: Math.max(2, Math.round((value / most) * HEIGHT)),
+            borderRadius: 3,
+            backgroundColor: i === shown.length - 1 ? colors.gold : colors.gunmetal,
           }}
         />
       ))}

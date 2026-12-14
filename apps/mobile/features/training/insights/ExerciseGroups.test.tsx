@@ -42,7 +42,7 @@ describe("exercise trends", () => {
     await renderWithHang(<ExerciseGroups groups={groups} />, hangData(), {
       exercises: [anExercise("e1", "Pull-up", "strength")],
     });
-    const pullUp = screen.getByLabelText("Pull-up, 2 times, +5 kg");
+    const pullUp = screen.getByLabelText("Pull-up, 10 kg, +5 kg");
     expect(pullUp.props.accessibilityRole).toBe("button");
     await fireEvent.press(pullUp);
     expect(router.push).toHaveBeenCalledWith({ pathname: "/exercise/[id]", params: { id: "e1" } });
@@ -73,9 +73,10 @@ describe("exercise trends", () => {
     expect(screen.queryByLabelText("Compare exercises")).toBeNull();
   });
 
-  it("draws a sparkline from two points, none from one", async () => {
+  it("heads the rows Best set and Change, and says Same where the best did not move", async () => {
     await renderWithHang(<ExerciseGroups groups={groups} />);
-    expect(screen.getAllByTestId("sparkline")).toHaveLength(1);
+    expect(screen.getByText("Best set · Change")).toBeTruthy();
+    expect(screen.getByLabelText(/^Dips, 0 kg, Same$/)).toBeTruthy();
   });
 
   it("leaves a row with nowhere to go as a plain row", async () => {

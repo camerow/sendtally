@@ -7,10 +7,12 @@ export const LOG_HEAD_HEIGHT = 34;
 
 export type LogHeadProps = {
   title: string;
-  /** The value column's head; Top for a climbing log. */
+  /** What the value column holds, such as Top or Time. */
   value?: string;
   /** In the label voice, as "Earlier in December", rather than a month's name. */
   label?: boolean;
+  /** Inside a padded card, where the rows bring no side padding of their own. */
+  inset?: boolean;
 };
 
 const column = {
@@ -23,7 +25,12 @@ const column = {
 } as const;
 
 /** The head over a run of log rows: what they are, then their value and RPE columns. */
-export function LogHead({ title, value, label = false }: LogHeadProps): React.ReactElement {
+export function LogHead({
+  title,
+  value,
+  label = false,
+  inset = false,
+}: LogHeadProps): React.ReactElement {
   return (
     <View
       style={{
@@ -31,9 +38,8 @@ export function LogHead({ title, value, label = false }: LogHeadProps): React.Re
         flexDirection: "row",
         alignItems: "flex-end",
         gap: 8,
-        paddingHorizontal: 18,
+        paddingHorizontal: inset ? 0 : 18,
         paddingBottom: 6,
-        backgroundColor: colors.white,
         borderBottomWidth: 1,
         borderBottomColor: colors.lineOnLight,
       }}
@@ -49,8 +55,12 @@ export function LogHead({ title, value, label = false }: LogHeadProps): React.Re
       >
         {title}
       </Text>
-      <Text style={[column, { width: LOG_VALUE_WIDTH }]}>{value ?? ""}</Text>
-      <Text style={[column, { width: LOG_RPE_WIDTH }]}>RPE /10</Text>
+      <Text numberOfLines={1} style={[column, { minWidth: LOG_VALUE_WIDTH }]}>
+        {value ?? ""}
+      </Text>
+      <Text numberOfLines={1} style={[column, { width: LOG_RPE_WIDTH }]}>
+        RPE /10
+      </Text>
     </View>
   );
 }

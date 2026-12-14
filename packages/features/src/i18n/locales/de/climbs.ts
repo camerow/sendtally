@@ -70,4 +70,12 @@ export const climbs = {
   "climbs.deleteClimb": "Kletterei löschen",
   "climbs.deleteConfirm": "{name} löschen? Ihre Sessions bleiben wie eingetragen.",
   "climbs.importLog": "Logbuch importieren",
+  "climbs.effortAverage": "Anstrengung · RPE im Schnitt",
+  "climbs.averageWord": "im Schnitt",
+  "climbs.sentOf": "{sent} von {tried}",
+  "climbs.ofTried": "von {tried}",
+  "climbs.inTheGym": "in der Halle",
+  "climbs.outside": "draußen",
+  "climbs.attempted": "Versucht",
+  "climbs.grades": "Grade",
 } as const;
