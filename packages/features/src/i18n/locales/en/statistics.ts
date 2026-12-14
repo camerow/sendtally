@@ -113,4 +113,11 @@ export const statistics = {
   "statistics.loadNotCountedTitle": "Not counted · this range",
   "statistics.loadChartLabel": "Load over the range, {count} bars",
   "statistics.loadUnder": "over a quarter not counted",
+  "statistics.range": "Range",
+  "statistics.workloadHeroLabel": "Workload · last 7 days",
+  "statistics.workloadYourAverage": "your average week",
+  "statistics.workloadZoneRange": "{zone}, {range}",
+  "statistics.workloadNeeds": "Workload needs four weeks",
+  "statistics.howWorkloadWorks": "How workload works",
+  "statistics.bestSetOf": "{name}, best set",
 } as const;

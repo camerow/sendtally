@@ -69,4 +69,12 @@ export const climbs = {
   "climbs.deleteClimb": "Supprimer la voie",
   "climbs.deleteConfirm": "Supprimer {name} ? Ses séances restent telles quelles.",
   "climbs.importLog": "Importer un carnet",
+  "climbs.effortAverage": "Effort · RPE moyen",
+  "climbs.averageWord": "en moyenne",
+  "climbs.sentOf": "{sent} sur {tried}",
+  "climbs.ofTried": "sur {tried}",
+  "climbs.inTheGym": "en salle",
+  "climbs.outside": "en extérieur",
+  "climbs.attempted": "Tenté",
+  "climbs.grades": "Cotations",
 } as const;

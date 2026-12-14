@@ -12,16 +12,14 @@ import { useStatsYears } from "./useStatsYears";
 export function StatsScreen({ side }: { side: StatsSegment }): React.ReactElement {
   const [range, setRange] = React.useState<TrendRange>(side === "training" ? "7d" : "all");
   const years = useStatsYears();
+  const control = <RangeChips shown={range} onPick={setRange} years={years} />;
   return (
-    <ScrollView
-      contentContainerStyle={{ gap: 14, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 32 }}
-    >
-      <RangeChips shown={range} onPick={setRange} years={years} />
+    <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
       {side === "climbing" ? (
-        <ClimbingInsights range={range} />
+        <ClimbingInsights range={range} control={control} />
       ) : (
         <HangDataProvider>
-          <StatsCards range={range} />
+          <StatsCards range={range} control={control} />
         </HangDataProvider>
       )}
     </ScrollView>

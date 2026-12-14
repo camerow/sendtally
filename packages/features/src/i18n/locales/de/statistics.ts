@@ -120,4 +120,11 @@ export const statistics = {
   "statistics.loadNotCountedTitle": "Nicht gezählt · dieser Zeitraum",
   "statistics.loadChartLabel": "Belastung im Zeitraum, {count} Balken",
   "statistics.loadUnder": "über ein Viertel nicht gezählt",
+  "statistics.range": "Zeitraum",
+  "statistics.workloadHeroLabel": "Belastung · letzte 7 Tage",
+  "statistics.workloadYourAverage": "deine Durchschnittswoche",
+  "statistics.workloadZoneRange": "{zone}, {range}",
+  "statistics.workloadNeeds": "Belastung braucht vier Wochen",
+  "statistics.howWorkloadWorks": "So funktioniert die Belastung",
+  "statistics.bestSetOf": "{name}, bester Satz",
 } as const;

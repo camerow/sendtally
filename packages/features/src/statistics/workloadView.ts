@@ -146,6 +146,8 @@ export type WorkloadVM = {
   state: WorkloadState;
   /** "1.12", only when there is a zone to go with it. */
   ratio: string | null;
+  /** The ratio as a number, for where it sits on a gauge; `null` alongside `ratio`. */
+  ratioValue: number | null;
   zone: WorkloadZone | null;
   /** The headline when there is no ratio: "Day 12 of 28", "Back after a break", "3 of 7 counted". */
   headline: string;
@@ -316,6 +318,7 @@ export function workloadVM(done: readonly Done[], weeks: WorkloadWeeks, now: Dat
   return {
     state: w.state,
     ratio: zone === null || w.ratio === null ? null : ratioText(w.ratio),
+    ratioValue: zone === null ? null : w.ratio,
     zone,
     headline: zone === null ? headline(w) : "",
     sentence: said,

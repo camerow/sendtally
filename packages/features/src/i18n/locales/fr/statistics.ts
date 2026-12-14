@@ -118,4 +118,11 @@ export const statistics = {
   "statistics.loadNotCountedTitle": "Non comptées · cette période",
   "statistics.loadChartLabel": "Charge sur la période, {count} barres",
   "statistics.loadUnder": "plus d'un quart non compté",
+  "statistics.range": "Période",
+  "statistics.workloadHeroLabel": "Charge · 7 derniers jours",
+  "statistics.workloadYourAverage": "ta semaine moyenne",
+  "statistics.workloadZoneRange": "{zone}, {range}",
+  "statistics.workloadNeeds": "La charge demande quatre semaines",
+  "statistics.howWorkloadWorks": "Comment fonctionne la charge",
+  "statistics.bestSetOf": "{name}, meilleure série",
 } as const;
